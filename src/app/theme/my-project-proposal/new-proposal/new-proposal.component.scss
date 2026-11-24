@@ -1,0 +1,113 @@
+#monthicon {
+  z-index: 1000;
+  left: 70%;
+  position: absolute;
+  margin-left: 10px;
+  text-align: center;
+  padding-right: 10px;
+  width: 30%;
+  margin-right: 5px;
+}
+#Addicon {
+  z-index: 1000;
+  left: 70%;
+  position: absolute;
+  margin-left: 10px;
+  text-align: center;
+  padding-right: 10px;
+  width: 30%;
+  margin-right: 5px;
+  margin-top: -65px;
+}
+// alert message
+.alert-danger {
+  background-color: #fff;
+  border-color: #fff  !important;
+  color: #ff5252;
+  padding-top: 1px;
+  padding-bottom: 2px;
+  font-size: 12px;
+  margin-top: -13px !important;
+  margin-left: -10px;
+}
+
+.fa-edit{
+  color:green;
+}
+.fa-trash-o{
+  color:red;
+}
+
+/* For desktop: */
+.col-1 {width: 8.33%;}
+.col-2 {width: 16.66%;}
+.col-3 {width: 25%;}
+.col-4 {width: 33.33%;}
+.col-5 {width: 41.66%;}
+.col-6 {width: 50%;}
+.col-7 {width: 58.33%;}
+.col-8 {width: 66.66%;}
+.col-9 {width: 75%;}
+.col-10 {width: 83.33%;}
+.col-11 {width: 91.66%;}
+.col-12 {width: 100%;}
+
+@media only screen and (max-width: 768px) {
+  /* For mobile phones: */
+  [class*="col-"] {
+    width: 100%;
+  }
+}
+
+input[type="file" i]::-webkit-file-upload-button{
+  element.style {
+    display: none;
+}
+}
+input[type="file" i]::-webkit-file-upload-button {
+  font: inherit;
+  -webkit-appearance: button;
+  display: none !important;
+}
+
+ 
+.input-group-append[_ngcontent-hsf-c182] .input-group-text[_ngcontent-hsf-c182], .input-group-prepend[_ngcontent-hsf-c182] .input-group-text[_ngcontent-hsf-c182] {
+  background-color: #cad1d6;
+  border-color: rgba(0, 0, 0, 0.15);
+  color: #101011;
+  border-radius: 0;
+}
+
+.input-group-prepend {
+  margin-right: -1px;
+  padding-left: 25px;
+  padding-right: 25px;
+}
+ 
+.formvalidation{
+padding-top: 1px;
+margin-top: 0%;
+}
+
+table, th, td {
+    border: 1px solid rgb(158, 157, 157);
+    border-collapse: collapse;
+    padding: 1px;
+  }
+
+  #td_right{ text-align: right!important;}
+.title{
+  margin-bottom: 10px;
+  color: #37474f;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  display: inline-block;
+  margin-right: 10px;
+  line-height: 1.4;
+  position: relative;
+  
+}
+
+.labelCSS{
+  padding: 10px;
+}

@@ -1,0 +1,1233 @@
+<!-- ============================ NEW DASHBOARD (design only; same data as before) ============================ -->
+<!-- OLD plain heading replaced by the hero banner below -->
+<div class="hero">
+  <div class="hero-text">
+    <h2 class="hero-title">{{greeting}}, {{userName}}</h2>
+    <div class="hero-sub">{{today | date:'EEEE, d MMMM y'}}<span *ngIf="roleName"> &middot; {{roleName}}</span></div>
+  </div>
+  <div class="hero-actions">
+    <div class="hero-chips">
+      <span class="chip" *ngIf="attentionTotal"><i></i>{{attentionTotal | number}} item{{attentionTotal == 1 ? '' : 's'}} need{{attentionTotal == 1 ? 's' : ''}} attention</span>
+      <span class="chip warn" *ngIf="overdueTotal"><i></i>{{overdueTotal | number}} waiting 30+ days</span>
+      <span class="chip ok" *ngIf="!attentionTotal && kpis.length"><i></i>All clear</span>
+    </div>
+    <span class="hero-updated" *ngIf="lastUpdated">Updated {{lastUpdated | date:'hh:mm a'}}</span>
+    <button type="button" class="btn-light-glass" (click)="refreshNow()" [disabled]="refreshing" title="Auto-refreshes every 60 seconds"><i class="fa fa-rotate" [class.fa-spin]="refreshing"></i> Refresh</button>
+    <a routerLink="/misReports" class="btn btn-sm btn-primary ml-2 font-weight-bold" style="padding: 6px 14px; border-radius: 6px; box-shadow: 0 2px 4px rgba(37,99,235,0.25); text-decoration: none;">
+      <i class="fa fa-chart-pie mr-1"></i> MIS अहवाल (Reports)
+    </a>
+  </div>
+</div>
+
+<div class="kpi-grid" *ngIf="kpis.length">
+  <ng-container *ngFor="let k of kpis">
+    <a class="kpi" [ngClass]="'kpi-' + k.tone" *ngIf="k.link; else kpiPlain" [routerLink]="k.link" [title]="'Open: ' + k.label">
+      <span class="kpi-icon"><i class="fa-solid" [ngClass]="k.icon"></i></span>
+      <span class="kpi-body"><span class="kpi-value">{{k.value | number}}<small class="kpi-suffix" *ngIf="k.suffix">{{k.suffix}}</small></span><span class="kpi-label">{{k.label}}</span><span class="kpi-hint" *ngIf="k.hint">{{k.hint}}</span></span>
+      <i class="fa fa-chevron-right kpi-go"></i>
+    </a>
+    <ng-template #kpiPlain>
+      <div class="kpi" [ngClass]="'kpi-' + k.tone">
+        <span class="kpi-icon"><i class="fa-solid" [ngClass]="k.icon"></i></span>
+        <span class="kpi-body"><span class="kpi-value">{{k.value | number}}<small class="kpi-suffix" *ngIf="k.suffix">{{k.suffix}}</small></span><span class="kpi-label">{{k.label}}</span><span class="kpi-hint" *ngIf="k.hint">{{k.hint}}</span></span>
+      </div>
+    </ng-template>
+  </ng-container>
+</div>
+
+<!-- ============================ LIVE DESK TRACKING (For PI / Researchers) ============================ -->
+<div class="row dash-row" *ngIf="piActiveProposals.length">
+  <div class="col-12">
+    <div class="dash-card">
+      <div class="dash-card-h d-flex justify-content-between align-items-center">
+        <span><i class="fa-solid fa-route text-primary mr-2"></i>माझे चालू संशोधन प्रस्ताव व थेट टेबल स्थिती (Live Proposal Desk Tracking)</span>
+        <a routerLink="/fundingproposal/pendingproposal" class="btn btn-sm btn-outline-primary"><i class="fa fa-list"></i> सर्व प्रस्ताव पहा</a>
+      </div>
+      <div class="desk-trackers">
+        <div class="tracker-item card mb-3 p-3 shadow-sm border" *ngFor="let p of piActiveProposals">
+          <div class="row align-items-center">
+            <div class="col-lg-4 col-md-12">
+              <div class="font-weight-bold text-primary" style="font-size: 14.5px;">#{{p.TRAN_NO}} &middot; {{p.PROJECT_NAME}}</div>
+              <div class="text-muted small mt-1">
+                <span class="badge badge-light border mr-1">{{p.scheme?.NAME || 'Scheme'}}</span>
+                <span class="mr-2"><i class="fa fa-clock-o"></i> {{p.PROJECT_PERIOD || '12'}} महिने</span>
+                <span><i class="fa fa-inr"></i> {{p.TRAN_AMOUNT | inr}}</span>
+              </div>
+            </div>
+            <div class="col-lg-5 col-md-12 my-2 my-lg-0">
+              <div class="stepper-horizontal">
+                <div class="step-point" *ngFor="let s of trackingStages"
+                     [ngClass]="{
+                       'active': p.deskInfo?.stageNumber === s.step,
+                       'completed': p.deskInfo?.stageNumber > s.step,
+                       'rejected': p.deskInfo?.statusTone === 'red' && p.deskInfo?.stageNumber === s.step
+                     }">
+                  <div class="step-circle">
+                    <i class="fa" [ngClass]="p.deskInfo?.stageNumber > s.step ? 'fa-check' : (p.deskInfo?.statusTone === 'red' && p.deskInfo?.stageNumber === s.step ? 'fa-times' : 'fa-circle')"></i>
+                  </div>
+                  <div class="step-label" [title]="s.marathi">{{s.title}}</div>
+                </div>
+              </div>
+              <div class="d-flex align-items-center mt-2 px-1">
+                <div class="progress flex-grow-1 mr-2" style="height: 6px; border-radius: 4px; background: #e2e8f0;">
+                  <div class="progress-bar"
+                       [ngClass]="p.deskInfo?.statusTone === 'red' ? 'bg-danger' : (p.deskInfo?.progressPercentage >= 100 ? 'bg-success' : 'bg-primary')"
+                       role="progressbar"
+                       [style.width.%]="p.deskInfo?.progressPercentage || 0">
+                  </div>
+                </div>
+                <span class="badge badge-light text-dark font-weight-bold" style="font-size: 11px;">
+                  {{p.deskInfo?.progressPercentage || 0}}% प्रगती
+                </span>
+              </div>
+            </div>
+            <div class="col-lg-3 col-md-12 text-lg-right">
+              <div class="desk-badge" [ngClass]="'badge-' + p.deskInfo?.statusTone">
+                <strong>{{p.deskInfo?.deskTitle}}</strong>
+                <div class="small">{{p.deskInfo?.statusText}}</div>
+              </div>
+              <div class="contact-info mt-1 text-muted small" *ngIf="p.deskInfo?.contactPerson">
+                <i class="fa fa-phone mr-1"></i>{{p.deskInfo?.contactPerson}} : {{p.deskInfo?.contactPhone}}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row dash-row">
+  <div class="col-lg-4 col-md-12" *ngIf="isAdminView || isUserView">
+    <div class="dash-card">
+      <div class="dash-card-h">Needs your attention</div>
+      <ul class="todo" *ngIf="actions.length; else allClear">
+        <li *ngFor="let a of actions">
+          <a *ngIf="a.link; else todoPlain" [routerLink]="a.link"><span class="todo-n">{{a.value | number}}</span><span class="todo-t">{{a.label}}</span><i class="fa fa-chevron-right"></i></a>
+          <ng-template #todoPlain><div class="todo-row"><span class="todo-n">{{a.value | number}}</span><span class="todo-t">{{a.label}}</span></div></ng-template>
+        </li>
+      </ul>
+      <ng-template #allClear><div class="all-clear"><i class="fa-solid fa-circle-check"></i> Nothing is waiting for you right now.</div></ng-template>
+    </div>
+  </div>
+  <div class="col-lg-4 col-md-6" *ngIf="chartStatus">
+    <div class="dash-card">
+      <div class="dash-card-h">{{isAdminView ? 'Channel approval status' : 'My proposals by status'}}</div>
+      <pms-chart [option]="chartStatus" height="250px"></pms-chart>
+      <div class="channel-hint-badge" *ngIf="isAdminView && channelHint">
+        <i class="fa fa-circle-info"></i> {{channelHint}}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4 col-md-6" *ngIf="chartTravelEquip">
+    <div class="dash-card"><div class="dash-card-h">Travel &amp; Equipment permissions</div><pms-chart [option]="chartTravelEquip" height="250px"></pms-chart></div>
+  </div>
+</div>
+
+<ng-container *ngIf="isAdminView">
+  <div class="fund-strip">
+    <div class="fund"><span>Total sanctioned grant</span><b><span class="pms-amt">{{ moneyShort(fundTotals.total) | inr }}</span></b><small><span class="pms-amt">{{ money(fundTotals.total) | inr }}</span></small></div>
+    <div class="fund fund-ok"><span>Received so far</span><b><span class="pms-amt">{{ moneyShort(fundTotals.received) | inr }}</span></b><small>{{fundTotals.total ? (fundTotals.received / fundTotals.total * 100 | number:'1.0-0') : 0}}% of sanctioned</small></div>
+    <div class="fund fund-pend"><span>Yet to be received</span><b>{{moneyShort(fundTotals.pending)}}</b><small>{{fundTotals.total ? (fundTotals.pending / fundTotals.total * 100 | number:'1.0-0') : 0}}% of sanctioned</small></div>
+  </div>
+  <div class="row dash-row">
+    <div class="col-lg-4 col-md-12" *ngIf="chartPipeline"><div class="dash-card"><div class="dash-card-h">Approval pipeline</div><pms-chart [option]="chartPipeline" height="270px"></pms-chart></div></div>
+    <div class="col-lg-4 col-md-6" *ngIf="chartAgency"><div class="dash-card"><div class="dash-card-h">Project status by funding agency</div><pms-chart [option]="chartAgency" height="270px"></pms-chart></div></div>
+    <div class="col-lg-4 col-md-6" *ngIf="chartFunds"><div class="dash-card"><div class="dash-card-h">Grant money by funding agency</div><pms-chart [option]="chartFunds" height="270px"></pms-chart></div></div>
+  </div>
+  <div class="row dash-row" *ngIf="aging">
+    <div class="col-lg-7 col-md-12"><div class="dash-card"><div class="dash-card-h">How long are items waiting? (pending items by age)</div>
+      <pms-chart [option]="chartAging" height="260px"></pms-chart></div></div>
+    <div class="col-lg-5 col-md-12"><div class="dash-card"><div class="dash-card-h">Waiting the longest</div>
+      <div class="oldest" *ngFor="let c of aging.categories">
+        <ng-container *ngIf="c.oldest?.length">
+          <div class="oldest-h"><a [routerLink]="c.link">{{c.label}}</a><span class="badge-over" *ngIf="c.overdue">{{c.overdue}} over 30 days</span></div>
+          <div class="oldest-i" *ngFor="let i of c.oldest | slice:0:2"><span class="oldest-d" [class.crit]="i.days > 60">{{i.days}} d</span><span class="oldest-t" [title]="i.title">{{i.ref}} &middot; {{i.title}}</span></div>
+        </ng-container>
+      </div>
+    </div></div>
+  </div>
+</ng-container>
+
+<!-- OLD KPI cards (kept for reference, not rendered). Replaced by the block above. -->
+<ng-container *ngIf="false">
+<div class="row">
+    <div class="col-xl-12 col-md-12">
+        <div class="row">
+            <div class="col-md-3"
+                *ngIf="priority == 4 || priority == 7 || priority == 6 || priority >= 9 || priority == 2 || priority == 3 || priority == 1">
+                <div class="card">
+                    <div class="card-block">
+                        <div class="row align-items-center m-l-0 ">
+                            <div class="col-auto">
+                                <i class="far fa-folder f-30 text-c-blue"></i>
+
+                                <!-- <i class="fas fa-diagram-project f-30 text-c-blue"></i> -->
+                            </div>
+                            <div class="col-auto">
+                                <h6>Total Projects</h6>
+                                <h6>&nbsp;</h6>
+                                <h2 class="m-b-0">{{getrecords.total === ''||getrecords.total ===
+                                    null||getrecords.total === undefined ? '0':getrecords.total}}</h2>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3" *ngIf="priority == 4 || priority == 7 || priority == 6">
+                <div class="card">
+                    <div class="card-block">
+                        <div class="row align-items-center m-l-0 ">
+                            <div class="col-auto">
+                                <!-- <i class="fas fa-hourglass-half f-30 text-c-orange"></i> -->
+                                <i class="far fa-folder f-30 text-c-blue"></i>
+
+                            </div>
+                            <div class="col-auto">
+                                <h6>Total Pending </h6>
+                                <h6>Proposal</h6>
+                                <h2 class="m-b-0">{{getrecords.pending === ''||getrecords.pending ===
+                                    null||getrecords.pending === undefined ? '0':getrecords.pending}}</h2>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3" *ngIf="priority == 4 || priority == 7 || priority == 6">
+                <div class="card">
+                    <div class="card-block">
+                        <div class="row align-items-center m-l-0 ">
+                            <div class="col-auto">
+                                <i class="far fa-folder f-30 text-c-blue"></i>
+                            </div>
+                            <div class="col-auto">
+                                <h6 *ngIf="priority == 4">HOD Rejected </h6>
+                                <h6 *ngIf="priority == 7">Clerk Rejected </h6>
+                                <h6 *ngIf="priority == 6">Superintendent Rejected </h6>
+                                <h6>Proposal</h6>
+                                <h2 class="m-b-0" *ngIf="priority == 4">{{getrecords.rejHod === ''||getrecords.rejHod
+                                    ===
+                                    null||getrecords.rejHod === undefined ? '0':getrecords.rejHod}}</h2>
+                                <h2 class="m-b-0" *ngIf="priority == 7">{{getrecords.rejClerk ===
+                                    ''||getrecords.rejClerk ===
+                                    null||getrecords.rejClerk === undefined ? '0':getrecords.rejClerk}}</h2>
+                                <h2 class="m-b-0" *ngIf="priority == 6">{{getrecords.rejSup ===
+                                    ''||getrecords.rejSup ===
+                                    null||getrecords.rejSup === undefined ? '0':getrecords.rejSup}}</h2>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3" *ngIf="priority == 4 || priority == 7 || priority == 6">
+                <div class="card">
+                    <div class="card-block">
+                        <div class="row align-items-center m-l-0 ">
+                            <div class="col-auto">
+                                <i class="far fa-folder f-30 text-c-blue"></i>
+                            </div>
+                            <div class="col-auto">
+                                <h6>Rejected </h6>
+                                <h6>Proposal</h6>
+                                <h2 class="m-b-0">{{getrecords.rejected === ''||getrecords.rejected ===
+                                    null||getrecords.rejected === undefined ? '0':getrecords.rejected}}</h2>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3" *ngIf="priority == 4 || priority == 7 || priority == 6">
+                <div class="card">
+                    <div class="card-block">
+                        <div class="row align-items-center m-l-0 ">
+                            <div class="col-auto">
+                                <i class="far fa-folder f-30 text-c-blue"></i>
+                            </div>
+                            <div class="col-auto">
+                                <h6>Approve Proposal</h6>
+                                <h6> Proposal</h6>
+                                <h2 class="m-b-0">{{getrecords.approve === ''||getrecords.approve ===
+                                    null||getrecords.approve === undefined ? '0':getrecords.approve}}</h2>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3" *ngIf="priority == 4 || priority == 7 || priority == 6">
+                <div class="card">
+                    <div class="card-block">
+                        <div class="row align-items-center m-l-0 ">
+                            <div class="col-auto">
+                                <i class="far fa-folder f-30 text-c-blue"></i>
+                            </div>
+                            <div class="col-auto">
+                                <h6>Pending Travel </h6>
+                                <h6>Permission</h6>
+                                <h2 class="m-b-0">{{getrecords.pendingTravel === ''||getrecords.pendingTravel ===
+                                    null||getrecords.pendingTravel === undefined ? '0':getrecords.pendingTravel}}</h2>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3" *ngIf="priority == 4 || priority == 7 || priority == 6">
+                <div class="card">
+                    <div class="card-block">
+                        <div class="row align-items-center m-l-0 ">
+                            <div class="col-auto">
+                                <i class="far fa-folder f-30 text-c-blue"></i>
+                            </div>
+                            <div class="col-auto">
+                                <h6 *ngIf="priority == 4">HOD Rejected </h6>
+                                <h6 *ngIf="priority == 7">Clerk Rejected </h6>
+                                <h6 *ngIf="priority == 6">Superintendent Rejected </h6>
+                                <h6>Travel Permission</h6>
+                                <h2 class="m-b-0" *ngIf="priority == 4">{{getrecords.rejectHodTravel ===
+                                    ''||getrecords.rejectHodTravel ===
+                                    null||getrecords.rejectHodTravel === undefined ? '0':getrecords.rejectHodTravel}}
+                                </h2>
+                                <h2 class="m-b-0" *ngIf="priority == 7">{{getrecords.rejectClerkTravel ===
+                                    ''||getrecords.rejectClerkTravel ===
+                                    null||getrecords.rejectClerkTravel === undefined ?
+                                    '0':getrecords.rejectClerkTravel}}
+                                </h2>
+                                <h2 class="m-b-0" *ngIf="priority == 6">{{getrecords.rejectSupTravel ===
+                                    ''||getrecords.rejectSupTravel ===
+                                    null||getrecords.rejectSupTravel === undefined ?
+                                    '0':getrecords.rejectSupTravel}}
+                                </h2>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3" *ngIf="priority == 4 || priority == 7 || priority == 6">
+                <div class="card">
+                    <div class="card-block">
+                        <div class="row align-items-center m-l-0 ">
+                            <div class="col-auto">
+                                <i class="far fa-folder f-30 text-c-blue"></i>
+                            </div>
+                            <div class="col-auto">
+                                <h6>Approve Travel </h6>
+                                <h6>Permission</h6>
+                                <h2 class="m-b-0">{{getrecords.approveTravel === ''||getrecords.approveTravel ===
+                                    null||getrecords.approveTravel === undefined ? '0':getrecords.approveTravel}}</h2>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3" *ngIf="priority == 4 || priority == 7 || priority == 6">
+                <div class="card">
+                    <div class="card-block">
+                        <div class="row align-items-center m-l-0 ">
+                            <div class="col-auto">
+                                <i class="far fa-folder f-30 text-c-blue"></i>
+                            </div>
+                            <div class="col-auto">
+                                <h6>Pending Equipment </h6>
+                                <h6>Permission</h6>
+                                <h2 class="m-b-0">{{getrecords.pendingequipment === ''||getrecords.pendingequipment ===
+                                    null||getrecords.pendingequipment === undefined ? '0':getrecords.pendingequipment}}
+                                </h2>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3" *ngIf="priority == 4 || priority == 7 || priority == 6">
+                <div class="card">
+                    <div class="card-block">
+                        <div class="row align-items-center m-l-0 ">
+                            <div class="col-auto">
+                                <i class="far fa-folder f-30 text-c-blue"></i>
+                            </div>
+                            <div class="col-auto">
+                                <h6 *ngIf="priority == 4">HOD Rejected </h6>
+                                <h6 *ngIf="priority == 7">Clerk Rejected </h6>
+                                <h6 *ngIf="priority == 6">Superintendent Rejected </h6>
+                                <h6>Equipment Permission</h6>
+                                <h2 class="m-b-0" *ngIf="priority == 4">{{getrecords.rejectHodequipment ===
+                                    ''||getrecords.rejectHodequipment
+                                    ===
+                                    null||getrecords.rejectHodequipment === undefined ?
+                                    '0':getrecords.rejectHodequipment}}</h2>
+                                <h2 class="m-b-0" *ngIf="priority == 7">{{getrecords.rejectClerkequipment ===
+                                    ''||getrecords.rejectClerkequipment
+                                    ===
+                                    null||getrecords.rejectClerkequipment === undefined ?
+                                    '0':getrecords.rejectClerkequipment}}</h2>
+                                <h2 class="m-b-0" *ngIf="priority == 6">{{getrecords.rejectSupequipment ===
+                                    ''||getrecords.rejectSupequipment
+                                    ===
+                                    null||getrecords.rejectSupequipment === undefined ?
+                                    '0':getrecords.rejectSupequipment}}</h2>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3" *ngIf="priority == 4 || priority == 7 || priority == 6">
+                <div class="card">
+                    <div class="card-block">
+                        <div class="row align-items-center m-l-0 ">
+                            <div class="col-auto">
+                                <i class="far fa-folder f-30 text-c-blue"></i>
+                            </div>
+                            <div class="col-auto">
+                                <h6>Approve Equipment </h6>
+                                <h6>Permission</h6>
+                                <h2 class="m-b-0">{{getrecords.approveequipment === ''||getrecords.approveequipment ===
+                                    null||getrecords.approveequipment === undefined ? '0':getrecords.approveequipment}}
+                                </h2>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3" *ngIf="priority >= 9 || priority == 2 || priority == 3">
+                <div class="card">
+                    <div class="card-block">
+                        <div class="row align-items-center m-l-0 ">
+                            <div class="col-auto">
+                                <i class="far fa-folder f-30 text-c-blue"></i>
+                            </div>
+                            <div class="col-auto">
+                                <h6>Pending </h6>
+                                <h6>Proposal</h6>
+                                <h2 class="m-b-0">{{getrecords.pendingChannel === ''||getrecords.pendingChannel ===
+                                    null||getrecords.pendingChannel === undefined ? '0':getrecords.pendingChannel}}
+                                </h2>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3" *ngIf="priority >= 9 || priority == 2 || priority == 3 || priority == 1">
+                <div class="card">
+                    <div class="card-block">
+                        <div class="row align-items-center m-l-0 ">
+                            <div class="col-auto">
+                                <i class="far fa-folder f-30 text-c-blue"></i>
+                            </div>
+                            <div class="col-auto">
+                                <h6>Approve </h6>
+                                <h6>Proposal</h6>
+                                <h2 class="m-b-0">{{getrecords.approveChannel === ''||getrecords.approveChannel ===
+                                    null||getrecords.approveChannel === undefined ? '0':getrecords.approveChannel}}
+                                </h2>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3" *ngIf="priority >= 9 || priority == 2 || priority == 3 || priority == 1">
+                <div class="card">
+                    <div class="card-block">
+                        <div class="row align-items-center m-l-0 ">
+                            <div class="col-auto">
+                                <i class="far fa-folder f-30 text-c-blue"></i>
+                            </div>
+                            <div class="col-auto">
+                                <h6>Pending From </h6>
+                                <h6>Funding Agency</h6>
+                                <h2 class="m-b-0">{{getrecords.pendingfundingAgency ===
+                                    ''||getrecords.pendingfundingAgency ===
+                                    null||getrecords.pendingfundingAgency === undefined ?
+                                    '0':getrecords.pendingfundingAgency}}
+                                </h2>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3" *ngIf="priority >= 9 || priority == 2 || priority == 3 || priority == 1">
+                <div class="card">
+                    <div class="card-block">
+                        <div class="row align-items-center m-l-0 ">
+                            <div class="col-auto">
+                                <i class="far fa-folder f-30 text-c-blue"></i>
+                            </div>
+                            <div class="col-auto">
+                                <h6>Approve From </h6>
+                                <h6>Funding Agency</h6>
+                                <h2 class="m-b-0">{{getrecords.approvefundingAgency ===
+                                    ''||getrecords.approvefundingAgency ===
+                                    null||getrecords.approvefundingAgency === undefined ?
+                                    '0':getrecords.approvefundingAgency}}
+                                </h2>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3" *ngIf="priority >= 9 || priority == 2 || priority == 3 || priority == 1">
+                <div class="card">
+                    <div class="card-block">
+                        <div class="row align-items-center m-l-0 ">
+                            <div class="col-auto">
+                                <i class="far fa-folder f-30 text-c-blue"></i>
+                            </div>
+                            <div class="col-auto">
+                                <h6>Pending For </h6>
+                                <h6>Open Budget Head</h6>
+                                <h2 class="m-b-0">{{getrecords.pendingBudgetHead === ''||getrecords.pendingBudgetHead
+                                    ===
+                                    null||getrecords.pendingBudgetHead === undefined ?
+                                    '0':getrecords.pendingBudgetHead}}
+                                </h2>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3" *ngIf="priority >= 9 || priority == 2 || priority == 3 || priority == 1">
+                <div class="card">
+                    <div class="card-block">
+                        <div class="row align-items-center m-l-0 ">
+                            <div class="col-auto">
+                                <i class="far fa-folder f-30 text-c-blue"></i>
+                            </div>
+                            <div class="col-auto">
+                                <h6>Total Travel </h6>
+                                <h6>Permission</h6>
+                                <h2 class="m-b-0">{{getrecords.tottravelPermission ===
+                                    ''||getrecords.tottravelPermission ===
+                                    null||getrecords.tottravelPermission === undefined ?
+                                    '0':getrecords.tottravelPermission}}
+                                </h2>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3" *ngIf="priority >= 9 || priority == 2 || priority == 3 || priority == 1">
+                <div class="card">
+                    <div class="card-block">
+                        <div class="row align-items-center m-l-0 ">
+                            <div class="col-auto">
+                                <i class="far fa-folder f-30 text-c-blue"></i>
+                            </div>
+                            <div class="col-auto">
+                                <h6>Pending Travel </h6>
+                                <h6>Permission</h6>
+                                <h2 class="m-b-0">{{getrecords.pendingtravelPermission ===
+                                    ''||getrecords.pendingtravelPermission ===
+                                    null||getrecords.pendingtravelPermission === undefined ?
+                                    '0':getrecords.pendingtravelPermission}}
+                                </h2>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3" *ngIf="priority >= 9 || priority == 2 || priority == 3 || priority == 1">
+                <div class="card">
+                    <div class="card-block">
+                        <div class="row align-items-center m-l-0 ">
+                            <div class="col-auto">
+                                <i class="far fa-folder f-30 text-c-blue"></i>
+                            </div>
+                            <div class="col-auto">
+                                <h6>Approve Travel </h6>
+                                <h6>Permission</h6>
+                                <h2 class="m-b-0">{{getrecords.approveTravelPermission ===
+                                    ''||getrecords.approveTravelPermission ===
+                                    null||getrecords.approveTravelPermission === undefined ?
+                                    '0':getrecords.approveTravelPermission}}
+                                </h2>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3" *ngIf="priority >= 9 || priority == 2 || priority == 3 || priority == 1">
+                <div class="card">
+                    <div class="card-block">
+                        <div class="row align-items-center m-l-0 ">
+                            <div class="col-auto">
+                                <i class="far fa-folder f-30 text-c-blue"></i>
+                            </div>
+                            <div class="col-auto">
+                                <h6>Total Equipment </h6>
+                                <h6>Permission</h6>
+                                <h2 class="m-b-0">{{getrecords.totEquiPermission === ''||getrecords.totEquiPermission
+                                    ===
+                                    null||getrecords.totEquiPermission === undefined ?
+                                    '0':getrecords.totEquiPermission}}
+                                </h2>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3" *ngIf="priority >= 9 || priority == 2 || priority == 3 || priority == 1">
+                <div class="card">
+                    <div class="card-block">
+                        <div class="row align-items-center m-l-0 ">
+                            <div class="col-auto">
+                                <i class="far fa-folder f-30 text-c-blue"></i>
+                            </div>
+                            <div class="col-auto">
+                                <h6>Pending Equipment </h6>
+                                <h6>Permission</h6>
+                                <h2 class="m-b-0">{{getrecords.penEquiPermission === ''||getrecords.penEquiPermission
+                                    ===
+                                    null||getrecords.penEquiPermission === undefined ?
+                                    '0':getrecords.penEquiPermission}}
+                                </h2>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3" *ngIf="priority >= 9 || priority == 2 || priority == 3 || priority == 1">
+                <div class="card">
+                    <div class="card-block">
+                        <div class="row align-items-center m-l-0 ">
+                            <div class="col-auto">
+                                <i class="far fa-folder f-30 text-c-blue"></i>
+                            </div>
+                            <div class="col-auto">
+                                <h6>Approve Equipment </h6>
+                                <h6>Permission</h6>
+                                <h2 class="m-b-0">{{getrecords.approveEquPermission ===
+                                    ''||getrecords.approveEquPermission ===
+                                    null||getrecords.approveEquPermission === undefined ?
+                                    '0':getrecords.approveEquPermission}}
+                                </h2>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</ng-container>
+
+<!-- ============================ EXPLORE / MIS REPORTS & ANALYTICS ============================ -->
+<div class="explore" *ngIf="canViewMIS">
+  <div class="explore-tabs" role="tablist">
+    <button type="button" role="tab" *ngFor="let t of exploreTabs" class="explore-tab" [class.active]="exploreTab === t.key" (click)="setExploreTab(t.key)">
+      <i class="fa-solid" [ngClass]="t.icon"></i> {{t.label}}
+    </button>
+  </div>
+
+  <!-- MIS Academic Year Filter & Shivaji University Scheme Summary Cards -->
+  <div class="mis-controls p-3 bg-white border-bottom">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+      <div>
+        <h5 class="mb-0 text-primary font-weight-bold"><i class="fa fa-chart-pie mr-2"></i>तपशीलवार MIS अहवाल व विश्लेषण (MIS Reports & Analytics)</h5>
+        <small class="text-muted">शिवाजी विद्यापीठ अंतर्गत योजना, शिक्षक व शैक्षणिक वर्षांनुसार तपशील</small>
+      </div>
+      <div class="d-flex align-items-center mt-2 mt-md-0">
+        <label class="mb-0 font-weight-bold mr-2 text-dark" style="font-size: 13px;"><i class="fa fa-calendar-alt text-muted mr-1"></i>शैक्षणिक वर्ष (Academic Year):</label>
+        <select class="custom-select custom-select-sm" style="min-width: 170px;" [(ngModel)]="selectedAcademicYear" (change)="onAcademicYearChange()">
+          <option *ngFor="let yr of academicYears" [value]="yr">{{yr}}</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Scheme-wise summary cards: RSS, RIS, RGCT -->
+    <div class="suk-schemes-grid">
+      <div class="suk-scheme-card" *ngFor="let sc of sukSchemeSummaries">
+        <div class="suk-scheme-h">
+          <span class="suk-scheme-code">{{sc.name}}</span>
+          <span class="badge badge-primary">{{sc.code}}</span>
+        </div>
+        <div class="suk-stat-row">
+          <span class="suk-stat-label">एकूण प्रस्ताव (Total Proposals):</span>
+          <span class="suk-stat-val">{{sc.totalProposalsDisplay}} प्रस्ताव</span>
+        </div>
+        <div class="suk-stat-row">
+          <span class="suk-stat-label">सक्रिय संशोधक (Working PIs):</span>
+          <span class="suk-stat-val">{{sc.activePiCountDisplay}} पैकी {{sc.totalProposalsDisplay}}</span>
+        </div>
+        <div class="suk-stat-row">
+          <span class="suk-stat-label">एकूण मंजूर निधी (Sanctioned Grant):</span>
+          <span class="suk-stat-val text-primary font-weight-bold"><span class="pms-amt">{{ moneyShort(sc.totalSanction) | inr }}</span></span>
+        </div>
+        <div class="suk-stat-row">
+          <span class="suk-stat-label">सादर केलेली बिले (Bills / Spent):</span>
+          <span class="suk-stat-val text-success font-weight-bold"><span class="pms-amt">{{ moneyShort(sc.billsTotal) | inr }}</span></span>
+        </div>
+        <div class="suk-stat-row">
+          <span class="suk-stat-label">वितरित निधी (Disbursed Grant):</span>
+          <span class="suk-stat-val text-info"><span class="pms-amt">{{ moneyShort(sc.disbursed) | inr }}</span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="explore-bar">
+    <div class="explore-search"><i class="fa fa-search"></i>
+      <input type="search" [(ngModel)]="exploreSearch" (input)="onExploreSearch()" placeholder="Search {{exploreTab === 'projects' ? 'project, incharge, scheme, agency, department' : 'by name'}}..." aria-label="Search">
+    </div>
+    <div class="explore-bar-right">
+      <label class="explore-all" *ngIf="exploreTab !== 'projects' && exploreHidden > 0"><input type="checkbox" [checked]="exploreShowAll" (change)="toggleExploreAll()"> Also show {{exploreHidden}} with no projects</label>
+      <button type="button" class="btn btn-outline-primary btn-sm" (click)="exportExplore()"><i class="fa fa-file-excel"></i> Excel</button>
+    </div>
+  </div>
+
+  <!-- agency / department / scheme / PI -->
+  <div class="explore-list" *ngIf="exploreTab !== 'projects'">
+    <div class="ex-legend"><span><i class="dot g"></i>Completed</span><span><i class="dot o"></i>In process</span><span><i class="dot r"></i>Stopped</span><span class="sp"></span><span><i class="dot b"></i>Received</span><span><i class="dot lg"></i>Pending</span></div>
+    <div class="ex-row ex-head"><div>Name</div><div>Projects</div><div>Grant (sanctioned / received)</div></div>
+    <div class="ex-row" *ngFor="let o of exploreRows; let i = index">
+      <div class="ex-name"><span class="ex-rank">{{i + 1}}</span><span class="ex-n" [title]="o.name">{{o.name}}</span></div>
+      <div class="ex-proj">
+        <div class="stack" [style.width.%]="o.projects / exploreMax.projects * 100" *ngIf="o.projects; else noProj">
+          <span class="g" [style.flex]="o.complete" *ngIf="o.complete"></span><span class="o" [style.flex]="o.inprocess" *ngIf="o.inprocess"></span><span class="r" [style.flex]="o.stopped" *ngIf="o.stopped"></span>
+        </div>
+        <ng-template #noProj><span class="muted">&mdash;</span></ng-template>
+        <span class="ex-count"><b>{{o.projects}}</b> <small *ngIf="o.projects">({{o.complete}} / {{o.inprocess}} / {{o.stopped}})</small></span>
+      </div>
+      <div class="ex-money">
+        <div class="mbar" *ngIf="o.total; else noMoney"><span class="rec" [style.width.%]="o.pct"></span></div>
+        <ng-template #noMoney><span class="muted">&mdash;</span></ng-template>
+        <span class="ex-amt" *ngIf="o.total"><b><span class="pms-amt">{{ moneyShort(o.total) | inr }}</span></b> <small>received <span class="pms-amt">{{ moneyShort(o.received) | inr }}</span> &middot; {{o.pct}}%</small></span>
+      </div>
+    </div>
+    <div class="ex-empty" *ngIf="!exploreRows.length"><i class="fa-regular fa-folder-open"></i> No records found.</div>
+  </div>
+
+  <!-- projects & expenses -->
+  <div class="explore-list" *ngIf="exploreTab === 'projects'">
+    <div class="ex-row ex-head pr"><div>Project</div><div>Budget vs expenses</div><div></div></div>
+    <ng-container *ngFor="let p of projectRowsView">
+      <div class="ex-row pr clickable" (click)="toggleProject(p)" [class.open]="openProject === p">
+        <div class="ex-name"><i class="fa fa-chevron-right chev" [class.rot]="openProject === p"></i>
+          <span class="ex-n2"><b [title]="p.PROJECT_NAME">{{p.PROJECT_NAME}}</b><small>{{p.NAME}} &middot; {{p.DEPARTMENT}} &middot; {{p.AGENCY}} &middot; {{p.SCHEME}}</small></span></div>
+        <div class="ex-money"><div class="mbar" [class.hot]="p.util >= 90"><span class="rec" [style.width.%]="p.util"></span></div>
+          <span class="ex-amt"><b>{{moneyShort(p.exp)}}</b> <small>of <span class="pms-amt">{{ moneyShort(p.budget) | inr }}</span> budget &middot; {{p.util}}% used</small></span></div>
+        <div></div>
+      </div>
+      <div class="ex-detail" *ngIf="openProject === p">
+        <table class="mini"><thead><tr><th>Item type</th><th>Item head</th><th>Item sub head</th><th class="r">Tentative budget</th><th class="r">Actual spent</th></tr></thead>
+          <tbody><tr *ngFor="let b of p.BUDGET"><td>{{b.ITEM_TYPE}}</td><td>{{b.ITEM_HEAD_NAME}}</td><td>{{b.ITEM_SUB_HEAD_NAME}}</td><td class="r"><span class="pms-amt">{{ b.ITEM_COST | inr }}</span></td><td class="r">{{b.TotHeadCount}}</td></tr>
+            <tr *ngIf="!p.BUDGET?.length"><td colspan="5" class="muted">No budget lines.</td></tr></tbody></table>
+      </div>
+    </ng-container>
+    <div class="ex-empty" *ngIf="!projectRowsView.length"><i class="fa-regular fa-folder-open"></i> No projects found.</div>
+  </div>
+</div>
+
+<!-- OLD detailed grids (8 tables) - kept for reference, not rendered. Replaced by the Explore card above. -->
+<ng-container *ngIf="false">
+<div class="row" *ngIf="priority >= 9 || priority == 2 || priority == 3 || priority == 1">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header" style="background-color: #e2e3f9">
+                <h5>Funding Agency Wise Status</h5>
+            </div>
+            <div class="card-block">
+                <div class="row">
+                    <div class="col-sm-6">
+                        <div class="row">
+                            <div class="col-10">
+                                <label class="title">Funing Agency Wise Project Status</label>
+                            </div>
+                            <div class="col-sm">
+                                <a (click)="checkFunding()" style="cursor: pointer; color: blue;"> Excel</a>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="table-responsive">
+
+                                    <!-- bways-grid (the DataTables table is kept below in a comment for reference)
+<table datatable [dtOptions]="dtExportButtonOptions" [dtTrigger]="dtTrigger"
+                                        class="table table-striped table-bordered table-hover compact"
+                                        style="max-width: 100%;">
+                                        <thead>
+                                            <tr style="background-color: #d6e2f8 !important;">
+                                                <th>Funding Agency Name</th>
+                                                <th>Completed</th>
+                                                <th>Inprocess</th>
+                                                <th>Pending</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody *ngIf="NewProposalMaster?.length != 0">
+                                            <tr *ngFor="let data of NewProposalMaster">
+                                                <td>{{ data.NAME }}</td>
+                                                <td class="td_center">{{ data.Complete }}</td>
+                                                <td class="td_center">{{ data.Inprocess }}</td>
+                                                <td class="td_center">{{ data.Stopped }}</td>
+                                            </tr>
+                                        </tbody>
+                                        <tbody *ngIf="NewProjectMaster?.length == 0">
+                                            <tr>
+                                                <td colspan="4" class="no-data-available">No data!
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+-->
+<pms-grid [columns]="pmsDash0" [rows]="NewProposalMaster" [cellTemplates]="[null, null, null, null]" [pageLength]="5" height="470px"></pms-grid>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="row">
+                            <div class="col-10">
+                                <label class="title">Funing Agency Sanction Amount Status</label>
+                            </div>
+                            <div class="col-sm">
+                                <a (click)="checkFundingAmount()" style="cursor: pointer; color: blue;">
+                                    Excel</a>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="table-responsive">
+                                    <!-- bways-grid (the DataTables table is kept below in a comment for reference)
+<table datatable [dtOptions]="dtExportButtonOptions11" [dtTrigger]="dtTrigger"
+                                        class="table table-striped table-bordered table-hover compact"
+                                        style="max-width: 100%;">
+                                        <thead>
+                                            <tr style="background-color: #d6e2f8 !important;">
+                                                <th>Funding Agency Name</th>
+                                                <th>Total Amount</th>
+                                                <th>Received Amount</th>
+                                                <th>Pending Amount</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody *ngIf="NewFundGrantMaster?.length != 0">
+                                            <tr *ngFor="let data of NewFundGrantMaster">
+                                                <td>{{ data.NAME }}</td>
+                                                <td class="td_right">{{ data.Totalcount }}</td>
+                                                <td class="td_right">{{ data.Receivedcount }}</td>
+                                                <td class="td_right">{{ data.Pendingcount }}</td>
+                                            </tr>
+                                        </tbody>
+                                        <tbody *ngIf="NewFundGrantMaster?.length == 0">
+                                            <tr>
+                                                <td colspan="10" class="no-data-available">No data!
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+-->
+<pms-grid [columns]="pmsDash1" [rows]="NewFundGrantMaster" [cellTemplates]="[null, null, null, null]" [pageLength]="5" height="470px"></pms-grid>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="row" *ngIf="priority >= 9 || priority == 2 || priority == 3 || priority == 1">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header" style="background-color: #e2e3f9">
+                <h5>Department Wise Status</h5>
+            </div>
+            <div class="card-block">
+                <div class="row">
+                    <div class="col-sm-6">
+                        <div class="row">
+                            <div class="col-10">
+                                <label class="title">Department Wise Project Status</label>
+                            </div>
+                            <div class="col-sm">
+                                <a (click)="checkDepartment()" style="cursor: pointer; color: blue;">
+                                    Excel</a>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="table-responsive">
+                                    <!-- bways-grid (the DataTables table is kept below in a comment for reference)
+<table datatable [dtOptions]="dtExportButtonOptions1" [dtTrigger]="dtTrigger"
+                                        class="table table-striped table-bordered table-hover compact"
+                                        style="max-width: 100%;">
+                                        <thead>
+                                            <tr style="background-color: #d6e2f8 !important;">
+                                                <th>Department Name</th>
+                                                <th>Completed</th>
+                                                <th>Inprocess</th>
+                                                <th>Pending</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody *ngIf="NewDepartmentMaster?.length != 0">
+                                            <tr *ngFor="let data of NewDepartmentMaster">
+                                                <td>{{ data.NAME }}</td>
+                                                <td class="td_center">{{ data.Complete }}</td>
+                                                <td class="td_center">{{ data.Inprocess }}</td>
+                                                <td class="td_center">{{ data.Stopped }}</td>
+                                            </tr>
+
+                                        </tbody>
+                                        <tbody *ngIf="NewDepartmentMaster?.length == 0">
+                                            <tr>
+                                                <td colspan="10" class="no-data-available">No data!
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+-->
+<pms-grid [columns]="pmsDash2" [rows]="NewDepartmentMaster" [cellTemplates]="[null, null, null, null]" [pageLength]="5" height="470px"></pms-grid>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="row">
+                            <div class="col-10">
+                                <label class="title">Department Sanction Amount Status</label>
+                            </div>
+                            <div class="col-sm">
+                                <a (click)="checkDepartmentAmount()" style="cursor: pointer; color: blue;">
+                                    Excel</a>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="table-responsive">
+                                    <!-- bways-grid (the DataTables table is kept below in a comment for reference)
+<table datatable [dtOptions]="dtExportButtonOptions12" [dtTrigger]="dtTrigger"
+                                        class="table table-striped table-bordered table-hover compact"
+                                        style="max-width: 100%;">
+                                        <thead>
+                                            <tr style="background-color: #d6e2f8 !important;">
+                                                <th>Department Name</th>
+                                                <th>Total Amount</th>
+                                                <th>Received Amount</th>
+                                                <th>Pending Amount</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody *ngIf="NewDeptGrantMaster?.length != 0">
+                                            <tr *ngFor="let data of NewDeptGrantMaster">
+                                                <td>{{ data.NAME }}</td>
+                                                <td class="td_right">{{ data.Totalcount }}</td>
+                                                <td class="td_right">{{ data.Receivedcount }}</td>
+                                                <td class="td_right">{{ data.Pendingcount }}</td>
+                                            </tr>
+
+                                        </tbody>
+                                        <tbody *ngIf="NewDeptGrantMaster?.length == 0">
+                                            <tr>
+                                                <td colspan="10" class="no-data-available">No data!
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+-->
+<pms-grid [columns]="pmsDash3" [rows]="NewDeptGrantMaster" [cellTemplates]="[null, null, null, null]" [pageLength]="5" height="470px"></pms-grid>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="row" *ngIf="priority >= 9 || priority == 2 || priority == 3 || priority == 1">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header" style="background-color: #e2e3f9">
+                <h5>Scheme Wise Status</h5>
+            </div>
+            <div class="card-block">
+                <div class="row">
+                    <div class="col-sm-6">
+                        <div class="row">
+                            <div class="col-10">
+                                <label class="title">Scheme Wise Project Status</label>
+                            </div>
+                            <div class="col-sm">
+                                <a (click)="checkScheme()" style="cursor: pointer; color: blue;">
+                                    Excel</a>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="table-responsive">
+                                    <!-- bways-grid (the DataTables table is kept below in a comment for reference)
+<table datatable [dtOptions]="dtExportButtonOptions2"
+                                        class="table table-striped table-bordered table-hover compact"
+                                        [dtTrigger]="dtTrigger" style="max-width: 100%;">
+
+                                        <thead>
+                                            <tr style="background-color: #d6e2f8 !important;">
+                                                <th>Scheme Name</th>
+                                                <th>Completed</th>
+                                                <th>Inprocess</th>
+                                                <th>Pending</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody *ngIf="NewSchemeMaster?.length != 0">
+                                            <tr *ngFor="let data of NewSchemeMaster">
+                                                <td>{{ data.NAME }}</td>
+                                                <td class="td_center">{{ data.Complete }}</td>
+                                                <td class="td_center">{{ data.Inprocess }}</td>
+                                                <td class="td_center">{{ data.Stopped }}</td>
+                                            </tr>
+
+                                        </tbody>
+                                        <tbody *ngIf="NewSchemeMaster?.length == 0">
+                                            <tr>
+                                                <td colspan="10" class="no-data-available">No data!
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+-->
+<pms-grid [columns]="pmsDash4" [rows]="NewSchemeMaster" [cellTemplates]="[null, null, null, null]" [pageLength]="5" height="470px"></pms-grid>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="row">
+                            <div class="col-10">
+                                <label class="title">Scheme Wise Sanction Amount Status</label>
+                            </div>
+                            <div class="col-sm">
+                                <a (click)="checkSchemeAmount()" style="cursor: pointer; color: blue;">
+                                    Excel</a>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="table-responsive">
+                                    <!-- bways-grid (the DataTables table is kept below in a comment for reference)
+<table datatable [dtOptions]="dtExportButtonOptions13" [dtTrigger]="dtTrigger"
+                                        class="table table-striped table-bordered table-hover compact"
+                                        style="max-width: 100%;">
+                                        <thead>
+                                            <tr style="background-color: #d6e2f8 !important;">
+                                                <th>Scheme Name</th>
+                                                <th>Total Amount</th>
+                                                <th>Received Amount</th>
+                                                <th>Pending Amount</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody *ngIf="NewSchemeGrantMaster?.length != 0">
+                                            <tr *ngFor="let data of NewSchemeGrantMaster">
+                                                <td>{{ data.NAME }}</td>
+                                                <td class="td_right">{{ data.Totalcount }}</td>
+                                                <td class="td_right">{{ data.Receivedcount }}</td>
+                                                <td class="td_right">{{ data.Pendingcount }}</td>
+                                            </tr>
+
+                                        </tbody>
+                                        <tbody *ngIf="NewSchemeGrantMaster?.length == 0">
+                                            <tr>
+                                                <td colspan="10" class="no-data-available">No data!
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+-->
+<pms-grid [columns]="pmsDash5" [rows]="NewSchemeGrantMaster" [cellTemplates]="[null, null, null, null]" [pageLength]="5" height="470px"></pms-grid>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="row" *ngIf="priority >= 9 || priority == 2 || priority == 3 || priority == 1">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header" style="background-color: #e2e3f9">
+                <h5>Project Incharge Wise Status</h5>
+            </div>
+            <div class="card-block">
+                <div class="row">
+                    <div class="col-sm-6">
+                        <div class="row">
+                            <div class="col-10">
+                                <label class="title">Project Incharge Wise Project Status</label>
+                            </div>
+                            <div class="col-sm">
+                                <a (click)="checkPi()" style="cursor: pointer; color: blue;">
+                                    Excel</a>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="table-responsive">
+                                    <!-- bways-grid (the DataTables table is kept below in a comment for reference)
+<table datatable [dtOptions]="dtExportButtonOptions3"
+                                        class="table table-striped table-bordered table-hover compact"
+                                        [dtTrigger]="dtTrigger" style="max-width: 100%;">
+                                        <thead>
+                                            <tr style="background-color: #d6e2f8 !important;">
+                                                <th>Project Inncharge Name</th>
+                                                <th>Completed</th>
+                                                <th>Inprocess</th>
+                                                <th>Pending</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody *ngIf="NewPiMaster?.length != 0">
+                                            <tr *ngFor="let data of NewPiMaster">
+                                                <td>{{ data.NAME }}</td>
+                                                <td class="td_center">{{ data.Complete }}</td>
+                                                <td class="td_center">{{ data.Inprocess }}</td>
+                                                <td class="td_center">{{ data.Stopped }}</td>
+                                            </tr>
+
+                                        </tbody>
+                                        <tbody *ngIf="NewPiMaster?.length == 0">
+                                            <tr>
+                                                <td colspan="10" class="no-data-available">No data!
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+-->
+<pms-grid [columns]="pmsDash6" [rows]="NewPiMaster" [cellTemplates]="[null, null, null, null]" [pageLength]="5" height="470px"></pms-grid>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="row">
+                            <div class="col-10">
+                                <label class="title">Project Incharge Wise Sanction Amount Status</label>
+                            </div>
+                            <div class="col-sm">
+                                <a (click)="checkPiAmount()" style="cursor: pointer; color: blue;">
+                                    Excel</a>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="table-responsive">
+                                    <!-- bways-grid (the DataTables table is kept below in a comment for reference)
+<table datatable [dtOptions]="dtExportButtonOptions14"
+                                        class="table table-striped table-bordered table-hover compact"
+                                        [dtTrigger]="dtTrigger" style="max-width: 100%;">
+                                        <thead>
+                                            <tr style="background-color: #d6e2f8 !important;">
+                                                <th>Project Inncharge Name</th>
+                                                <th>Total Amount</th>
+                                                <th>Received Amount</th>
+                                                <th>Pending Amount</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody *ngIf="NewPIGrantMaster?.length != 0">
+                                            <tr *ngFor="let data of NewPIGrantMaster">
+                                                <td>{{ data.NAME }}</td>
+                                                <td class="td_right">{{ data.Totalcount }}</td>
+                                                <td class="td_right">{{ data.Receivedcount }}</td>
+                                                <td class="td_right">{{ data.Pendingcount }}</td>
+                                            </tr>
+
+                                        </tbody>
+                                        <tbody *ngIf="NewPIGrantMaster?.length == 0">
+                                            <tr>
+                                                <td colspan="10" class="no-data-available">No data!
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+-->
+<pms-grid [columns]="pmsDash7" [rows]="NewPIGrantMaster" [cellTemplates]="[null, null, null, null]" [pageLength]="5" height="470px"></pms-grid>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="row" *ngIf="priority >= 9 || priority == 2 || priority == 3 || priority == 1">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header" style="background-color: #e2e3f9">
+                <h5>Project Wise Expenses Status</h5>
+            </div>
+            <div class="row">
+                <div class="col-sm-11"></div>
+                <div class="col-sm">
+                    <a (click)="checkProject()" style="cursor: pointer; color: blue;">
+                        Excel</a>
+                </div>
+            </div>
+            <div class="card-block">
+                <div class="row">
+                    <div class="col-12">
+                        <div class="table-responsive">
+                            <table datatable [dtOptions]="dtExportButtonOptions31" [dtTrigger]="dtTrigger"
+                                class="table table-striped table-bordered table-hover compact" style="max-width: 100%;">
+                                <thead>
+                                    <tr style="background-color: #d6e2f8 !important;">
+                                        <th>Action</th>
+                                        <th>Project Name</th>
+                                        <th>Project Incharge Name</th>
+                                        <th>Scheme Name</th>
+                                        <th>Funding Agency Name</th>
+                                        <th>Department Name</th>
+                                        <th>Total Expenses </th>
+                                    </tr>
+                                </thead>
+                                <tbody *ngIf="NewProjectMaster?.length != 0">
+                                    <ng-container *ngFor="let data of NewProjectMaster;let in = index;">
+                                        <tr>
+                                            <td style="text-align: center;"><span class="plus-minus-toggle collapsed"
+                                                    (click)="showHide(in)"></span>
+                                            </td>
+                                            <td>{{ data.PROJECT_NAME }}</td>
+                                            <td>{{ data.NAME }}</td>
+                                            <td>{{ data.SCHEME }}</td>
+                                            <td>{{ data.AGENCY }}</td>
+                                            <td>{{ data.DEPARTMENT }}</td>
+                                            <td class="td_right"><span class="pms-amt">{{ data.Expenses | inr }}</span></td>
+                                        </tr>
+                                        <tr id="{{in}}" [hidden]="true">
+                                            <td></td>
+                                            <td [attr.colspan]="6">
+                                                <thead>
+                                                    <th>Item Type</th>
+                                                    <th>Item Head</th>
+                                                    <th>Item Sub Head</th>
+                                                    <th>Tentative Amount</th>
+                                                    <th>Total Sanction Amount</th>
+
+                                                </thead>
+                                <tbody *ngIf="data.BUDGET?.length != 0">
+                                    <tr *ngFor="let i of data.BUDGET">
+                                        <td>{{ i.ITEM_TYPE }}</td>
+                                        <td>{{ i.ITEM_HEAD_NAME }}</td>
+                                        <td>{{ i.ITEM_SUB_HEAD_NAME }}</td>
+                                        <td><span class="pms-amt">{{ i.ITEM_COST | inr }}</span></td>
+                                        <td>{{ i.TotHeadCount }}</td>
+                                    </tr>
+                                </tbody>
+                                <tbody *ngIf="data.BUDGET?.length == 0">
+                                    <tr>
+                                        <td colspan="10" class="no-data-available">No data!
+                                        </td>
+                                    </tr>
+                                </tbody>
+                                </td>
+                                </tr>
+                                </ng-container>
+                                </tbody>
+                                <tbody *ngIf="NewProjectMaster?.length == 0">
+                                    <tr>
+                                        <td colspan="10" class="no-data-available">No data!
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</ng-container>

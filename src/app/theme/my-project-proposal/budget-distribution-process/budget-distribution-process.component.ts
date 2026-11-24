@@ -1,0 +1,1461 @@
+import { Component, Input, OnInit, ViewChild } from '@angular/core';
+import { UntypedFormGroup, UntypedFormBuilder, Validators, UntypedFormControl } from "@angular/forms";
+import { NgSelectConfig } from '@ng-select/ng-select';
+import Swal from 'sweetalert2';
+
+import { ApprovedService } from '../../funding-proposal/approved/approved.service'
+import { Observable } from 'rxjs';
+// Used to Call API
+import { HttpClient } from '@angular/common/http';
+// API
+import { environment } from '../../../../environments/environment';
+import * as moment from 'moment';
+import { ActivatedRoute, Router } from '@angular/router';
+import { NewProposalComponent } from '../../my-project-proposal/new-proposal/new-proposal.component';
+// dropdown
+import { DurationDropdownService } from "../../../shared/Dropdown/Duration.dropdown.service";
+import { first } from 'rxjs/operators';
+import { NewProposalService } from '../../my-project-proposal/new-proposal/new-proposal.service';
+import { DepartmentDropdownService } from 'src/app/shared/Dropdown/Department.dropdown.service';
+import { SchemeDropdownService } from 'src/app/shared/Dropdown/SchemeName.dropdown.Service';
+import { FundingAgencyDropdownService } from 'src/app/shared/Dropdown/FundingAgency.dropdown.service';
+import { SelectHeadDropdownService } from 'src/app/shared/Dropdown/SelectHead.dropdown.service';
+import { SelectSubHeadDropdownService } from 'src/app/shared/Dropdown/SelectSubHead.dropdown.service';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { DocumentDropdownService } from 'src/app/shared/Dropdown/DocumentDropdown.service';
+import { OpenBudgetHeadService } from '../../sanctionedProjects/open-budget-head/open-budget-head.service';
+import { EmployeeRoleDropdownService } from 'src/app/shared/Dropdown/employeeRole-dropdown.service';
+
+import { withFileToken } from 'src/app/shared/file-url';
+@Component({
+  selector: 'app-budget-distribution-process',
+  templateUrl: './budget-distribution-process.component.html',
+  styleUrls: ['./budget-distribution-process.component.scss']
+})
+export class BudgetDistributionProcessComponent implements OnInit {
+ // new-proposal component
+ @ViewChild(NewProposalComponent) child: NewProposalComponent;
+ // api
+ url = environment.base_url;
+ // for form validation 
+ formSubmitted = false;
+ documentMaster
+ // Created Form Group
+ angForm: UntypedFormGroup;
+
+ // Variables for hide/show add and update button
+ showButton: boolean = false;
+ showButton1: boolean = true;
+ updateShow: boolean = false;
+ RejectButton: boolean = true;
+ RejectButton1: boolean = false;
+ newbtnShow: boolean = false;
+ // variables for hide show approve/reject buttons
+ showapprovebtn: boolean = true;
+ showrejectbtn: boolean = true;
+ multiNominee = [];
+
+ selectedTypee: number;
+ selectedHeadd: number;
+ selectedSubHeadd: number;
+ selectequimentQty: number;
+ selectedCar: number;
+ selectfundingagency: number;
+ selectschemename: number;
+ selectdepartname: number;
+ griddata = [];
+ selectedDuration: number;
+
+ showbtn: boolean = true;
+ updateshowbtn: boolean = false;
+ nomineeTrue: boolean;
+ editbutton: boolean;
+ gridID: any;
+ gridIndex: any;
+
+ bsValue: Date = new Date();
+ maxDate: Date;
+ minDate: Date;
+
+ disabledate
+ // variable for date
+ datemax: string;
+ showImage: boolean;
+ // isCarform
+ isCarform: boolean = false; // hidden by default
+
+ @Input() childMessage: string;
+ updateID: any;
+ myDiv: any;
+ dtElement: any;
+ ProposalData: any;
+ id: any;
+ //dropdown ngModel variables
+ ngduration: any = null
+ ngDepartment: any = null
+ ngschemename: any = null
+ ngfundAgency: any = null
+ ngselectHead: any = null
+ ngselectSubHead: any = null
+ fundAgencyname: any[];
+ duration: any[];
+ departmentname: any[];
+ schemename: any[];
+ selectHead: any[];
+ selectSubHead: any[];
+ selectedmode
+ showChannel: boolean = false
+ ChannelNAME
+ channel = [];
+ imageObject1 = new Array();
+ selectedImgArrayDetails1 = [];
+ selectedImagePreview1: string = "";
+ channelMessage: boolean = false
+ showChannel1: boolean = false
+ receitno
+ paymentno
+ rpdate
+ budgetData = []
+ budgetData1 = []
+ sanctionData = []
+ prosanctionedbudget = []
+ budgetDataHead = ['Type', 'Budget Head', 'Head', 'Sub Head', 'Quantity', 'Estimated Cost']
+ backBudegetButton: boolean = false
+ addBudegetButton: boolean = false
+ showtable: boolean = false
+ proposeDoc2
+ backButton: boolean = false
+ datereq: boolean = false
+ imageObject = new Array();
+ selectedImgArrayDetails = [];
+ isImgPreview: boolean = false
+ selectedImagePreview: string = "";
+ budgetAllocation: boolean = false
+ ngfinyear: any
+ tabledata: boolean = false
+ clickButton: boolean = false
+ urlMap: SafeResourceUrl
+ urlMap3: SafeResourceUrl
+ roleMaster: any[]
+ tables: any[]
+ temprole = []
+ ngRoleMaster: any = null
+ ngtablename: any = null
+ showFields: boolean = false;
+ documentMaster1 = []
+ documentMaster2 = []
+ priority
+ // modeoftravel
+ modeoftravel = [
+   { id: 1, name: "Local" },
+   { id: 2, name: "Bus" },
+   { id: 3, name: "Car(Owned)" },
+   { id: 4, name: "Car(Hired)" },
+   { id: 5, name: "Train" },
+   { id: 6, name: "Air" },
+ ];
+ constructor(
+   private fb: UntypedFormBuilder,
+   public router: Router,
+   private http: HttpClient,
+   private route: ActivatedRoute,
+   // private route: ActivatedRoute,
+   private config: NgSelectConfig,
+   private _approved: ApprovedService,
+   public _DurationDropdown: DurationDropdownService,
+   private _newProposal: NewProposalService,
+   // for dropdown
+   public _duration: DurationDropdownService,
+   public _DepartmentDropdown: DepartmentDropdownService,
+   public _SchemeDropdown: SchemeDropdownService,
+   public _FundingAgencyDropdown: FundingAgencyDropdownService,
+   public _SelectHeadDropdown: SelectHeadDropdownService,
+   public _SelectSubHeadDropdown: SelectSubHeadDropdownService,
+   public sanitizer: DomSanitizer,
+   public _documentDropdown: DocumentDropdownService,
+   private _OpenBudgetHeadService: OpenBudgetHeadService,
+   public _employeeRole: EmployeeRoleDropdownService,
+
+ ) {
+
+   this.route.params.subscribe(params => {
+     this.id = params['data'];
+   })
+   if (this.id == undefined) {
+     this.showFields = false
+   } else {
+     this.showFields = true
+     this.editClickHandler(this.id)
+   }
+
+   if (this.childMessage != undefined) {
+     this.editClickHandler(this.childMessage);
+     this.resetForm();
+   }
+   this.maxDate = new Date();
+   this.maxDate.setDate(this.maxDate.getDate());
+
+   this.maxDate = new Date();
+   this.maxDate.setDate(this.maxDate.getDate());
+   let data: any = localStorage.getItem('user');
+   let result = JSON.parse(data);
+   this.priority = result.employee[0].empRole.mstDocFlowMasterRole[0].ROLE_ID
+ }
+
+ ngOnInit(): void {
+   this.showButton = true;
+   this.showButton1 = false;
+   this.RejectButton = true;
+   this.RejectButton1 = true;
+   this.updateShow = false;
+   this.newbtnShow = false;
+   this.createForm();
+   this._documentDropdown.getDocumentList().pipe(first()).subscribe((data) => {
+
+     this.documentMaster = data;
+     data.forEach(element => {
+       if (element.name == 12) {
+         this.documentMaster1.push(element);
+       }
+     })
+     this.documentMaster2 = this.documentMaster1;
+   });
+   this._DepartmentDropdown.getdepartmentList().pipe(first()).subscribe((data) => {
+     this.departmentname = data;
+   });
+   this._SchemeDropdown.getschemeList().pipe(first()).subscribe((data) => {
+     this.schemename = data;
+   });
+   this._FundingAgencyDropdown.getfundingAgencyList().pipe(first()).subscribe((data) => {
+
+     this.fundAgencyname = data;
+
+   });
+   this._SelectHeadDropdown.getselectHeadList().pipe(first()).subscribe((data) => {
+     this.selectHead = data;
+   });
+
+   this._employeeRole.getEmployeeRoleList().subscribe(data => {
+     data.forEach(element => {
+       if (element.value > 9) {
+         this.temprole.push(element)
+       }
+     });
+     this.roleMaster = this.temprole;
+   });
+
+   this._employeeRole.getEmployeeAccessTableRoleList().subscribe(data => {
+     this.tables = data;
+   });
+
+ }
+
+ getcode(event) {
+   this._SelectSubHeadDropdown.getselectSubHeadList(event.value).pipe(first()).subscribe((data) => {
+     this.selectSubHead = data;
+   });
+ }
+ counter(i: number) {
+   return new Array(i);
+ }
+ // Method to handle validation of form
+ createForm() {
+   this.angForm = this.fb.group({
+     name: ["", [Validators.pattern, Validators.required]],
+     department: ["", [Validators.pattern, Validators.required]],
+     schemeName: ["", [Validators.pattern, Validators.required]],
+     projectTitle: ["", [Validators.pattern, Validators.required]],
+     fundAgency: ["", [Validators.pattern, Validators.required]],
+     duration: ["", [Validators.pattern, Validators.required]],
+     proposedAmt: ["", [Validators.pattern, Validators.required]],
+     ITEM_TYPE: [""],
+     ITEM_HEAD_CODE: [""],
+     ITEM_SUB_HEAD_CODE: [""],
+     ITEM_QTY: [""],
+     ITEM_COST: [""],
+     uploadSynopsis: [""],
+     consentletter: [""],
+     endorsementletter: [""],
+     forwardingletter: [""],
+     sanctionLetter: ["", [Validators.required]],
+     currentdate: [""],
+     startTravelPlan: [""],
+     EndTravelPlan: [""],
+     Local: new UntypedFormControl('Local'),
+     Car: new UntypedFormControl('Hired'),
+     ApproxExp: [""],
+     StartDate: [""],
+     EndDate: [""],
+     Comment: [""],
+     attachletter: [""],
+     currentdateb: [""],
+     DATE: [""],
+     YEAR: [""],
+     DEPT_COMMENT: [""],
+     CHANN_COMMENT: [""],
+     total: [""],
+     roleMasters: [""],
+     SANCTION_YEAR_AMOUNT: [""],
+     FUNDING_AGENCY_CODE: [""],
+     SCHEME_CODE: [''],
+     DEPARTMENT_CODE: [''],
+     EMP_CODE: [''],
+     HOD_COMMENT: [''],
+     TABLENAME: [''],
+     TABLE_COMMENT: [''],
+   });
+   this.angForm.controls['department'].disable()
+   this.angForm.controls['schemeName'].disable()
+   this.angForm.controls['fundAgency'].disable()
+   this.angForm.controls['duration'].disable()
+ }
+
+ fileChangeEvent1(event: Event, id, valueid) {
+
+   let result
+   let arr = [];
+   let me = this;
+   let obj = {};
+   let selectedObj = {};
+   let file = (event.target as HTMLInputElement).files[0];
+   let reader = new FileReader();
+   reader.readAsDataURL(file);
+   reader.onload = async function (ele: any) {
+
+     result = await reader.result;
+     let selecetedImg = ele.target.result;
+     selectedObj[valueid] = selecetedImg
+     obj[valueid] = result;
+   };
+   reader.onerror = function (error) {
+     console.log('Error: ', error);
+   };
+
+   let isExist: boolean = false
+   for (let element of this.imageObject) {
+     if (Number(Object.keys(element)[0]) == valueid) {
+       isExist = true
+       reader.onload = async function (ele: any) {
+         result = await reader.result;
+         let selecetedImg = ele.target.result;
+         selectedObj[valueid] = selecetedImg
+         obj[valueid] = result;
+         element[valueid] = result
+       };
+       break
+     }
+   }
+   if (!isExist) {
+     reader.onload = async function (ele: any) {
+       result = await reader.result;
+       let selecetedImg = ele.target.result;
+       selectedObj[valueid] = selecetedImg
+       obj[valueid] = result;
+     };
+     this.imageObject.push(obj);
+     this.selectedImgArrayDetails.push(selectedObj);
+   }
+
+ }
+ // for navigate form to pending approval
+ Back() {
+   this.router.navigate(['/MyProjectProposal/pendingApproval']);
+ }
+ Backbudget() {
+   this.router.navigate(['/MyProjectProposal/hodPendingBudgetDistribution']);
+ }
+ BackDept() {
+   this.router.navigate(['/MyProjectProposal/hodPendingBudgetDistribution']);
+ }
+ // for navigate form to pending approval
+ Back1() {
+   this.router.navigate(['/MyProjectProposal/deptReject']);
+ }
+
+ BackChannel() {
+   this.router.navigate(['/MyProjectProposal/deptApproval']);
+ }
+
+ // Method to submit 
+ submitHOD(event) {
+   event.preventDefault();
+   this.formSubmitted = true;
+
+   const formVal = this.angForm.value;
+   const dataToSend = {
+     TRAN_NO: this.id,
+     HOD_APPROVAL: 1,
+     HOD_COMMENT: formVal.HOD_COMMENT
+   }
+
+   this._approved.updateData1(dataToSend).subscribe(data1 => {
+     Swal.fire('Success!', 'Proposal Approved Successfully !', 'success');
+     this.router.navigateByUrl("/MyProjectProposal/pendingApproval");
+
+     this.formSubmitted = false;
+     this.showapprovebtn = false
+
+   },
+     error => {
+
+       if (error.error.statusCode == 500) {
+         Swal.fire({
+           title: '',
+           text: 'The server reported an error while saving. Please open the list and check whether this record was saved before you submit it again.',
+           // text: "Proposal Approved Successfully ! error code 500",
+           icon: 'warning',
+           confirmButtonColor: '#229954',
+           confirmButtonText: 'OK'
+         })
+       }
+       else if (error.error.statusCode == 404) {
+         Swal.fire({
+           title: '',
+           text: "Failed to load resource: the server responded with a status of 404 (Not Found)",
+           icon: 'error',
+           confirmButtonColor: '#229954',
+           confirmButtonText: 'OK'
+         })
+       }
+       else {
+         console.log(error)
+       }
+
+     })
+
+   this.griddata = []
+   this.formSubmitted = false;
+   this.ngduration = null
+   //To clear form
+   this.resetForm();
+
+ }
+ submitBudgetHOD() {
+   this.formSubmitted = true;
+
+   const formVal = this.angForm.value;
+   const dataToSend = {
+     TRAN_NO: this.id,
+     HOD_APPROVAL: 1,
+     HOD_COMMENT: formVal.HOD_COMMENT
+   }
+
+   this._approved.postBudgetHODData(dataToSend).subscribe(data1 => {
+     Swal.fire('Success!', 'Proposal Approved Successfully !', 'success');
+     this.router.navigateByUrl("/MyProjectProposal/hodPendingBudgetDistribution");
+
+     this.formSubmitted = false;
+     this.showapprovebtn = false
+
+   },
+     error => {
+
+       if (error.error.statusCode == 500) {
+         Swal.fire({
+           title: '',
+           text: 'The server reported an error while saving. Please open the list and check whether this record was saved before you submit it again.',
+           icon: 'warning',
+           confirmButtonColor: '#229954',
+           confirmButtonText: 'OK'
+         })
+       }
+       else if (error.error.statusCode == 404) {
+         Swal.fire({
+           title: '',
+           text: "Failed to load resource: the server responded with a status of 404 (Not Found)",
+           icon: 'error',
+           confirmButtonColor: '#229954',
+           confirmButtonText: 'OK'
+         })
+       }
+       else {
+         console.log(error)
+       }
+
+     })
+
+   this.griddata = []
+   this.formSubmitted = false;
+   this.ngduration = null
+   //To clear form
+  
+
+ }
+ rejectBudgetHOD() {
+   this.formSubmitted = true;
+
+   const formVal = this.angForm.value;
+   const dataToSend = {
+     TRAN_NO: this.id,
+     HOD_APPROVAL: 2,
+     HOD_COMMENT: formVal.HOD_COMMENT
+   }
+
+   this._approved.postBudgetHODData(dataToSend).subscribe(data1 => {
+     Swal.fire('Success!', 'Proposal Approved Successfully !', 'success');
+     this.router.navigateByUrl("/MyProjectProposal/hodPendingBudgetDistribution");
+
+     this.formSubmitted = false;
+     this.showapprovebtn = false
+
+   },
+     error => {
+
+       if (error.error.statusCode == 500) {
+         Swal.fire({
+           title: '',
+           text: 'The server reported an error while saving. Please open the list and check whether this record was saved before you submit it again.',
+           icon: 'warning',
+           confirmButtonColor: '#229954',
+           confirmButtonText: 'OK'
+         })
+       }
+       else if (error.error.statusCode == 404) {
+         Swal.fire({
+           title: '',
+           text: "Failed to load resource: the server responded with a status of 404 (Not Found)",
+           icon: 'error',
+           confirmButtonColor: '#229954',
+           confirmButtonText: 'OK'
+         })
+       }
+       else {
+         console.log(error)
+       }
+
+     })
+
+   this.griddata = []
+   this.formSubmitted = false;
+   this.ngduration = null
+   //To clear form
+  
+
+ }
+ submit(event) {
+   event.preventDefault();
+   this.formSubmitted = true;
+
+   const formVal = this.angForm.value;
+   const dataToSend = {
+     TRAN_NO: this.id,
+     DEPARTMENT_TABLE_ALLOCATION_STATUS: 1,
+     DEPARTMENT_ALLOCATED_TABLE: this.ngtablename,
+     DEPT_COMMENT: formVal.DEPT_COMMENT
+   }
+
+   this._approved.postBudgetDeptData(dataToSend).subscribe(data1 => {
+     Swal.fire('Success!', 'Proposal Approved Successfully !', 'success');
+     this.router.navigateByUrl("/MyProjectProposal/hodPendingBudgetDistribution");
+
+     this.formSubmitted = false;
+     this.showapprovebtn = false
+
+   },
+     error => {
+
+       if (error.error.statusCode == 500) {
+         Swal.fire({
+           title: '',
+           text: 'The server reported an error while saving. Please open the list and check whether this record was saved before you submit it again.',
+           icon: 'warning',
+           confirmButtonColor: '#229954',
+           confirmButtonText: 'OK'
+         })
+       }
+       else if (error.error.statusCode == 404) {
+         Swal.fire({
+           title: '',
+           text: "Failed to load resource: the server responded with a status of 404 (Not Found)",
+           icon: 'error',
+           confirmButtonColor: '#229954',
+           confirmButtonText: 'OK'
+         })
+       }
+       else {
+         console.log(error)
+       }
+
+     })
+
+   this.griddata = []
+   this.formSubmitted = false;
+   this.ngduration = null
+   //To clear form
+   this.resetForm();
+
+ }
+
+ submittable(event) {
+   event.preventDefault();
+   this.formSubmitted = true;
+
+   const formVal = this.angForm.value;
+   const dataToSend = {
+     TRAN_NO: this.id,
+     CHANNEL_APPROVAL_ALLOCATION: 1,
+     TABLE_COMMENT: formVal.TABLE_COMMENT,
+     Document: this.imageObject,
+   }
+
+   this._approved.postBudgetTableData(dataToSend).subscribe(data1 => {
+     Swal.fire('Success!', 'Proposal Approved Successfully !', 'success');
+     this.router.navigateByUrl("/MyProjectProposal/hodPendingBudgetDistribution");
+
+     this.formSubmitted = false;
+     this.showapprovebtn = false
+
+   },
+     error => {
+
+       if (error.error.statusCode == 500) {
+         Swal.fire({
+           title: '',
+           text: 'The server reported an error while saving. Please open the list and check whether this record was saved before you submit it again.',
+           icon: 'warning',
+           confirmButtonColor: '#229954',
+           confirmButtonText: 'OK'
+         })
+       }
+       else if (error.error.statusCode == 404) {
+         Swal.fire({
+           title: '',
+           text: "Failed to load resource: the server responded with a status of 404 (Not Found)",
+           icon: 'error',
+           confirmButtonColor: '#229954',
+           confirmButtonText: 'OK'
+         })
+       }
+       else {
+         console.log(error)
+       }
+
+     })
+
+   this.griddata = []
+   this.formSubmitted = false;
+   this.ngduration = null
+   //To clear form
+   this.resetForm();
+
+ }
+ rejecttable() {
+   this.formSubmitted = true;
+
+   const formVal = this.angForm.value;
+   const dataToSend = {
+     TRAN_NO: this.id,
+     CHANNEL_APPROVAL_ALLOCATION: 2,
+     TABLE_COMMENT: formVal.TABLE_COMMENT,
+     Document: this.imageObject,
+   }
+
+   this._approved.postBudgetTableData(dataToSend).subscribe(data1 => {
+     Swal.fire('Success!', 'Proposal Rejected Successfully !', 'success');
+     this.router.navigateByUrl("/MyProjectProposal/hodPendingBudgetDistribution");
+
+     this.formSubmitted = false;
+     this.showapprovebtn = false
+
+   },
+     error => {
+
+       if (error.error.statusCode == 500) {
+         Swal.fire({
+           title: '',
+           text: 'The server reported an error while saving. Please open the list and check whether this record was saved before you submit it again.',
+           icon: 'warning',
+           confirmButtonColor: '#229954',
+           confirmButtonText: 'OK'
+         })
+       }
+       else if (error.error.statusCode == 404) {
+         Swal.fire({
+           title: '',
+           text: "Failed to load resource: the server responded with a status of 404 (Not Found)",
+           icon: 'error',
+           confirmButtonColor: '#229954',
+           confirmButtonText: 'OK'
+         })
+       }
+       else {
+         console.log(error)
+       }
+
+     })
+
+   this.griddata = []
+   this.formSubmitted = false;
+   this.ngduration = null
+   //To clear form
+   this.resetForm();
+
+ }
+
+ deptreject(event) {
+   this.formSubmitted = true;
+   const formVal = this.angForm.value;
+   const dataToSend = {
+     TRAN_NO: this.id,
+     DEPARTMENT_TABLE_ALLOCATION_STATUS: 2,
+     DEPARTMENT_ALLOCATED_TABLE: this.ngtablename,
+     DEPT_COMMENT: formVal.DEPT_COMMENT
+   }
+   this._approved.postBudgetDeptData(dataToSend).subscribe(data1 => {
+     Swal.fire('Success!', 'Proposal Rejected Successfully !', 'success');
+     this.router.navigateByUrl("/MyProjectProposal/pendingApproval");
+
+     this.formSubmitted = false;
+     this.showapprovebtn = false
+
+   },
+     error => {
+
+       if (error.error.statusCode == 500) {
+         Swal.fire({
+           title: '',
+           text: 'The server reported an error while saving. Please open the list and check whether this record was saved before you submit it again.',
+           icon: 'warning',
+           confirmButtonColor: '#229954',
+           confirmButtonText: 'OK'
+         })
+       }
+       else if (error.error.statusCode == 404) {
+         Swal.fire({
+           title: '',
+           text: "Failed to load resource: the server responded with a status of 404 (Not Found)",
+           icon: 'error',
+           confirmButtonColor: '#229954',
+           confirmButtonText: 'OK'
+         })
+       }
+       else {
+         console.log(error)
+       }
+
+     })
+
+   this.griddata = []
+   this.formSubmitted = false;
+   this.ngduration = null
+   //To clear form
+   this.resetForm();
+
+ }
+ rejectHOD() {
+   this.formSubmitted = true;
+   const formVal = this.angForm.value;
+   const dataToSend = {
+     TRAN_NO: this.id,
+     HOD_APPROVAL: 2,
+     HOD_COMMENT: formVal.HOD_COMMENT
+   }
+   this._approved.updateData1(dataToSend).subscribe(data1 => {
+     Swal.fire('Success!', 'Proposal Rejected Successfully !', 'success');
+     this.router.navigateByUrl("/MyProjectProposal/pendingApproval");
+
+     this.formSubmitted = false;
+     this.showapprovebtn = false
+
+   },
+     error => {
+
+       if (error.error.statusCode == 500) {
+         Swal.fire({
+           title: '',
+           text: 'The server reported an error while saving. Please open the list and check whether this record was saved before you submit it again.',
+           icon: 'warning',
+           confirmButtonColor: '#229954',
+           confirmButtonText: 'OK'
+         })
+       }
+       else if (error.error.statusCode == 404) {
+         Swal.fire({
+           title: '',
+           text: "Failed to load resource: the server responded with a status of 404 (Not Found)",
+           icon: 'error',
+           confirmButtonColor: '#229954',
+           confirmButtonText: 'OK'
+         })
+       }
+       else {
+         console.log(error)
+       }
+
+     })
+
+   this.griddata = []
+   this.formSubmitted = false;
+   this.ngduration = null
+   //To clear form
+   this.resetForm();
+
+ }
+ AddDate
+ employee_code
+ hodButton: boolean = false
+ ShowReject: boolean = false
+ ShowReject1: boolean = false
+ TableButton: boolean = false
+ hodbudgetButton: boolean = false
+ showDeptButton: boolean = false
+ TableBudButton: boolean = false
+ ngrejectdatadept
+ ngrejectdataHOD
+ tableattach
+ temarray = []
+ editClickHandler(TRAN_NO) {
+   let data: any = localStorage.getItem('user');
+   let result = JSON.parse(data);
+   this.showButton = false;
+   this.showButton = false;
+   this.RejectButton = false;
+   this.RejectButton1 = false;
+   this.updateShow = true;
+   this.newbtnShow = true;
+
+   this._newProposal.getFormData(TRAN_NO).subscribe(data => {
+      this.employee_code = data.EMP_CODE
+     if (data.HOD_APPROVAL == 1) {
+       this.hodButton = false
+       if (data.DEPARTMENT_TABLE_ALLOCATION_STATUS == 1) {
+         this.showButton = false
+         this.RejectButton1 = false
+         this.hodButton = false
+         this.TableButton = true
+         if (data.CHANNEL_APPROVAL_ALLOCATION == 1) {
+           this.TableButton = false
+           this.showButton = false
+           this.showButton1 = false
+           this.RejectButton = false
+           this.RejectButton1 = false
+           this.backButton = true
+           this.hodButton = false
+           if (result.employee[0].empRole.APPROV_ACCESS == 1) {
+             this._approved.getChannelApproveData(TRAN_NO).subscribe(res => {
+               if (res?.length != 0) {
+                 res.forEach(ele => {
+                   if (this.id == ele.TRAN_NO) {
+                     this.channel.push(ele)
+                   }
+                 })
+               } 
+             })
+           } else {
+             this.showButton = true
+             this.showButton1 = false
+             this.RejectButton = true
+             this.RejectButton1 = true
+             this.showChannel = false
+             this.channelMessage = false
+             this.showtable = false
+           }
+           if (data.STATUS_CODE == 1 || result.employee[0].empRole.CODE == 4) {
+             this._approved.getBudgetHeadI(TRAN_NO).subscribe(res => {
+               if (res.length != 0) {
+                 this.showtable = true
+                 this.backButton = false
+                 this.addBudegetButton = true
+                 this.backBudegetButton = true
+                 this.receitno = res[0].RECEIPT_CODE_NUMBER
+                 this.paymentno = res[0].PAYMENT_CODE_NUMBER
+                 this.rpdate = res[0].DATE
+                 this._approved.getBudget(TRAN_NO).subscribe(res => {
+                
+                 })
+               } else {
+                 this.backButton = true
+                 this.addBudegetButton = false
+                 this.backBudegetButton = false
+               }
+             })
+           } else {
+             this.backButton = true
+             this.addBudegetButton = false
+             this.backBudegetButton = false
+             this.showtable = false
+           }
+         } else if (data.CHANNEL_APPROVAL_ALLOCATION == 2) {
+           this.ShowReject = true
+           this._approved.getChannelApproveData(TRAN_NO).subscribe(res => {
+             res.forEach(element => {
+               if (element.Priority == 9) {
+                 this.ngrejectdatadept = element.CHANN_COMMENT
+               }
+
+             });
+           })
+
+         } else {
+
+           this.showButton1 = false
+           this.RejectButton = false
+           this.RejectButton1 = false
+           this.showChannel = false
+           this.backButton = false
+           this.showtable = false
+           this.hodButton = false
+
+         }
+       } else {
+         this.showButton = true
+         this.RejectButton1 = false
+       }
+     } else {
+       let data1: any = localStorage.getItem('user');
+       let result = JSON.parse(data1);
+       this.showButton1 = false
+       this.showButton = false
+       if (result.employee[0].empRole.CODE == 7) {
+         if (data.CHANNEL_APPROVAL_ALLOCATION == 2) {
+           this.ngrejectdataHOD = data.DEPT_COMMENT
+           this.ShowReject1 = true
+         }
+
+         this.hodButton = true
+         this.RejectButton1 = false
+
+
+       }
+     }
+
+     this.updateID = data.TRAN_NO;
+     this.AddDate = moment(data.SYSADD_DATETIME).format('DD/MM/YYYY');
+     data.proposedBudget.forEach(element => {
+       if (element.ITEM_TYPE == 'Non Recurring') {
+         this.griddata.push(element)
+       }
+     });
+     data.proposedBudget.forEach(element => {
+       if (element.ITEM_TYPE == 'Recurring') {
+         this.griddata.push(element)
+       }
+     });
+     this.proposeDoc = data.proposalAttachment
+     this.tableattach = data.tableattach
+     this.angForm.patchValue({
+       'name': data.SHORT_NAME,
+       'department': data.DEPT_CODE,
+       'schemeName': data.SCHEME_CODE,
+       'projectTitle': data.PROJECT_NAME,
+       'fundAgency': data.AGENCY_CODE,
+       'duration': data.PROJECT_PERIOD,
+       'proposedAmt': data.TRAN_AMOUNT,
+       'GRIDDATA': this.griddata,
+       'SANCTION_YEAR_AMOUNT':data.sancamount[0].SANCTION_YEAR_AMOUNT
+
+     })
+     let amount = (Number(this.angForm.controls['proposedAmt'].value)).toFixed(2)
+     this.angForm.patchValue({
+       'proposedAmt': amount
+     })
+     this.imageObject1 = []
+     this.selectedImgArrayDetails1 = []
+
+     for (const [key, value] of Object.entries(data.proposalAttachment)) {
+
+       let selectedObj1 = {};
+       let id = data.proposalAttachment[key].DOC_CODE;
+       selectedObj1[id] = withFileToken(environment.base_url + '/' + data.proposalAttachment[key].ATTACH_PATH);
+       this.selectedImagePreview1 = selectedObj1[id];
+       this.imageObject1.push(selectedObj1)
+       this.selectedImgArrayDetails1.push(selectedObj1);
+     }
+   })
+ }
+
+ public getData(value): void {
+   let el: HTMLElement = this.myDiv.nativeElement;
+   el.click();
+   this.dtElement.dtInstance.then((dtInstance: DataTables.Api) => {
+     dtInstance.ajax.reload()
+   });
+ }
+ // method for add data in html grid
+ AddgridData() {
+   const formVal = this.angForm.value;
+   var object = {
+     startTravelPlan: formVal.startTravelPlan,
+     EndTravelPlan: formVal.EndTravelPlan,
+     Local: formVal.Local,
+     ApproxExp: formVal.ApproxExp,
+   };
+
+   if (formVal.startTravelPlan == "" || formVal.startTravelPlan == null) {
+     Swal.fire("info!", "Please Insert Mandatory Record for Start Travel Plan!", "info");
+
+   }
+   else if (formVal.EndTravelPlan == "" || formVal.EndTravelPlan == null) {
+     Swal.fire("info!", "Please Insert Mandatory Record for End Travel Plan!", "info");
+
+   }
+   else if (formVal.Local == "" || formVal.Local == null) {
+     Swal.fire("info!", "Please Insert Mandatory Record for Mode of Travelling!", "info");
+
+   }
+   else if (formVal.ApproxExp == "" || formVal.ApproxExp == null) {
+     Swal.fire("info!", "Please Insert Mandatory Record for Approx Expenditure!", "info");
+
+   }
+   else {
+     this.griddata.push(object);
+   }
+   this.resetgriddata();
+ }
+
+ // method for edit data in html grid
+ editgrid(id) {
+   this.gridIndex = id;
+   this.gridID = this.griddata[id].id;
+   this.nomineeTrue = true;
+   this.showbtn = false;
+   this.updateshowbtn = true;
+   this.editbutton = true;
+   this.angForm.patchValue({
+     startTravelPlan: this.griddata[id].startTravelPlan,
+     EndTravelPlan: this.griddata[id].EndTravelPlan,
+     Local: this.griddata[id].Local,
+     ApproxExp: this.griddata[id].ApproxExp,
+   });
+ }
+
+ // method for update data in html grid
+ updategridData() {
+   let index = this.gridIndex;
+   this.showbtn = false;
+   this.updateshowbtn = true;
+   const formVal = this.angForm.value;
+   var object = {
+     startTravelPlan: formVal.startTravelPlan,
+     EndTravelPlan: formVal.EndTravelPlan,
+     Local: formVal.Local,
+     ApproxExp: formVal.ApproxExp,
+     id: this.gridID
+   }
+   this.griddata[index] = object;
+   this.resetgriddata();
+   this.showbtn = true;
+   this.updateshowbtn = false;
+ }
+
+ // method for delete data in html grid
+ deletegriddatabyid(id) {
+   this.griddata.splice(id, 1)
+ }
+
+ // method for resset data in html grid
+ resetgriddata() {
+   this.angForm.controls['startTravelPlan'].reset();
+   this.angForm.controls['EndTravelPlan'].reset();
+   this.angForm.controls['Local'].reset();
+   this.angForm.controls['ApproxExp'].reset();
+ }
+ // method for approve
+
+ approve() {
+   let date
+   let data: any = localStorage.getItem('user');
+   let result = JSON.parse(data);
+   const formVal = this.angForm.value;
+   let dataToSend: any
+   if (result.employee[0].empRole.mstDocFlowMasterRole[0].Priority == 9) {
+     dataToSend = {
+       TRAN_NO: this.id,
+       EMP_CODE: result.EMP_CODE,
+       Priority: result.employee[0].empRole.mstDocFlowMasterRole[0].Priority,
+       EMP_ROLE_NAME: result.employee[0].empRole.NAME,
+       role: result.employee[0].empRole.CODE,
+       DATE: (formVal.DATE == '' || formVal.DATE == 'Invalid date' || formVal.DATE == undefined) ? date = '' : date = moment(formVal.DATE).format('DD/MM/YYYY'),
+       USER_NAME: result.USERNAME,
+       CHANN_COMMENT: formVal.CHANN_COMMENT,
+       APPROVED_LAST_PRIORITY: this.ngRoleMaster,
+       TRAN_TYPE_CODE: 1,
+     }
+   } else {
+     dataToSend = {
+       TRAN_NO: this.id,
+       EMP_CODE: result.EMP_CODE,
+       Priority: result.employee[0].empRole.mstDocFlowMasterRole[0].Priority,
+       EMP_ROLE_NAME: result.employee[0].empRole.NAME,
+       role: result.employee[0].empRole.CODE,
+       DATE: (formVal.DATE == '' || formVal.DATE == 'Invalid date' || formVal.DATE == undefined) ? date = '' : date = moment(formVal.DATE).format('DD/MM/YYYY'),
+       USER_NAME: result.USERNAME,
+       CHANN_COMMENT: formVal.CHANN_COMMENT,
+     }
+   }
+
+   this.datereq = true
+   if (dataToSend.DATE == '' || dataToSend.DATE == 'Invalid date' || dataToSend.DATE == undefined || dataToSend.DATE == null) {
+     Swal.fire('Warning!', 'Please Fill Date', 'warning');
+   } else {
+     this._approved.approve(dataToSend).subscribe(data1 => {
+       Swal.fire('Success!', 'Proposal Approved Successfully !', 'success');
+       this.router.navigateByUrl("/MyProjectProposal/deptApproval");
+
+       this.formSubmitted = false;
+
+     },
+       error => {
+
+         if (error.error.statusCode == 500) {
+           Swal.fire({
+             title: '',
+             text: 'The server reported an error while saving. Please open the list and check whether this record was saved before you submit it again.',
+
+             icon: 'warning',
+             confirmButtonColor: '#229954',
+             confirmButtonText: 'OK'
+           })
+         }
+         else if (error.error.statusCode == 404) {
+
+         }
+         else {
+           console.log(error)
+         }
+
+       })
+   }
+
+ }
+ // method for reject
+ reject() {
+   let date
+   let data: any = localStorage.getItem('user');
+   let result = JSON.parse(data);
+   const formVal = this.angForm.value;
+   const dataToSend = {
+     TRAN_NO: this.id,
+     EMP_CODE: result.EMP_CODE,
+     Priority: result.employee[0].empRole.mstDocFlowMasterRole[0].Priority,
+     EMP_ROLE_NAME: result.employee[0].empRole.NAME,
+     role: result.employee[0].empRole.CODE,
+     DATE: (formVal.DATE == '' || formVal.DATE == 'Invalid date' || formVal.DATE == undefined) ? date = '' : date = moment(formVal.DATE).format('DD/MM/YYYY'),
+     USER_NAME: result.USERNAME,
+     CHANN_COMMENT: formVal.CHANN_COMMENT
+   }
+   if (dataToSend.DATE == '' || dataToSend.DATE == 'Invalid date' || dataToSend.DATE == undefined || dataToSend.DATE == null) {
+     Swal.fire('Warning!', 'Please Fill Date', 'warning');
+   } else {
+     this._approved.reject(dataToSend).subscribe(data1 => {
+       Swal.fire('Success!', 'Proposal Rejected Successfully !', 'success');
+       this.router.navigateByUrl("/MyProjectProposal/deptApproval");
+
+       this.formSubmitted = false;
+
+     },
+       error => {
+
+         if (error.error.statusCode == 500) {
+           Swal.fire({
+             title: '',
+             text: 'The server reported an error while saving. Please open the list and check whether this record was saved before you submit it again.',
+
+             icon: 'warning',
+             confirmButtonColor: '#229954',
+             confirmButtonText: 'OK'
+           })
+         }
+         else if (error.error.statusCode == 404) {
+
+         }
+         else {
+           console.log(error)
+         }
+
+       })
+   }
+
+ }
+ // method for open car mode
+ carmode($event) {
+   this.isCarform = true
+ }
+
+ // Reset Function for reset form
+ resetForm() {
+   this.createForm();
+   this.formSubmitted = false;
+   this.selectedDuration = null;
+   this.resetgriddata();
+   this.griddata = []
+   this.ngduration = null
+   this.ngDepartment = null
+   this.ngschemename = null
+   this.ngfundAgency = null
+   this.ngduration = null
+   this.ngselectHead = null
+   this.ngselectSubHead = null
+   this.ngduration = null
+   this.angForm.controls["department"].reset();
+   this.angForm.controls["schemeName"].reset();
+   this.angForm.controls["fundAgency"].reset();
+   this.angForm.controls["duration"].reset();
+ }
+
+
+ decimalAllContent($event) {
+   let value = Number($event.target.value);
+   let data = value.toFixed(2);
+   $event.target.value = data;
+ }
+
+ ngOnDestroy(): void { }
+ ngAfterViewInit(): void { }
+
+
+
+
+ fileChangeEvent(event: Event, id, valueid) {
+
+   let result
+   let arr = [];
+   let me = this;
+   let obj = {};
+   let selectedObj = {};
+   let file = (event.target as HTMLInputElement).files[0];
+   let reader = new FileReader();
+   reader.readAsDataURL(file);
+   reader.onload = async function (ele: any) {
+
+     result = await reader.result;
+     let selecetedImg = ele.target.result;
+     selectedObj[valueid] = selecetedImg
+     obj[valueid] = result;
+   };
+   reader.onerror = function (error) {
+     console.log('Error: ', error);
+   };
+
+   let isExist: boolean = false
+
+   for (let element of this.imageObject) {
+     if (Number(Object.keys(element)[0]) == valueid) {
+       isExist = true
+       reader.onload = async function (ele: any) {
+         result = await reader.result;
+         let selecetedImg = ele.target.result;
+         selectedObj[valueid] = selecetedImg
+         obj[valueid] = result;
+         element[valueid] = result
+       };
+       break
+     }
+   }
+   if (!isExist) {
+     reader.onload = async function (ele: any) {
+       result = await reader.result;
+       let selecetedImg = ele.target.result;
+       selectedObj[valueid] = selecetedImg
+       obj[valueid] = result;
+     };
+     this.imageObject.push(obj);
+     this.selectedImgArrayDetails.push(selectedObj);
+   }
+
+ }
+
+ urlMap4: SafeResourceUrl
+ viewImagePreview1(ele, id) {
+
+   for (const [key, value] of Object.entries(this.selectedImgArrayDetails)) {
+     let jsonObj = value;
+     Object.keys(jsonObj).forEach(key => {
+
+       if (id == key) {
+         this.isImgPreview = true
+         this.selectedImagePreview = jsonObj[key];
+         this.urlMap4 = this.sanitizer.bypassSecurityTrustResourceUrl(this.selectedImagePreview);
+         throw 'Break';
+       }
+       else {
+         this.isImgPreview = false
+         this.selectedImagePreview = ''
+       }
+     });
+   }
+ }
+ viewImagePreview(ele, id) {
+
+   for (const [key, value] of Object.entries(this.selectedImgArrayDetails)) {
+     let jsonObj = value;
+     Object.keys(jsonObj).forEach(key => {
+
+       if (id == key) {
+         this.isImgPreview = true
+         this.selectedImagePreview = jsonObj[key];
+         this.urlMap = this.sanitizer.bypassSecurityTrustResourceUrl(this.selectedImagePreview);
+         throw 'Break';
+       }
+       else {
+         this.isImgPreview = false
+         this.selectedImagePreview = ''
+       }
+     });
+   }
+ }
+ documentUrl = this.url + '/'
+ proposeDoc = []
+ urlMap1: SafeResourceUrl
+ urlMap7: SafeResourceUrl
+ viewImagePreviewdata(ele, CODE) {
+   this.urlMap1 = this.sanitizer.bypassSecurityTrustResourceUrl(CODE);
+ }
+
+ viewImagePreviewdata1(ele, CODE) {
+   this.urlMap7 = this.sanitizer.bypassSecurityTrustResourceUrl(CODE);
+ }
+
+
+ addhyphen(data, index) {
+
+   let date = new Date().getFullYear() + 1;
+   let result = Number(data);
+   if (result > date) {
+     Swal.fire("Warning!", "please enter valid Year ", "warning");
+
+   }
+   else {
+     if (data.length == 4) {
+
+       result += 1;
+       this.ngfinyear = data + "-" + result;
+     }
+
+   }
+ }
+
+ Backtoapproval() {
+   this.router.navigate(['/MyProjectProposal/approvedProposal']);
+ }
+
+ submitbudgetHead($event) {
+
+   let data: any = localStorage.getItem('user');
+   let result = JSON.parse(data);
+   const formVal = this.angForm.value;
+   const dataToSend = {
+     budgetData: this.budgetData,
+     'USER_NAME': result.USERNAME,
+     'YEAR': formVal.YEAR,
+     'SANCTION_YEAR_AMOUNT': formVal.SANCTION_YEAR_AMOUNT,
+     'FUNDING_AGENCY_CODE': this.ngfundAgency,
+     'SCHEME_CODE': this.ngschemename,
+     'DEPARTMENT_CODE': this.ngDepartment,
+     'EMP_CODE': this.employee_code
+
+   }
+   this._approved.postBudgetData(dataToSend).subscribe(
+     (data1) => {
+       Swal.fire("Success!", "Budget Distribution Added Successfully !", "success");
+       this.router.navigate(['/MyProjectProposal/approvedProposal']);
+       this.formSubmitted = false;
+     },
+     (error) => {
+       if (error.error.statusCode == 500) {
+         Swal.fire({
+           title: "",
+           text: 'The server reported an error while saving. Please open the list and check whether this record was saved before you submit it again.',
+           icon: 'warning',
+           confirmButtonColor: "#229954",
+           confirmButtonText: "OK",
+         });
+       } else if (error.error.statusCode == 404) {
+         Swal.fire({
+           title: "",
+           text: "Failed to load resource: the server responded with a status of 404 (Not Found)",
+           icon: "info",
+           confirmButtonColor: "#229954",
+           confirmButtonText: "OK",
+         });
+       } else {
+         console.log(error);
+       }
+     }
+   );
+ }
+
+
+ setAmountData(data, index, CODE) {
+
+   if (this.budgetData[index].hasOwnProperty('ITEM_SANC_COST')) {
+     this.budgetData[index].Amount = data.target.value;
+     this.budgetData[index].CODE = CODE;
+   } else {
+     this.budgetData[index]['ITEM_SANC_COST'] = data.target.value;
+   }
+ }
+
+ setAmountData1(data, index) {
+   if (this.budgetData[index].hasOwnProperty('PURCHASE_END_DATE')) {
+     this.budgetData[index].duration = data.target.value;
+   } else {
+     this.budgetData[index]['PURCHASE_END_DATE'] = data.target.value;
+   }
+ }
+ financeYear
+ checkYear(data) {
+    let finYear
+   var sysDate = new Date()
+   var year = sysDate.getFullYear();
+   var month = new Date().getMonth();
+   month > 2 ? finYear = year : finYear = year - 1
+   let yr = finYear + 1
+   this.financeYear = finYear + '-' + yr
+   if (this.financeYear != data) {
+     Swal.fire('Info', 'Please Enter Current Year', 'info');
+     this.angForm.controls['YEAR'].reset();
+   } else if (this.financeYear == data) {
+      this.budgetData.forEach(element => {
+       if (element.prosanctionedbudget.find(data1 => data1['YEAR'] == data)) {
+         Swal.fire('Info', 'This year is already exists', 'info');
+         this.angForm.controls['YEAR'].reset();
+       }
+
+     });
+
+
+
+   }
+ }
+
+ clickme() {
+
+   this.budgetDataHead.forEach(element => {
+    });
+   if (this.angForm.controls['YEAR'].value != null && this.angForm.controls['SANCTION_YEAR_AMOUNT'].value) {
+     let data = this.angForm.controls['YEAR'].value;
+     let str = "Sanctioned Amount of " + data
+     this.budgetDataHead.push(str)
+     this.tabledata = true
+     this.clickButton = true
+   } else {
+     Swal.fire('Info', 'Please Fill Year And Sanction Amount', 'info');
+     this.angForm.controls['YEAR'].reset();
+     this.angForm.controls['SANCTION_YEAR_AMOUNT'].reset();
+   }
+
+ }
+
+ viewImagePreviewdata2(ele, CODE) {
+
+   this.urlMap3 = this.sanitizer.bypassSecurityTrustResourceUrl(CODE);
+ }
+
+ calculateamt($event) {
+   let value = Number($event.target.value);
+   let res = 0
+   this.budgetData.forEach(element => {
+     if (element.ITEM_SANC_COST == undefined) {
+       res = 0 + Number(res)
+     } else {
+       res = Number(element.ITEM_SANC_COST) + Number(res)
+     }
+
+   });
+   this.angForm.patchValue({
+     total: (Number(res)).toFixed(2)
+   })
+ }
+
+}

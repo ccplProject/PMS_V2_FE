@@ -1,0 +1,29 @@
+.ag-theme-alpine .ag-header-cell, .ag-theme-alpine .ag-header-group-cell {
+    padding-left: 18px;
+    padding-right: 18px;
+    background-image: -webkit-linear-gradient(top, #dae7f6, #cddef3 45%, #abc7ec 46%, #abc7ec 50%, #b8cfee 51%, #cbddf3);
+}
+
+
+.ag-header-cell {
+    display: inline-flex;
+    align-items: center;
+    position: absolute;
+    height: 100%;
+    overflow: hidden;
+    background-image: -webkit-linear-gradient(top, #dae7f6, #cddef3 45%, #abc7ec 46%, #abc7ec 50%, #b8cfee 51%, #cbddf3)!important;
+}
+
+
+.table button {
+    margin-bottom: 0;
+    border: none;
+    background: none;
+}
+
+
+#editbtn{
+    margin-bottom: 0;
+    border: none !important;
+    background: none !important;
+}

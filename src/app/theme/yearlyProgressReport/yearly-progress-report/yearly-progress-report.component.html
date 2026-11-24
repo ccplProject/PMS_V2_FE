@@ -1,0 +1,376 @@
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <!-- Prepare Six Month Report -->
+            <!-- <ng-container *ngIf="router.url === '/sixMonthlyReport/prepareSixMonthReport'"> -->
+            <div class="card-header pms-page-head">
+                <h5><i class="fa-solid fa-file-lines head-ic head-c-blue"></i>Prepare Yearly Progress Report</h5>
+                <h6 class="pms-req-note">
+                    Fields marked with (<sub class="required">*</sub>) are mandatory
+                </h6>
+            </div>
+            <!-- </ng-container> -->
+            <div class="card-block">
+                <form class="pms-form" action="javascript:" [formGroup]="angForm" novalidate>
+<!-- step navigator (design only: scrolls to the section) -->
+<ol class="fsteps">
+<li><a href="javascript:" onclick="document.getElementById('sec-1').scrollIntoView({behavior:'smooth'})"><span class="n n-blue"><i class="fa-solid fa-clipboard-list"></i></span>Details</a></li>
+<li><a href="javascript:" onclick="document.getElementById('sec-2').scrollIntoView({behavior:'smooth'})"><span class="n n-amber"><i class="fa-solid fa-folder-open"></i></span>Documents</a></li>
+</ol>
+
+
+                    <section class="fsec" id="sec-1"><header class="fsec-h"><span class="fsec-n fsec-ic fsec-c-blue"><i class="fa-solid fa-clipboard-list"></i></span><div><h6>Details</h6><p>Fill in the details below. Fields marked * are mandatory.</p></div><span class="fsec-count">Step 1 of 2</span></header><div class="fsec-b">
+<div class="div">
+                        <div class="row frow">
+                            <!--Start of Name -->
+                            <div class="col-sm-2">
+                                <label for="name"><i class="fa-solid fa-user lbl-ic" aria-hidden="true"></i>Name<sub class="required">* </sub></label>
+                            </div>
+                            <div class="col-sm">
+                                <div class="form-group input-group">
+                                    <span class="border-lable-flt">
+                                        <input type="text" name="name" class="form-control" placeholder="Enter Name "
+                                            onblur="this.placeholder = 'Enter Name'" id="name"
+                                            pattern="^[A-Za-z\./ -]+$" (keypress)="
+                        (($event.charCode >= 65 && $event.charCode <= 90) ||
+                          ($event.charCode >= 97 && $event.charCode <= 122) ||
+                          $event.charCode <= 32 ||
+                          $event.charCode == 46 ||
+                          $event.charCode == 45 ||
+                          $event.charCode == 47)
+                      " style="text-transform: capitalize" title="Input allowed only  A-Z a-z (Space)"
+                                            formControlName="name" #autofocus
+                                            [ngClass]="{'form-submitted': formSubmitted}" required maxlength="40" />
+                                    </span>
+                                </div>
+                                <div class="form-group form-primary form-static-label"
+                                    *ngIf=" angForm.controls['name'].invalid &&(angForm.controls['name'].dirty || angForm.controls['name'].touched)"
+                                    class="alert alert-danger">
+                                    <div
+                                        *ngIf="angForm.controls['name'].errors?.required ||angForm.controls['name'].errors?.pattern">
+                                        This is required field
+                                    </div>
+                                </div>
+                            </div>
+                            <!--End of Name -->
+                            <!--Start of Department -->
+                            <div class="col-sm-2">
+                                <label for="department"><i class="fa-solid fa-building lbl-ic" aria-hidden="true"></i>Department<sub class="required">* </sub></label>
+                            </div>
+                            <div class="col-sm">
+                                <div class="form-group input-group">
+                                    <span class="border-lable-flt">
+
+                                        <!-- static dropdown -->
+                                        <ng-select id="department" [(ngModel)]="ngDepartment" bindLabel="label"
+                                            bindValue="value" [ngClass]="{'form-submitted': formSubmitted}"
+                                            title="Compulsory Selection" placeholder="Select Department Name"
+                                            formControlName="department">
+                                            <ng-option *ngFor="let values of departmentname" [value]="values">
+                                                {{values.label}}</ng-option>
+                                        </ng-select>
+                                    </span>
+                                </div>
+                                <div class="form-group form-primary form-static-label"
+                                    *ngIf=" angForm.controls['department'].invalid &&(angForm.controls['department'].dirty || angForm.controls['department'].touched)"
+                                    class="alert alert-danger">
+                                    <div
+                                        *ngIf="angForm.controls['department'].errors?.required ||angForm.controls['department'].errors?.pattern">
+                                        This is required field
+                                    </div>
+                                </div>
+
+                            </div>
+                            <!--End of Department -->
+                        </div>
+                        <!--Start of Scheme Name -->
+                        <div class="row frow frow-1">
+                            <div class="col-sm-2">
+                                <label for="schemeName"><i class="fa-solid fa-diagram-project lbl-ic" aria-hidden="true"></i>Scheme Name<sub class="required">* </sub></label>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="form-group input-group">
+                                    <span class="border-lable-flt">
+                                        <ng-select id="schemeName" bindValue="value" bindLabel="label"
+                                            [(ngModel)]="ngschemename" [ngClass]="{'form-submitted': formSubmitted}"
+                                            title="Compulsory Selection" placeholder="Select Scheme Name"
+                                            formControlName="schemeName">
+                                            <ng-option *ngFor="let values of schemename" [value]="values">
+                                                {{values.label}}</ng-option>
+                                        </ng-select>
+                                    </span>
+                                </div>
+                                <div class="form-group form-primary form-static-label"
+                                    *ngIf=" angForm.controls['schemeName'].invalid &&(angForm.controls['schemeName'].dirty || angForm.controls['schemeName'].touched)"
+                                    class="alert alert-danger">
+                                    <div
+                                        *ngIf="angForm.controls['schemeName'].errors?.required ||angForm.controls['schemeName'].errors?.pattern">
+                                        This is required field
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+                        <!--End of Scheme Name -->
+                        <!--Start of Project Title -->
+                        <div class="row frow frow-1">
+                            <div class="col-sm-2">
+                                <label for="projectTitle"><i class="fa-solid fa-file-signature lbl-ic" aria-hidden="true"></i>Project Title<sub class="required">* </sub></label>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="form-group input-group">
+                                    <span class="border-lable-flt">
+                                        <input type="text" name="projectTitle" class="form-control"
+                                            placeholder="Enter Project Title"
+                                            onblur="this.placeholder = 'Enter Project Title'" id="projectTitle"
+                                            pattern="^[A-Za-z\./ -]+$" (keypress)="
+                        (($event.charCode >= 65 && $event.charCode <= 90) ||
+                          ($event.charCode >= 97 && $event.charCode <= 122) ||
+                          $event.charCode <= 32 ||
+                          $event.charCode == 46 ||
+                          $event.charCode == 45 ||
+                          $event.charCode == 47)
+                      " style="text-transform: capitalize" title="Input allowed only  A-Z a-z (Space)"
+                                            formControlName="projectTitle" [ngClass]="{'form-submitted': formSubmitted}"
+                                            required />
+                                    </span>
+                                </div>
+                                <div class="form-group form-primary form-static-label"
+                                    *ngIf=" angForm.controls['projectTitle'].invalid &&(angForm.controls['projectTitle'].dirty || angForm.controls['projectTitle'].touched)"
+                                    class="alert alert-danger">
+                                    <div
+                                        *ngIf="angForm.controls['projectTitle'].errors?.required ||angForm.controls['projectTitle'].errors?.pattern">
+                                        This is required field
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+                        <!--End of Project Title -->
+                        <!--Start of Funding Agency -->
+                        <div class="row frow frow-1">
+                            <div class="col-sm-2">
+                                <label for="fundAgency"><i class="fa-solid fa-building-columns lbl-ic" aria-hidden="true"></i>Funding Agency<sub class="required">* </sub></label>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="form-group input-group">
+                                    <span class="border-lable-flt">
+                                        <ng-select id="fundAgency" [(ngModel)]="ngfundAgency"
+                                            formControlName="fundAgency" title="Compulsory Selection" bindValue="value"
+                                            bindLabel="label" [ngClass]="{'form-submitted': formSubmitted}"
+                                            placeholder="Select Funding Agency" required>
+                                            <ng-option *ngFor="let values of fundAgencyname" [value]="values">
+                                                {{values.label}}</ng-option>
+                                        </ng-select>
+                                    </span>
+                                </div>
+                                <div class="form-group form-primary form-static-label"
+                                    *ngIf=" angForm.controls['fundAgency'].invalid &&(angForm.controls['fundAgency'].dirty || angForm.controls['fundAgency'].touched)"
+                                    class="alert alert-danger">
+                                    <div
+                                        *ngIf="angForm.controls['fundAgency'].errors?.required ||angForm.controls['fundAgency'].errors?.pattern">
+                                        This is required field
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+                        <div>
+
+                        </div>
+                        <!--End of Funding Agency-->
+                    </div>
+                    <div class="row frow">
+                        <!-- Duration -->
+                        <div class="col-sm-2">
+                            <label for="duration"><i class="fa-solid fa-hourglass-half lbl-ic" aria-hidden="true"></i>Duration<sub class="required">* </sub></label>
+                        </div>
+
+                        <div class="col-sm-2">
+                            <div class="form-group input-group">
+                                <span class="border-lable-flt" style="width: 70%;">
+                                    <ng-select [(ngModel)]="selectedDuration" formControlName="duration"
+                                        placeholder="Select Duration" bindLabel="label">
+                                        <ng-option *ngFor='let in of counter(100) ;let i = index'>{{i + 1}}</ng-option>
+                                    </ng-select>
+                                </span>
+                                <span id="custicon"><label for="duration"><i class="fa-solid fa-hourglass-half lbl-ic" aria-hidden="true"></i>Months</label></span>
+
+                            </div>
+                            <div class="form-group form-primary form-static-label"
+                                *ngIf=" angForm.controls['duration'].invalid &&(angForm.controls['duration'].dirty || angForm.controls['duration'].touched)"
+                                class="alert alert-danger">
+                                <div *ngIf="angForm.controls['duration'].errors?.required ||angForm.controls['duration'].errors?.pattern||
+                          angForm.controls['duration'].errors?.min || 
+                          angForm.controls['duration'].errors?.max">
+                                    This is required field
+                                </div>
+                            </div>
+                        </div>
+                        <!--End of  Duration -->
+
+                        <!-- Proposed Amount -->
+                        <div class="col-sm-2">
+                            <label for="proposedAmt"><i class="fa-solid fa-indian-rupee-sign lbl-ic" aria-hidden="true"></i>Proposed Amount &nbsp;<span class="fa fa-inr"></span></label>
+                        </div>
+                        <div class="col-sm-2">
+                            <div class="form-group input-group">
+                                <span class="border-lable-flt">
+                                    <input type="amount" name="proposedAmt" class="form-control"
+                                        placeholder="Enter Proposed Amount" id="proposedAmt"
+                                        pattern="\d{1,20}(\.\d{2})?" (keypress)="
+                              (($event.charCode >= 48 && $event.charCode < 58) ||
+                                $event.charCode == 46)
+                            " maxlength="10" formControlName="proposedAmt" style="text-align: right"
+                                        title="Input allowed only  0-9" (focusout)="decimalAllContent($event)" />
+                                </span>
+                            </div>
+                            <div class="form-group form-primary form-static-label" *ngIf="
+                          angForm.controls['proposedAmt'].invalid &&
+                          (angForm.controls['proposedAmt'].dirty ||
+                            angForm.controls['proposedAmt'].touched)
+                        " class="alert alert-danger">
+                                <div *ngIf="
+                            angForm.controls['proposedAmt'].errors?.required ||
+                            angForm.controls['proposedAmt'].errors?.pattern
+                          ">
+                                    This is required field
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-sm-2">
+                            <label for="finanaceYear"><i class="fa-solid fa-calendar lbl-ic" aria-hidden="true"></i>Financial Year</label>
+                        </div>
+                        <div class="col-sm-2">
+                            <div class="form-group input-group">
+                                <span class="border-lable-flt">
+                                    <input type="finanaceYear" name="finanaceYear" class="form-control"
+                                        placeholder="Financial Year" id="finanaceYear" formControlName="finanaceYear"
+                                        style="text-align: right" title="Input allowed only  0-9" disabled />
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm">
+                            <!-- [routerLink]="['/utility/sectionLetter']" -->
+                            <label class="title" style="cursor: pointer;"><a (click)="clickme()"
+                                    style="text-decoration: underline;cursor: pointer;"> <b> Click Here to
+                                        Generate Utilization Certificate</b></a></label>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm">
+                            <label class="title" style="cursor: pointer;"><a (click)="clickme1()"
+                                    style="text-decoration: underline;cursor: pointer;"> <b> Click Here to
+                                        Generate Statement of Expenditure</b></a></label>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm-6">
+                            <app-modal-basic #modalLarge [dialogClass]="'modal-lg'">
+                                <div class="app-modal-header">
+                                    <h4 class="modal-title"> Document </h4>
+                                    <button type="button" class="close basic-close" (click)="modalLarge.hide()">
+                                        <span aria-hidden="true">&times;</span>
+                                    </button>
+                                </div>
+                                <div class="app-modal-body">
+                                    <perfect-scrollbar>
+                                        <div *ngIf="isImgPreview" class='embed-responsive' style='padding-bottom:60%'>
+                                            <embed [src]="urlMap" width="10px" height="50px" />
+                                        </div>
+                                        <p *ngIf="!isImgPreview">No File For Preview</p>
+                                    </perfect-scrollbar>
+                                </div>
+                            </app-modal-basic>
+                        </div>
+                    </div>
+</div></section>
+
+                    <section class="fsec" id="sec-2"><header class="fsec-h"><span class="fsec-n fsec-ic fsec-c-amber"><i class="fa-solid fa-folder-open"></i></span><div><h6>Documents</h6><p>Upload the required documents (PDF or image). Use the eye icon to preview a file.</p></div><span class="fsec-count">Step 2 of 2</span></header><div class="fsec-b">
+<div class="row">
+                        <div class="col-sm-12">
+                            <!-- <div class="table-responsive"> -->
+                            <table style="border: 0px; width: 100%;">
+
+                                <tbody *ngIf="documentMaster?.length != 0">
+                                    <tr *ngFor="let data of documentMaster; let indexOfelement=index;">
+                                        <td style="align-items: center;  max-width: 5%;">
+                                            <div class="form-group input-group">
+                                                <label class="labelCSS" for={{data.value}}>
+                                                    {{data.label}}
+                                                </label>
+                                            </div>
+                                        </td>
+                                        <td style="align-items: center;">
+                                            <div class="input-group-prepend selfcss">
+                                                <span class="input-group-text">
+                                                    <i class="fa fa-upload" aria-hidden="true"></i>
+                                                </span>
+                                                <input type="file" name="uploadSynopsis" id="uploadSynopsis"
+                                                    class="form-control" [id]="'file'+indexOfelement"
+                                                    accept="application/pdf,image/x-png,image/gif,image/jpeg"
+                                                    (change)="fileChangeEvent($event, indexOfelement,data.value)" />
+                                            </div>
+                                        </td>
+                                        <td style="align-items: center; max-width: 5%;">
+                                            <div class="col-sm-2">
+                                                <span style="font-size: 20px;color: #0f459b; cursor: pointer;"
+                                                    (click)="modalLarge.show();viewImagePreview($event,data.value)"
+                                                    placement="right" ngbTooltip="Show Image"
+                                                    class="fa fa-fw fa-eye field-icon"></span>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                                <tbody *ngIf="documentMaster?.length == 0">
+                                    <tr>
+                                        <td colspan="3" class="no-data-available">No data!</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <app-modal-basic #modalLarge [dialogClass]="'modal-lg'">
+                                <div class="app-modal-header">
+                                    <h4 class="modal-title"> Document </h4>
+                                    <button type="button" class="close basic-close" (click)="modalLarge.hide()">
+                                        <span aria-hidden="true">&times;</span>
+                                    </button>
+                                </div>
+                                <div class="app-modal-body">
+                                    <perfect-scrollbar>
+                                        <div class='embed-responsive' style='padding-bottom:90%'>
+                                            <embed [src]="urlMap" width="10px" height="50px" />
+
+                                        </div>
+
+                                        <p *ngIf="!isImgPreview">No File For Preview</p>
+                                    </perfect-scrollbar>
+                                </div>
+
+                                <!-- <div class="app-modal-footer">
+                        <button type="button" class="btn btn-primary ripple light"
+                            (click)="modalLarge.hide()">Close</button>
+                    </div> -->
+                            </app-modal-basic>
+                            <!-- </div> -->
+                        </div>
+                    </div>
+</div></section>
+                    <div class="row form-actions-bar">
+                        <div class="col-sm-12">
+                            <div style="float: right">
+                                <button class="btn btn-primary ripple light" *ngIf="showButton"
+                                    (click)="submit($event)">
+                                    Submit For Approval</button>&nbsp;&nbsp;
+                                <button class="btn btn-primary ripple light" *ngIf="showButton" (click)="Back()">
+                                    Back
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

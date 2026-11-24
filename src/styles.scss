@@ -1,0 +1,657 @@
+/* You can add global styles to this file, and also import other style files */
+
+// Ag-Grid
+@import "ag-grid-community/styles/ag-grid.css";
+@import "ag-grid-community/styles/ag-theme-alpine.css";
+
+@import "~@ng-select/ng-select/themes/default.theme.css";
+
+.ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected,
+.ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected.ng-option-marked {
+  color: #333;
+  background-color: #ebf5ff;
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+.ng-dropdown-panel.ng-select-bottom .ng-dropdown-panel-items .ng-option:last-child {
+  border-bottom-right-radius: 4px;
+  border-bottom-left-radius: 4px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.ng-select .ng-select-container {
+  color: #333;
+  background-color: #fff;
+  border-radius: 4px;
+  border: 1px solid #ccc;
+  min-height: 26px;
+  max-height: 27px;
+  align-items: center;
+  font-size: 12px;
+}
+.ng-select .ng-select-container:focus {
+  border: 2px solid rgb(26, 160, 194);
+  outline: none;
+}
+.ng-select.ng-select-single .ng-select-container {
+  // height: 40px;
+  height: 25px;
+}
+
+.ng-dropdown-panel.ng-select-bottom {
+  top: 100%;
+  border-bottom-right-radius: 4px;
+  border-bottom-left-radius: 4px;
+  border-top-color: #e6e6e6;
+  margin-top: 13px !important;
+}
+
+.ng-dropdown-panel.ng-select-bottom {
+  top: 100%;
+  border-bottom-right-radius: 4px;
+  border-bottom-left-radius: 4px;
+  border-top-color: #e6e6e6;
+  margin-top: 19px;
+}
+
+.breadcrumb-item + .breadcrumb-item::before {
+  display: inline-block;
+  padding-right: 0.2rem;
+  color: #6c757d;
+  content: "/";
+  font-size: 21px;
+  margin-top: -8px;
+}
+
+input[type="text"]:focus {
+  border: 2px solid rgb(26, 160, 194);
+  outline: none;
+}
+input[type="file"]:focus {
+  border: 2px solid rgb(26, 160, 194);
+  outline: none;
+}
+input[type="radio"]:focus {
+  border: 2px solid rgb(26, 160, 194);
+  outline: none;
+}
+
+input[type="date"]:focus {
+  border: 2px solid rgb(26, 160, 194);
+  outline: none;
+}
+
+input[type="checkbox"]:focus {
+  border: 2px solid rgb(26, 160, 194);
+  outline: none;
+}
+input[type="radio"]:focus {
+  border: 2px solid rgb(26, 160, 194);
+  outline: none;
+}
+input[type="amount"]:focus {
+  border: 2px solid rgb(26, 160, 194);
+  outline: none;
+}
+input[type="submit"]:focus {
+  border: 2px solid rgb(26, 160, 194);
+  outline: none;
+}
+.below:focus {
+  border: 2px solid rgb(26, 160, 194);
+  outline: none;
+}
+
+.border-checkbox-label:focus {
+  border: 2px solid rgb(26, 160, 194);
+  outline: none;
+}
+.material-icons {
+  display: inline-flex;
+  vertical-align: middle;
+}
+@media (max-device-width: 360px) {
+  #Amount {
+    width: 50% !important;
+  }
+}
+
+// minimize alert height
+.alert {
+  font-size: 15px;
+  margin-bottom: 1rem;
+  // height: 39px;
+  padding: 8px;
+  padding-left: 10px;
+}
+
+.card {
+  box-shadow: 0 4px 8px 0;
+  margin-bottom: 13px;
+  padding: auto;
+  // margin: auto;
+}
+textarea.form-control {
+  height: 60px;
+}
+
+.text-center {
+  color: black;
+}
+.filters {
+  background-color: white;
+}
+
+.footer {
+  background-color: white;
+  position: fixed;
+  left: 0px;
+  bottom: 0px;
+  -webkit-box-shadow: 0px -4px 5px 0px rgba(0, 0, 0, 0.2);
+  -moz-box-shadow: 0px -4px 5px 0px rgba(0, 0, 0, 0.2);
+  box-shadow: 0px -4px 5px 0px rgba(0, 0, 0, 0.2);
+}
+
+// .text-center {
+//     color: white;
+// }
+.card .card-header h5 {
+  margin-bottom: 0;
+  color: #37474f;
+  font-size: 12.5px !important;
+  font-weight: 900 !important;
+  display: inline-block;
+  margin-right: 10px;
+  line-height: 1.4;
+  position: relative;
+  padding-left: 9px;
+}
+
+.table.compact td,
+.table.compact th {
+  padding: 0.45rem;
+  white-space: break-spaces !important;
+}
+
+.card .card-header {
+  // background-color: #8d1b54;
+  border-bottom: none;
+  padding: 2px;
+  position: relative;
+  background-image: -webkit-linear-gradient(top, #dae7f6, #cddef3 45%, #abc7ec 46%, #abc7ec 50%, #b8cfee 51%, #cbddf3);
+  align-items: center;
+}
+
+.table.dataTable[class*="table-"] thead th {
+  background-image: -webkit-linear-gradient(
+    top,
+    #dae7f6,
+    #cddef3 45%,
+    #abc7ec 46%,
+    #abc7ec 50%,
+    #b8cfee 51%,
+    #cbddf3
+  ) !important;
+  color: black;
+  text-transform: capitalize;
+}
+
+.table td,
+.table th {
+  // padding: 0.25rem 0.75rem !important;
+  padding: 2px !important;
+}
+
+//Zebra-striping /
+.table-striped {
+  tbody tr:nth-of-type(even) {
+    // background-color: transparentize($primary-color,0.97);
+    background-color: #c8d5ec;
+    // background-color: white;
+  }
+}
+
+.fa-edit {
+  margin-left: 10%;
+  color: green;
+}
+.fa-trash-o {
+  color: red;
+}
+
+.card-block {
+  padding: 10px;
+}
+
+.ng-invalid.ng-dirty:not(form),
+.ng-invalid:not(form).form-submitted {
+  border: solid 2px lightcoral;
+  height: 31px;
+  border-radius: 5px;
+}
+
+.card {
+  .card {
+    box-shadow: none;
+    padding: 0%;
+    .card-block {
+      padding: 0%;
+    }
+  }
+}
+// alert message
+.alert-danger {
+  background-color: #fff;
+  border-color: #fff !important;
+  color: #ec5555;
+  padding-top: 1px;
+  padding-bottom: 2px;
+  font-size: 12px;
+  margin-top: -13px !important;
+  margin-left: -10px;
+  // width: 250px;
+}
+//   table, th, td {
+//     border: 1px solid rgb(158, 157, 157);
+//     border-collapse: collapse;
+//     padding: 1px;
+//   }
+.table thead th {
+  border-bottom: 1px solid #d6d6d6;
+  font-size: 13px;
+  background: #f3f3f3;
+  text-transform: uppercase;
+  font-family: "Maven Pro";
+  font-weight: bold;
+  background-image: -webkit-linear-gradient(
+    top,
+    #dae7f6,
+    #cddef3 45%,
+    #abc7ec 46%,
+    #abc7ec 50%,
+    #b8cfee 51%,
+    #cbddf3
+  ) !important;
+}
+.table td,
+.table th {
+  padding-left: 10px !important;
+  padding-right: 10px !important;
+}
+#custicon {
+  z-index: 1000;
+  left: 70%;
+  position: absolute;
+  margin-left: 10px;
+  text-align: center;
+  padding-right: 10px;
+  width: 30%;
+  margin-right: 5px;
+}
+#Addicon {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  margin-left: 8px;
+  margin-top: 0;
+  position: relative;
+  z-index: 10;
+}
+#AddIcon:focus {
+  outline: none;
+}
+#selectaddbtn {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 4px 8px;
+  display: inline-flex;
+  align-items: center;
+  color: #1e5bb8;
+  font-size: 20px;
+  transition: all 0.2s ease;
+}
+#selectaddbtn:hover {
+  color: #0b3675;
+  transform: scale(1.1);
+}
+
+.btn {
+  cursor: pointer;
+}
+#fileupload {
+  cursor: pointer;
+}
+#selectaddbtn:focus {
+  border: 2px solid rgb(26, 160, 194);
+  outline: none;
+}
+#approve {
+  background-image: linear-gradient(to bottom, #71e4a1 5%, #106834 100%) !important;
+  margin-left: 30%;
+}
+#reject {
+  background-image: linear-gradient(to bottom, #f1959b 5%, #dc1c13 100%) !important;
+}
+//   #submitbtn{
+//     background-color: green !important;
+//   }
+
+.ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-marked {
+  background-color: #e2e5e7;
+  color: #333;
+}
+
+.btn-primary {
+  #approve {
+    background-image: linear-gradient(to bottom, #437f5c 5%, #06642d 100%);
+  }
+  #reject {
+    background-image: linear-gradient(to bottom, #814043 5%, #82474e 100%);
+  }
+}
+
+/* For desktop: */
+.col-sm-1 {
+  width: 8.33%;
+}
+.col-sm-2 {
+  width: 16.66%;
+}
+.col-sm-3 {
+  width: 25%;
+}
+.col-sm-4 {
+  width: 33.33%;
+}
+.col-sm-5 {
+  width: 41.66%;
+}
+.col-sm-6 {
+  width: 50%;
+}
+.col-sm-7 {
+  width: 58.33%;
+}
+.col-sm-8 {
+  width: 66.66%;
+}
+.col-sm-9 {
+  width: 75%;
+}
+.col-sm-10 {
+  width: 83.33%;
+}
+.col-sm-11 {
+  width: 91.66%;
+}
+.col-sm-12 {
+  width: 100%;
+}
+
+@media only screen and (max-width: 768px) {
+  /* For mobile phones: */
+  [class*="col-sm"] {
+    width: 100%;
+  }
+}
+
+input[type="file" i]::-webkit-file-upload-button {
+  element.style {
+    display: none;
+  }
+}
+input[type="file" i]::-webkit-file-upload-button {
+  font: inherit;
+  -webkit-appearance: button;
+  display: none !important;
+}
+
+.input-group-append .input-group-text,
+.input-group-prepend .input-group-text {
+  background-color: #cad1d6;
+  border-color: rgba(0, 0, 0, 0.15);
+  color: rgb(16, 16, 17);
+}
+
+.checkbox {
+  padding-left: 20px;
+}
+
+.checkbox label {
+  display: inline-block;
+  vertical-align: middle;
+  position: relative;
+  padding-left: 5px;
+}
+
+.checkbox label::before {
+  content: "";
+  display: inline-block;
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  left: 0;
+  margin-left: -20px;
+  border: 1px solid black;
+  background-color: #fff;
+  -webkit-transition: border 0.15s ease-in-out, color 0.15s ease-in-out;
+  -o-transition: border 0.15s ease-in-out, color 0.15s ease-in-out;
+  transition: border 0.15s ease-in-out, color 0.15s ease-in-out;
+}
+
+.checkbox label::after {
+  display: inline-block;
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  left: 0;
+  top: 0;
+  margin-left: -20px;
+  padding-left: 3px;
+  //  padding-top: 1px;
+  font-size: 11px;
+  color: #555555;
+}
+
+.checkbox input[type="checkbox"] {
+  opacity: 0;
+  z-index: 1;
+}
+
+.checkbox input[type="checkbox"]:focus + label::before {
+  outline: thin dotted;
+  outline: 2px auto green;
+  outline-offset: 2px;
+}
+
+.checkbox input[type="checkbox"]:checked + label::after {
+  font-family: "FontAwesome";
+  content: "\f00c";
+}
+
+.checkbox input[type="checkbox"]:disabled + label {
+  opacity: 0.65;
+}
+
+.checkbox input[type="checkbox"]:disabled + label::before {
+  background-color: #eeeeee;
+  cursor: not-allowed;
+}
+
+.checkbox.checkbox-circle label::before {
+  border-radius: 5%;
+}
+
+.checkbox.checkbox-inline {
+  margin-top: 0;
+}
+
+.checkbox-primary input[type="checkbox"]:checked + label::before {
+  background-color: white;
+  border-color: black;
+}
+
+.checkbox-primary input[type="checkbox"]:checked + label::after {
+  color: black;
+}
+
+.pcoded .pcoded-navbar[active-item-theme="theme1"] .pcoded-item > li.active > a {
+  background: #d9e7f8;
+  color: black !important;
+}
+
+.pcoded .pcoded-navbar[active-item-theme="theme1"] .pcoded-item > li.active > a .pcoded-micon {
+  color: black !important;
+}
+
+.pcoded .pcoded-navbar[active-item-theme="theme1"] .pcoded-item > li.active > a:after {
+  color: black !important;
+}
+
+.title {
+  margin-bottom: 10px;
+  color: #0f285d;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  display: inline-block;
+  margin-right: 10px;
+  line-height: 1.4;
+  position: relative;
+  // margin-left: 15px;
+}
+
+#iconcss {
+  margin-left: 5px;
+  padding-top: 4px;
+}
+
+.fa-file-pdf-o:before {
+  content: "";
+  margin-left: 4px;
+  font-size: 27px;
+  color: rgb(163, 19, 19);
+  position: relative;
+}
+.fa-file-excel-o:before {
+  content: "";
+  font-size: 27px;
+  color: rgb(23, 75, 23);
+  position: relative;
+}
+.fa-file-word-o:before {
+  content: "";
+  font-size: 27px;
+  color: rgb(37, 86, 126);
+  position: relative;
+}
+
+// .fa-plus-circle:before {
+//   content: "";
+//   color: #2b5184;
+//   font-size: 27px;
+//   position: relative;
+// }
+.fa-plus-circle:before {
+  content: "";
+  color: #2b5184;
+  font-size: 27px;
+  position: relative;
+  margin: -2px;
+}
+
+// for radio btn focus
+.custom-radio {
+  position: absolute;
+  opacity: 0;
+}
+.custom-radio + label {
+  cursor: pointer;
+}
+.custom-radio + label:before {
+  content: "";
+  display: inline-block;
+  vertical-align: middle;
+  width: 14px;
+  height: 14px;
+  margin-right: 0.25em;
+  background: white;
+  border: 1px solid #2b2727;
+  border-radius: 50%;
+}
+.custom-radio:checked + label:before {
+  border: 4px solid #007bff;
+}
+
+/* Add styles here: */
+.custom-radio:focus + label:before {
+  box-shadow: 0 1px 4px 2px rgb(18, 145, 177);
+}
+/* Add disable them again here: */
+.focus-radio-hide-ring .custom-radio:focus + label:before {
+  box-shadow: none;
+}
+
+.channel {
+  border: 1px solid gray;
+  margin: 10px;
+  padding-bottom: 5px;
+}
+
+.ng-dropdown-panel .scroll-host {
+  overflow: hidden;
+  overflow-y: auto;
+  position: relative;
+  display: block;
+  max-height: 170px !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+.btn-sm {
+  margin-left: 5px;
+}
+// .ng-dropdown-panel .scroll-host {
+//   overflow: hidden;
+//   overflow-y: auto;
+//   position: relative;
+//   display: block;
+//   margin-top: -5px;
+//   -webkit-overflow-scrolling: touch;
+// }
+.form-control:disabled,
+.form-control[readonly] {
+  opacity: 1;
+}
+
+.ng-select.ng-select-disabled > .ng-select-container {
+  background-color: white !important;
+}
+
+.dataTables_wrapper .dataTables_length {
+  float: left;
+  display: none;
+}
+
+table.dataTable th.dt-center,
+table.dataTable td.dt-center,
+table.dataTable td.dataTables_empty {
+  text-align: center;
+  display: none;
+}
+
+.form-control:disabled,
+.form-control[readonly] {
+  background-color: white;
+  opacity: 1;
+}
+
+.ng-dropdown-panel .ng-dropdown-panel-items .ng-option {
+  box-sizing: border-box;
+  cursor: pointer;
+  display: block;
+  white-space: normal !important;
+  overflow: auto !important;
+  text-overflow: ellipsis;
+}
+// 

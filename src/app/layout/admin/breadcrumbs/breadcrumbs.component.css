@@ -1,0 +1,29 @@
+.not-active {
+    pointer-events: none;
+    cursor: default;
+}
+/* Header breadcrumb: keep "Project Proposal / Approved Proposal" on ONE line (it used to wrap word by word into two rows
+   and the items drifted apart on narrow screens). */
+.breadcrumb-title {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  white-space: nowrap;
+}
+.breadcrumb-title .breadcrumb-item {
+  float: none;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  padding: 0;
+}
+.breadcrumb-title .breadcrumb-item + .breadcrumb-item::before {
+  white-space: nowrap;
+  padding: 0 8px;
+}
+.breadcrumb-title .breadcrumb-item a {
+  white-space: nowrap;
+}

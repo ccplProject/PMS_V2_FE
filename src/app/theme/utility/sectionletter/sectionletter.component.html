@@ -1,0 +1,66 @@
+<!-- UTILIZATION CERTIFICATE (design only). Same handlers: getData() = Submit Data, openYearPopup() = Generate Document, BacktoYear() = Back.
+     The old CKEditor markup is kept below in a comment (backup: PMS_BACKUP_20261119\uc_page\). -->
+<div class="row">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header pms-page-head">
+        <h5><i class="fa-solid fa-file-signature head-ic head-c-green"></i>Utilization Certificate</h5>
+        <p class="pms-req-note">Project No. <b>{{id}}</b></p>
+      </div>
+
+      <div class="card-block pms-form">
+        <ol class="fsteps">
+          <li><a href="javascript:"><span class="n n-blue"><i class="fa-solid fa-pen-to-square"></i></span>1. Check / edit the text</a></li>
+          <li><a href="javascript:"><span class="n n-amber"><i class="fa-solid fa-floppy-disk"></i></span>2. Submit Data</a></li>
+          <li><a href="javascript:"><span class="n n-green"><i class="fa-solid fa-file-pdf"></i></span>3. Generate Document</a></li>
+        </ol>
+
+        <div class="uc-grid">
+          <section class="fsec">
+            <header class="fsec-h">
+              <span class="fsec-n fsec-ic fsec-c-blue"><i class="fa-solid fa-pen-to-square"></i></span>
+              <div><h6>Certificate text</h6><p>This is how the certificate will look. Click in the page to edit the wording.</p></div>
+            </header>
+            <div class="fsec-b">
+              <pms-letter-editor [(value)]="mycontent"></pms-letter-editor>
+            </div>
+          </section>
+
+          <aside class="uc-side">
+            <div class="uc-note">
+              <h6><i class="fa-solid fa-circle-info"></i> Blue fields are filled automatically</h6>
+              <p>Amounts, project title, scheme, dates and letter number come from the project records when the PDF is generated.
+                 <b>Do not delete the blue fields</b> — if you delete one by mistake use <i>Insert field</i> in the toolbar.</p>
+              <ul>
+                <li><span class="ph-demo">Utilised amount</span> total finance-approved expenditure</li>
+                <li><span class="ph-demo">Received amount</span> grant received</li>
+                <li><span class="ph-demo">Letter (outward) no.</span> University sanction letter</li>
+              </ul>
+            </div>
+            <div class="uc-note uc-steps">
+              <h6><i class="fa-solid fa-list-check"></i> How to generate</h6>
+              <ol>
+                <li>Edit the text if needed.</li>
+                <li>Press <b>Submit Data</b> (saves for this project).</li>
+                <li>Press <b>Generate Document</b> and choose First or Second Year.</li>
+              </ol>
+            </div>
+          </aside>
+        </div>
+
+        <div class="form-actions-bar addspace">
+          <small class="field-hint" style="float:left;margin:10px 0 0"><i class="fa fa-info-circle"></i>Submit Data first, then Generate Document.</small>
+          <div style="float: right">
+            <button class="btn btn-outline-primary btn-sm" (click)="BacktoYear()"><i class="fa fa-arrow-left"></i> Back</button>&nbsp;
+            <button class="btn btn-outline-primary btn-sm" (click)="getData()"><i class="fa fa-floppy-disk"></i> Submit Data</button>&nbsp;
+            <button class="btn btn-primary btn-sm" (click)=" openYearPopup()"><i class="fa fa-file-pdf"></i> Generate Document</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- OLD page (CKEditor 4.6):
+<ckeditor [(ngModel)]="mycontent" [readonly]="false" (change)="onChange($event)" debounce="500"></ckeditor>
+-->

@@ -1,0 +1,205 @@
+<div class="login-shell auth-page">
+    <div class="login-tricolor"><span></span><span></span><span></span></div>
+    <aside class="login-brand">
+        <div class="brand-photo" aria-hidden="true"></div>
+        <div class="brand-overlay" aria-hidden="true"></div>
+        <div class="brand-inner">
+            <img src="assets/images/uni_seal_white.png" alt="Shivaji University seal" class="brand-seal">
+            <p class="brand-mr">शिवाजी विद्यापीठ, कोल्हापूर</p>
+            <p class="brand-en">SHIVAJI UNIVERSITY, KOLHAPUR</p>
+            <h1 class="brand-title">Project Management System</h1>
+            <p class="brand-sub">College and University Development Department</p>
+        </div>
+        <p class="brand-foot">&copy; Shivaji University, Kolhapur</p>
+    </aside>
+    <main class="login-panel">
+        <form class="pms-form login-form auth-form reg-form" [formGroup]="angForm">
+            <div class="login-card">
+                <div class="login-head"><img src="assets/images/uni_logo.png" alt="Shivaji University" class="login-logo-mobile"><h2>Registration Form</h2><p>Create your PMS account. Fields marked <sub class="required" style="color:#e05252">*</sub> are mandatory.</p></div>
+<div class="card-block">
+                      <div class="row">
+                        <div class="col-sm-4">
+                          <label for="NAME"><i class="fa-solid fa-user lbl-ic" aria-hidden="true"></i>Employee Name<sub class="required">* </sub></label>
+                        </div>
+                        <div class="col-sm-8">
+                          <div class="form-group input-group">
+                            <span class="border-lable-flt">
+                              <input type="text" name="name" class="form-control" placeholder="Enter Name "
+                                onblur="this.placeholder = 'Enter Name'" id="name" pattern="^[A-Za-z\./ -]+$"
+                                (keypress)="(($event.charCode >= 65 && $event.charCode <= 90) || ($event.charCode >= 97 && $event.charCode <= 122) || $event.charCode <= 32 ||
+                                  $event.charCode == 46 || $event.charCode == 45 || $event.charCode == 47)"
+                                style="text-transform: capitalize" title="Input allowed only  A-Z a-z (Space)"
+                                formControlName="NAME" #autofocus required maxlength="40" />
+                            </span>
+
+                          </div>
+                          <div class="form-group form-primary form-static-label"
+                            *ngIf="angForm.controls['NAME'].invalid && (angForm.controls['NAME'].dirty || angForm.controls['NAME'].touched)"
+                            class="alert alert-danger">
+                            <div
+                              *ngIf="angForm.controls['NAME'].errors?.pattern || angForm.controls['NAME'].errors?.required || angForm.controls['NAME'].errors?.maxlength">
+                              This field is required and Input allowed only A-Z a-z - / . (Space)
+                            </div>
+                          </div>
+                        </div>
+
+                      </div>
+                      <div class="row">
+                        <div class="col-sm-4">
+                          <label for="DPT_CODE"><i class="fa-solid fa-building lbl-ic" aria-hidden="true"></i>Department<sub class="required">* </sub></label>
+                        </div>
+                        <div class="col-sm-8">
+                          <div class="form-group input-group">
+                            <span class="border-lable-flt">
+                              <ng-select id="DPT_CODE" [items]="departmentname" bindValue="value"
+                                [(ngModel)]="ngDepartment" bindLabel="label" formControlName="DPT_CODE"
+                                title="Compulsory Selection" placeholder="Select Department Code" required>
+                                <ng-option *ngFor="let values of departmentname" [value]="values">
+                                  {{values.label}}</ng-option>
+                              </ng-select>
+
+                            </span>
+                          </div>
+
+                          <div class="form-group form-primary form-static-label"
+                            *ngIf="angForm.controls['DPT_CODE'].invalid && (angForm.controls['DPT_CODE'].dirty || angForm.controls['DPT_CODE'].touched)"
+                            class="alert alert-danger">
+                            <div
+                              *ngIf="angForm.controls['DPT_CODE'].errors?.pattern || angForm.controls['DPT_CODE'].errors?.required || angForm.controls['DPT_CODE'].errors?.maxlength">
+                              This field is required
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="row">
+                        <div class="col-sm-4">
+                          <label for="EMAIL"><i class="fa-solid fa-envelope lbl-ic" aria-hidden="true"></i>Email<sub class="required">* </sub></label>
+                        </div>
+                        <div class="col-sm-8">
+                          <div class="form-group input-group">
+                            <span class="border-lable-flt">
+                              <input type="text" name="EMAIL" class="form-control" placeholder="Enter Email Address"
+                                pattern="[a-z0-9._%+-]+@[a-z0-9.-]+(\.[a-z0-9-]+)*(\.[a-z]{2,15})$"
+                                title="Enter Email Address" id="EMAIL" formControlName="EMAIL">
+                            </span>
+                          </div>
+                          <div class="form-group form-primary form-static-label"
+                            *ngIf="angForm.controls['EMAIL'].invalid && (angForm.controls['EMAIL'].dirty || angForm.controls['EMAIL'].touched)"
+                            class="alert alert-danger">
+                            <div
+                              *ngIf="angForm.controls['EMAIL'].errors?.pattern || angForm.controls['EMAIL'].errors?.required">
+                              Enter valid Email
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="row">
+                        <div class="col-sm-4">
+                          <label for="CONTACT"><i class="fa-solid fa-phone lbl-ic" aria-hidden="true"></i>Contact Number<sub class="required">* </sub></label>
+                        </div>
+                        <div class="col-sm-8">
+                          <div class="form-group input-group">
+                            <span class="border-lable-flt">
+                              <input type="text" name="CONTACT" class="form-control" placeholder="Enter Mobile Number"
+                                required maxlength="11" style="text-align: right;"
+                                (keypress)="($event.charCode >= 48 && $event.charCode < 58)"
+                                pattern="[7-9 0]{1}[0-9]{9,10}" title="Input allowed only  0-9" id="CONTACT"
+                                formControlName="CONTACT">
+                            </span>
+                          </div>
+                          <div class="form-group form-primary form-static-label"
+                            *ngIf="angForm.controls['CONTACT'].invalid && (angForm.controls['CONTACT'].dirty || angForm.controls['CONTACT'].touched)"
+                            class="alert alert-danger">
+                            <div
+                              *ngIf="angForm.controls['CONTACT'].errors?.pattern || angForm.controls['CONTACT'].errors?.required">
+                              Input allowed only 0-9
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="row">
+                        <div class="col-sm-4">
+                          <label for="USERNAME"><i class="fa-solid fa-at lbl-ic" aria-hidden="true"></i>User Name<sub class="required">* </sub></label>
+                        </div>
+                        <div class="col-sm-8">
+                          <div class="form-group input-group">
+                            <span class="border-lable-flt">
+                              <input type="text" name="USERNAME" maxlength="10" minlength="8" class="form-control"
+                                placeholder="Enter User Name" id="USERNAME" required pattern="^[A-Za-z0-9]+$"
+                                (keypress)="($event.charCode >= 65 && $event.charCode <= 90) || ($event.charCode >= 97 && $event.charCode <= 122) || ($event.charCode >= 48 && $event.charCode < 58);"
+                                title="Input allowed only  A-Z a-z 0-9  - / . (Space)" formControlName="USERNAME">
+                            </span>
+                          </div>
+                          <!-- (focusout)="checkUsername()" -->
+                          <!-- checkname($event) -->
+                          <div class="form-group form-primary form-static-label"
+                            *ngIf="angForm.controls['USERNAME'].invalid && (angForm.controls['USERNAME'].dirty || angForm.controls['USERNAME'].touched)"
+                            class="alert alert-danger">
+                            <div
+                              *ngIf="angForm.controls['USERNAME'].errors?.pattern || angForm.controls['USERNAME'].errors?.required || angForm.controls['USERNAME'].errors?.maxlength || angForm.controls['USERNAME'].errors?.minlength">
+                              This field is required and Input Minimum 8 And Maximum 10 Character
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="row">
+                        <div class="col-sm-4">
+                          <label for="Create_Password"><i class="fa-solid fa-lock lbl-ic" aria-hidden="true"></i>Create Password<sub class="required">* </sub></label>
+                        </div>
+                        <div class="col-sm-8">
+                          <div class="form-group input-group">
+                            <span class="border-lable-flt">
+                              <input type="password" name="Create_Password"
+                                pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#$%^&*_=+-]).{8,12}$" minlength="4"
+                                class="form-control" [NgPasswordValidator]="options" (keyup)="onInput($event)"
+                                placeholder=" " id="Create_Password" formControlName="Create_Password" required>
+                            </span>
+                          </div>
+                        </div>
+                        <div class="form-group form-primary form-static-label"
+                          *ngIf="angForm.controls['Create_Password'].invalid && (angForm.controls['Create_Password'].dirty || angForm.controls['Create_Password'].touched)"
+                          class="alert alert-danger">
+                          <div
+                            *ngIf="angForm.controls['Create_Password'].errors?.pattern || angForm.controls['Create_Password'].errors?.required || angForm.controls['Create_Password'].errors?.maxlength || angForm.controls['Create_Password'].errors?.minlength">
+                            This field is required
+                          </div>
+                        </div>
+                      </div>
+                      <div class="row">
+                        <div class="col-sm-4">
+                          <label for="Confirm_Password"><i class="fa-solid fa-lock lbl-ic" aria-hidden="true"></i>Confirm Password<sub class="required">* </sub></label>
+                        </div>
+                        <div class="col-sm-8">
+                          <div class="form-group input-group">
+                            <span class="border-lable-flt">
+                              <input type="password" name="Confirm_Password"
+                                pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#$%^&*_=+-]).{8,12}$"
+                                class="form-control" placeholder=" " id="Confirm_Password" (focusout)="checkPassword() "
+                                formControlName="Confirm_Password" required>
+                            </span>
+                          </div>
+                          <div class="form-group form-primary form-static-label"
+                            *ngIf="angForm.controls['Confirm_Password'].invalid && (angForm.controls['Confirm_Password'].dirty || angForm.controls['Confirm_Password'].touched)"
+                            class="alert alert-danger">
+                            <div
+                              *ngIf="angForm.controls['Confirm_Password'].errors?.pattern || angForm.controls['Confirm_Password'].errors?.maxlength || angForm.controls['Confirm_Password'].errors?.minlength || angForm.controls['Confirm_Password'].errors?.required">
+                              Please Enter Valid Password
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      <div>
+                        <div class="row mt-3">
+                          <div class="col-sm-12 right">
+                            <button class="btn btn-primary  ripple light " style="margin-right:5px"
+                              (click)="submit()">Submit</button>
+                            <button class="btn btn-primary ripple light"
+                              [routerLink]="['/auth/login/simple']">Back</button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+            </div>
+        </form>
+    </main>
+</div>

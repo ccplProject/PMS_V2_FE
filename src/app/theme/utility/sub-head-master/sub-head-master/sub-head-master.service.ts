@@ -1,0 +1,34 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import { catchError } from 'rxjs/operators';
+import { environment } from 'src/environments/environment';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class SubHeadMasterService {
+  [x: string]: any;
+  url = environment.base_url;
+  constructor(private http: HttpClient) { }
+  insertData(data: any): Observable<any> {
+    return this.http.post(this.url + '/item-sub-head/insert', data).pipe();
+  }
+
+  insertFA(data: any): Observable<any> {
+    return this.http.post(this.url + '/funding-agency/insert', data).pipe();
+  }
+
+  getedit(): Observable<any> {
+    return this.http.get(this.url + '/user-defination/master/role').pipe(catchError(this.handleError));
+  }
+
+
+  // For append data
+  getFormData(id: any): Observable<any> {
+    return this.http.get(this.url + '/item-sub-head/edit/' + id).pipe(catchError(this.handleError));
+  }
+  updateRoleData(data: any): Observable<any> {
+    return this.http.post(this.url + '/item-sub-head/update', data).pipe();
+  }
+}

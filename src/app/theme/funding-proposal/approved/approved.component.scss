@@ -1,0 +1,79 @@
+table,
+th,
+td {
+    border: 1px solid rgb(158, 157, 157);
+    border-collapse: collapse;
+    padding: 1px;
+}
+
+.today {
+    background-color: #dcdcdc;
+}
+
+.custom-today-class {
+    background-color: blue;
+}
+
+
+.channel {
+    border: 1px solid gray;
+    margin: 10px;
+    padding-bottom: 5px;
+}
+
+#td_right {
+    text-align: right !important;
+}
+
+.title {
+    margin-bottom: 10px;
+    color: #37474f;
+    font-size: 12.5px !important;
+    font-weight: 800 !important;
+    display: inline-block;
+    margin-right: 10px;
+    line-height: 1.4;
+    position: relative;
+}
+
+.labelCSS {
+    padding: 10px;
+}
+
+#td_right {
+    text-align: right !important;
+}
+
+.title {
+    margin-bottom: 10px;
+    color: #37474f;
+    font-size: 12.5px !important;
+    font-weight: 800 !important;
+    display: inline-block;
+    margin-right: 10px;
+    line-height: 1.4;
+    position: relative;
+}
+
+.input-group-append[_ngcontent-hsf-c182] .input-group-text[_ngcontent-hsf-c182],
+.input-group-prepend[_ngcontent-hsf-c182] .input-group-text[_ngcontent-hsf-c182] {
+    background-color: #cad1d6;
+    border-color: rgba(0, 0, 0, 0.15);
+    color: #101011;
+    border-radius: 0;
+}
+
+.input-group-prepend {
+    margin-right: -1px;
+    padding-left: 25px;
+    padding-right: 25px;
+}
+
+.fa-check-circle:before {
+    content: "";
+    font-size: 20px;
+}
+.fa-times-circle-o:before {
+    content: "";
+    font-size: 20px;
+}

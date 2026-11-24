@@ -1,0 +1,17 @@
+
+input[type="file" i]::-webkit-file-upload-button{
+    element.style {
+      display: none;
+  }
+  }
+  input[type="file" i]::-webkit-file-upload-button {
+    font: inherit;
+    -webkit-appearance: button;
+    display: none !important;
+  }
+  
+  .input-group-append .input-group-text, .input-group-prepend .input-group-text {
+    background-color: #cad1d6;
+    border-color: rgba(0, 0, 0, 0.15);
+    color: rgb(16, 16, 17);
+  }

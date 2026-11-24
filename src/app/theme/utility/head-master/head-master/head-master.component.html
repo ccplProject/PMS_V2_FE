@@ -1,0 +1,98 @@
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header pms-page-head">
+                <h5><i class="fa-solid fa-database head-ic head-c-blue"></i>Head Master</h5>
+                <h6 class="pms-req-note">
+                    Fields marked with (<sub class="required">*</sub>) are mandatory
+                </h6>
+            </div>
+            <div class="card-block">
+                <form class="pms-form" [formGroup]="angForm" novalidate #myform="ngForm">
+                    <div class="row frow mrow mrow-pairs-1">
+                        <div class="col-sm-2">
+                            <label for="NAME"><i class="fa-solid fa-user lbl-ic" aria-hidden="true"></i> Head Name<sub class="required">* </sub></label>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group input-group">
+                                <span class="border-lable-flt">
+                                    <input type="text" name="NAME" class="form-control" placeholder="Enter Head Name"
+                                        id="NAME" (keypress)="(($event.charCode >= 65 && $event.charCode <= 90) ||
+                    ($event.charCode >= 97 && $event.charCode <= 122) ||
+                    $event.charCode <= 32 ||
+                    $event.charCode == 46 ||
+                    $event.charCode == 45 ||
+                    $event.charCode == 47)
+                " pattern="^[A-Za-z\./ -]+$" style="text-transform: uppercase;" #autofocus required
+                                        title="Input allowed only  A-Z a-z" formControlName="NAME">
+                                </span>
+                            </div>
+                            <div class="form-group form-primary form-static-label"
+                                *ngIf="angForm.controls['NAME'].invalid && (angForm.controls['NAME'].dirty || angForm.controls['NAME'].touched)"
+                                class="alert alert-danger">
+                                <div
+                                    *ngIf="angForm.controls['NAME'].errors?.required || angForm.controls['NAME'].errors?.pattern">
+                                    This field is required
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md mrow-actions" style="float: right;">
+                            <button class="btn btn-primary ripple light" (click)="submit()" [disabled]="angForm.invalid"
+                                *ngIf="addButton" style="float: right;">Add</button>
+                            <button class="btn btn-primary ripple light" (click)="update()" [disabled]="angForm.invalid"
+                                *ngIf="updateButton" style="float: right;">Update</button> &nbsp;&nbsp;&nbsp;&nbsp;
+                            <button class="btn btn-primary ripple light" (click)="cancel()" *ngIf="cancelButton"
+                                style="float: right; margin-right: 10px;">Cancel</button>&nbsp;&nbsp;&nbsp;&nbsp;
+                        </div>
+
+                    </div>
+
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-block">
+                <div class="row">
+                    <div class="col-sm">
+                        <div class="table-responsive">
+                            <!-- bways-grid (replaces the DataTables table, which is kept below in a comment for reference)
+<table datatable [dtOptions]="dtExportButtonOptions" [dtTrigger]="dtTrigger"
+                                class="table table-striped table-bordered table-hover compact">
+                                <thead>
+                                    <tr style="background-color: #d6e2f8 !important;">
+                                        <td>Action</td>
+                                        <td>Code</td>
+                                        <td>Name</td>
+                                    </tr>
+                                </thead>
+                                <tbody *ngIf="RoleList?.length != 0">
+                                    <tr *ngFor="let data of RoleList">
+                                        <td><span class="fa fa-fw fa-edit field-icon" id="editbutton"
+                                                (click)="editClickHandler(data.CODE)" placement="bottom"
+                                                ngbTooltip="Edit"></span></td>
+                                        <td>{{ data.CODE }}</td>
+                                        <td>{{ data.NAME }}</td>
+                                    </tr>
+                                </tbody>
+                                <tbody *ngIf="RoleList?.length == 0">
+                                    <tr>
+                                        <td colspan="6" class="no-data-available">No data!</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+-->
+<pms-grid [columns]="pmsColumns" [rows]="RoleList" [cellTemplates]="[pc0, null, null]" [pageLength]="5"></pms-grid>
+<ng-template #pc0 let-data><span class="fa fa-fw fa-edit field-icon" id="editbutton"
+                                                (click)="editClickHandler(data.CODE)" placement="bottom"
+                                                ngbTooltip="Edit"></span></ng-template>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

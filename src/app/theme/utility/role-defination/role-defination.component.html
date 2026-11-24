@@ -1,0 +1,98 @@
+<div class="row">
+
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header pms-page-head">
+                <h5><i class="fa-solid fa-circle-info head-ic head-c-blue"></i>Menu Access</h5>
+            </div>
+            <form class="pms-form" action="javascript:" [formGroup]="angForm" novalidate #myform="ngForm">
+                <div class="card-block">
+                    <div class="row frow mrow mrow-pairs-1">
+                        <div class="col-sm-1">
+                            <label for="ROLE"><i class="fa-solid fa-user-shield lbl-ic" aria-hidden="true"></i>Role<sub class="required">* </sub></label>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group input-group">
+                                <span class="border-lable-flt">
+                                    <ng-select id="ROLE" bindValue="value" [(ngModel)]="selectedRole"
+                                        formControlName="ROLE" bindLabel="label" title="Compulsory Selection" required
+                                        placeholder="Select Role">
+                                        <ng-option *ngFor="let values of ROLE" [value]="values">
+                                            {{values.label}}</ng-option>
+                                    </ng-select>
+
+                                </span>
+                            </div>
+
+
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm">
+
+                            <div class="form-group">
+                                <ngx-treeview [config]="config" [items]="items" (items)="values = $event"
+                                    (change)="onFilterChange($event)" (selectedChange)="onSelectedChange($event)">
+                                </ngx-treeview>
+                            </div>
+
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm">
+                            <button class="btn btn-primary ripple light" style="float: right;" (click)="submit()"
+                                *ngIf="addButton" [disabled]="angForm.invalid">Submit</button>
+                            <button class="btn btn-primary ripple light" style="float: right;" (click)="update()"
+                                *ngIf="updateButton"
+                                [disabled]="angForm.invalid">Update</button>&nbsp;&nbsp;&nbsp;&nbsp;
+                            <button class="btn btn-primary ripple light" style="float: right; margin-right: 10px;"
+                                (click)="cancel()" *ngIf="cancelButton">Cancel</button>&nbsp;&nbsp;&nbsp;&nbsp;
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-block">
+                <div class="row">
+                    <div class="col-sm">
+                        <div class="table-responsive">
+                            <table id="RolePermission" 
+                                class="table table-striped table-bordered table-hover compact" style="max-width: 100%;">
+                                <thead>
+                                    <tr style="background-color: #d6e2f8 !important;">
+                                        <td>Action</td>
+                                        <td>Code</td>
+                                        <td>Name</td>
+                                    </tr>
+                                </thead>
+                                <tbody *ngIf="RolePermission?.length != 0">
+                                    <tr *ngFor="let data of RolePermission">
+
+                                        <td><span class="fa fa-fw fa-edit field-icon" id="editbutton"
+                                                (click)="editClickHandler(data.id)" placement="bottom"
+                                                ngbTooltip="Edit"></span></td>
+
+                                        <td> {{data.id }}</td>
+                                        <td> {{data.role.NAME }}</td>
+                                    </tr>
+                                </tbody>
+                                <tbody *ngIf="RolePermission?.length == 0">
+                                    <tr>
+                                        <td colspan="6" class="no-data-available">No data!</td>
+                                    </tr>
+                                </tbody>
+
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

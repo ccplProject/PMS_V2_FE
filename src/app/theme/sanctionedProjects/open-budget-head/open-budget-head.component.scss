@@ -1,0 +1,32 @@
+table,
+th,
+td {
+  border: 1px solid rgb(158, 157, 157);
+  border-collapse: collapse;
+  padding: 1px;
+}
+
+#td_right {
+  text-align: right !important;
+}
+.title {
+  margin-bottom: 10px;
+  color: #37474f;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  display: inline-block;
+  margin-right: 10px;
+  line-height: 1.4;
+  position: relative;
+}
+::ng-deep .ng-select {
+    width: 100% !important;
+}
+
+::ng-deep .ng-select-container {
+    min-height: 38px !important;
+}
+
+::ng-deep .ng-dropdown-panel {
+    z-index: 9999 !important;
+}

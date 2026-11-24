@@ -1,0 +1,85 @@
+<!-- LOGIN (design only). Same fields, same handlers: (ngModel) username / password, login(), showHidePassword(), register link.
+     Original markup is backed up in PMS_BACKUP_20261119\login\ -->
+<div class="login-shell">
+    <div class="login-tricolor"><span></span><span></span><span></span></div>
+
+    <!-- LEFT: brand / purpose -->
+    <aside class="login-brand">
+        <!-- campus photo behind the blue panel (blurred) -->
+        <div class="brand-bg" aria-hidden="true"></div>
+        <!-- the whole photo, fitted to the panel width (fades into the blue at the top) -->
+        <div class="brand-photo" aria-hidden="true"></div>
+        <div class="brand-overlay" aria-hidden="true"></div>
+        <div class="brand-inner">
+            <img src="assets/images/uni_seal_white.png" alt="Shivaji University seal" class="brand-seal">
+            <p class="brand-mr">शिवाजी विद्यापीठ, कोल्हापूर</p>
+            <p class="brand-en">SHIVAJI UNIVERSITY, KOLHAPUR</p>
+            <h1 class="brand-title">Project Management System</h1>
+            <p class="brand-sub">College and University Development Department</p>
+            <ul class="brand-points">
+                <li><i class="fa-solid fa-file-circle-plus"></i><span>Submit and track research project proposals</span></li>
+                <li><i class="fa-solid fa-plane-departure"></i><span>Travel and equipment purchase permissions</span></li>
+                <li><i class="fa-solid fa-indian-rupee-sign"></i><span>Sanctions, payments and progress reports in one place</span></li>
+            </ul>
+        </div>
+        <p class="brand-foot">&copy; Shivaji University, Kolhapur</p>
+    </aside>
+
+    <!-- RIGHT: sign-in -->
+    <main class="login-panel">
+        <form action="javascript:" class="pms-form login-form">
+            <div class="login-card">
+                <div class="login-head">
+                    <img src="assets/images/uni_logo.png" alt="Shivaji University" class="login-logo-mobile">
+                    <h2>Sign in</h2>
+                    <p>Use your PMS user name and password.</p>
+                </div>
+
+                <label class="float-label" for="User_Name">User Name</label>
+                <div class="form-group input-group">
+                    <span class="border-lable-flt">
+                        <i class="fa-regular fa-user field-lead"></i>
+                        <input type="text" name="User_Name" pattern="^[A-Za-z\s .]+$"
+                            title="Please Enter User Name" [(ngModel)]="username"
+                            class="form-control" maxlength="10" minlength="3" id="User_Name"
+                            placeholder="Enter your user name" autocomplete="username" required>
+                    </span>
+                </div>
+
+                <label for="password">Password<sub class="required">* </sub></label>
+                <div class="form-group input-group">
+                    <span class="border-lable-flt">
+                        <i class="fa-solid fa-lock field-lead"></i>
+                        <input [type]="passType" name="password" class="form-control"
+                            placeholder="Enter your password" id="password" required
+                            pattern="(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{15,}" maxlength="15"
+                            [(ngModel)]="password" title="Input allowed only A-Z" autocomplete="current-password">
+                        <div>
+                            <span toggle="#password-field"
+                                class="fa fa-fw fa-eye field-icon toggle-password errspan"
+                                title="Show / hide password" role="button" tabindex="0"
+                                (click)="showHidePassword()"></span>
+                        </div>
+                    </span>
+                </div>
+
+                <label class="remember-me" for="rememberMe">
+                    <input type="checkbox" id="rememberMe" name="rememberMe" [(ngModel)]="rememberMe">
+                    <span class="remember-box"></span>
+                    <span class="remember-text">Remember me <small>(keeps your user name on this computer)</small></span>
+                </label>
+
+                <button class="btn btn-primary btn-md btn-block waves-light text-center login-btn" (click)="login()" mdbRippleRadius>
+                    <b>Sign in</b>
+                </button>
+
+                <!-- New user registration link is switched off (uncomment to enable again):
+                <div class="login-register">New Registration? <a [routerLink]="['/auth/registration/simple']"><b>Click here to register</b></a></div>
+                -->
+
+                <hr />
+                <div class="login-copy"><label class="text-center m-b-0"> &copy; Compserv Consultant Pvt. Ltd. </label></div>
+            </div>
+        </form>
+    </main>
+</div>

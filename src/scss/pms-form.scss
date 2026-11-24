@@ -1,0 +1,395 @@
+// =====================================================================================================
+// PMS FORM KIT  (design only - HTML/CSS; no logic).  Used by every data-entry page:
+//   <form class="pms-form"> ... <section class="fsec"> <header class="fsec-h">..</header> <div class="fsec-b">rows</div> </section> ...
+// Remove "src/scss/pms-form.scss" from angular.json to get the old look back.
+// =====================================================================================================
+
+// ---------- page header ----------
+.pms-page-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
+.pms-page-head h5 { margin: 0; }
+.pms-req-note { font-size: 12.5px; color: #64748b; margin: 0; font-weight: 500; }
+.pms-req-note .required, .pms-req-note sub { color: #e05252 !important; font-size: 15px; vertical-align: baseline; }
+
+// ---------- step navigator ----------
+.fsteps { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; padding: 0; list-style: none; }
+.fsteps a { display: flex; align-items: center; gap: 9px; padding: 8px 14px 8px 8px; border: 1px solid #e3e8f1; border-radius: 999px; background: #fff; color: #33425c; font-weight: 600; font-size: 12.5px; text-decoration: none; transition: background .15s, border-color .15s, box-shadow .15s; }
+.fsteps a:hover { background: #f2f6fd; border-color: #c7d6ee; text-decoration: none; box-shadow: 0 4px 12px -8px rgba(16, 35, 70, .4); }
+.fsteps .n { width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; color: #fff; background: linear-gradient(135deg, #2a6cc0, #17396b); }
+
+// ---------- sections ----------
+.fsec { background: #fff; border: 1px solid #e3e8f1; border-radius: 16px; margin: 0 0 18px; box-shadow: 0 1px 2px rgba(16, 35, 70, .05), 0 10px 24px -18px rgba(16, 35, 70, .25); scroll-margin-top: 120px; }
+.fsec-h { display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid #eef1f7; background: linear-gradient(180deg, #fbfcfe, #f6f8fc); border-radius: 16px 16px 0 0; }
+.fsec-n { flex: 0 0 32px; height: 32px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; background: linear-gradient(135deg, #f6a247, #e8892a); box-shadow: 0 6px 12px -6px rgba(232, 137, 42, .8); }
+.fsec-h h6 { margin: 0; font-size: 15px; font-weight: 700; color: #14284a; letter-spacing: -.01em; }
+.fsec-h p { margin: 1px 0 0; font-size: 12.5px; color: #64748b; }
+.fsec-b { padding: 20px 22px 8px; }
+
+// ---------- inside a form ----------
+.pms-form { color: #1b2740; }
+.pms-form .row { margin-bottom: 4px; align-items: flex-start; }
+.pms-form label { font-size: 13px; font-weight: 600; color: #33425c; margin-bottom: 6px; display: block; }
+.pms-form label.text-primary { color: #1f4e8f !important; }
+.pms-form label .required, .pms-form label sub { color: #e05252 !important; font-size: 15px; vertical-align: baseline; margin-left: 2px; }
+.pms-form .col-sm-2 > label { padding-top: 8px; }       // label-left rows: align the label with the 40px field
+
+.pms-form .form-control,
+.pms-form input[type="text"], .pms-form input[type="number"], .pms-form input[type="date"], .pms-form input[type="email"], .pms-form input[type="password"], .pms-form input[type="amount"], .pms-form textarea, .pms-form select.form-control {
+  height: 36px; padding: 6px 12px; font-size: 14px; color: #1b2740; border: 1px solid #cdd6e6 !important; border-radius: 10px !important; background: #fff; transition: border-color .15s, box-shadow .15s, background .15s;
+}
+.pms-form textarea.form-control, .pms-form textarea { height: auto; min-height: 84px; }
+.pms-form .form-control::placeholder { color: #9aa7bb; }
+.pms-form .form-control:hover { border-color: #aebcd4 !important; }
+.pms-form .form-control:focus { border-color: #2f6fbd !important; box-shadow: 0 0 0 4px rgba(47, 111, 189, .15) !important; outline: 0; }
+.pms-form .form-control:disabled, .pms-form .form-control[readonly], .pms-form input:disabled { background: #f3f6fb !important; color: #55657f; cursor: not-allowed; }
+.pms-form .form-control.form-submitted.ng-invalid, .pms-form .form-submitted.ng-invalid .ng-select-container { border-color: #e05252 !important; background: #fff8f8; }
+.pms-form .input-group { flex-wrap: nowrap; }
+.pms-form .border-lable-flt { width: 100%; display: block; }
+.pms-form .form-group { margin-bottom: 14px; }
+
+// ng-select (dropdowns) - taller, clearer
+.pms-form .ng-select .ng-select-container { min-height: 36px !important; height: 36px !important; max-height: none !important; font-size: 14px !important; border: 1px solid #cdd6e6 !important; border-radius: 10px !important; align-items: center; padding: 0 4px; }
+.pms-form .ng-select.ng-select-focused:not(.ng-select-opened) > .ng-select-container { border-color: #2f6fbd !important; box-shadow: 0 0 0 4px rgba(47, 111, 189, .15) !important; }
+.pms-form .ng-select.ng-select-single .ng-select-container { height: 36px !important; }
+.pms-form .ng-select .ng-value-container .ng-placeholder { color: #9aa7bb; }
+.pms-form .ng-select.ng-select-disabled .ng-select-container { background: #f3f6fb !important; }
+.pms-form .ng-select.form-submitted.ng-invalid .ng-select-container { border-color: #e05252 !important; background: #fff8f8; }
+.ng-dropdown-panel { border-radius: 10px !important; box-shadow: 0 14px 30px -10px rgba(16, 35, 70, .35) !important; border: 1px solid #e3e8f1 !important; overflow: hidden; font-size: 14px; }
+.ng-dropdown-panel .ng-dropdown-panel-items .ng-option { padding: 9px 12px !important; }
+.ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-marked { background: #eaf2fd !important; color: #17396b !important; }
+.ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected { background: #dce9fb !important; font-weight: 600; }
+
+// validation messages: small red line under the field (was a floating pop-over)
+.pms-form .form-group.alert-danger, .pms-form .alert.alert-danger { background: transparent !important; border: 0 !important; color: #d24848 !important; font-size: 12px !important; font-weight: 600; padding: 0 !important; margin: -8px 0 10px 2px !important; position: static; }
+.pms-form .form-group.alert-danger > div:before, .pms-form .alert.alert-danger > div:before { content: '\f06a'; font-family: 'Font Awesome 6 Free', 'Font Awesome 5 Free', FontAwesome; font-weight: 900; margin-right: 5px; font-size: 11px; }
+
+// helper line under a field
+.field-hint { display: block; margin: -8px 0 12px 2px; font-size: 11.5px; color: #7a889d; line-height: 1.35; }
+.field-hint i { color: #2f6fbd; margin-right: 4px; }
+
+// upload rows -> cards
+.pms-form .upload-table, .pms-form table.upload-table { width: 100%; border-collapse: separate; border-spacing: 0 8px; }
+.pms-form .fsec-b table[style*="border: 0px"] { border-collapse: separate !important; border-spacing: 0 10px; }
+.pms-form .fsec-b table[style*="border: 0px"] > tbody > tr > td { background: #f8fafd; border-top: 1px solid #e6ebf4; border-bottom: 1px solid #e6ebf4; padding: 10px 14px !important; vertical-align: middle; }
+.pms-form .fsec-b table[style*="border: 0px"] > tbody > tr > td:first-child { border-left: 1px solid #e6ebf4; border-radius: 12px 0 0 12px; }
+.pms-form .fsec-b table[style*="border: 0px"] > tbody > tr > td:last-child { border-right: 1px solid #e6ebf4; border-radius: 0 12px 12px 0; }
+.pms-form input[type="file"].form-control { height: auto; padding: 7px 10px; background: #fff; }
+.pms-form input[type="file"]::file-selector-button { border: 0; background: linear-gradient(135deg, #2a6cc0, #17396b); color: #fff; padding: 6px 14px; border-radius: 8px; margin-right: 12px; font-weight: 600; cursor: pointer; }
+.pms-form .input-group-prepend .input-group-text { background: #eaf1fb; border: 1px solid #cdd6e6; border-right: 0; color: #1f4e8f; border-radius: 10px 0 0 10px; }
+.pms-form .text-danger.d-block { background: #fff6e8; border: 1px solid #ffe0b3; border-radius: 10px; padding: 6px 12px; color: #8a4b05 !important; font-size: 12.5px; }
+
+// tables inside forms
+.pms-form .table { border: 1px solid #e3e8f1; border-radius: 12px; overflow: hidden; margin-bottom: 8px; }
+.pms-form .table thead th { background: #17396b !important; color: #fff !important; font-size: 12px; text-transform: none !important; letter-spacing: .2px; border: 0 !important; padding: 10px 12px; }
+.pms-form .table td { vertical-align: middle; padding: 9px 12px; border-color: #eef1f7; }
+.pms-form .table-striped tbody tr:nth-of-type(odd) { background: #f9fbfe; }
+.pms-form .table-hover tbody tr:hover { background: #eef4fd; }
+.pms-form .td_right, .pms-form .text-right { text-align: right; font-variant-numeric: tabular-nums; }
+.pms-form .badge { font-weight: 700; border-radius: 999px; padding: 6px 12px; letter-spacing: .2px; }
+.pms-form .badge-info { background: #e3effd; color: #17539b; } .pms-form .badge-primary { background: #e3effd; color: #17539b; }
+.pms-form .badge-success { background: #def4e8; color: #1c7a4d; } .pms-form .badge-warning { background: #fff0d9; color: #a85a00; }
+.pms-form .alert-secondary { background: #f3f6fb; border: 1px solid #e3e8f1; color: #33425c; border-radius: 10px; }
+.pms-form .card.border { border: 1px solid #e3e8f1 !important; border-radius: 14px !important; box-shadow: none !important; }
+.pms-form .card.border .card-header { background: #f6f8fc !important; }
+.pms-form .card.border .card-header:before { display: none; }
+.pms-form .field-icon { transition: transform .15s; } .pms-form .field-icon:hover { transform: scale(1.18); }
+.pms-form .title { font-size: 14px; font-weight: 700; color: #14284a; }
+
+// ---------- action bar (sticks to the bottom while the form is long) ----------
+.form-actions-bar { position: sticky; bottom: 0; z-index: 20; margin: 8px -22px 0 !important; padding: 12px 22px; background: rgba(255, 255, 255, .92); backdrop-filter: blur(8px); border-top: 1px solid #e3e8f1; border-radius: 0 0 16px 16px; box-shadow: 0 -10px 24px -18px rgba(16, 35, 70, .4); }
+.form-actions-bar .btn { min-width: 108px; padding: 9px 20px; font-size: 14px; }
+.form-actions-bar .btn-sm { padding: 9px 20px; font-size: 14px; }
+
+// ---------- responsive ----------
+@media (max-width: 991px) {
+  .fsec-b { padding: 14px 14px 4px; }
+  .fsec-h { padding: 12px 14px; }
+  .pms-form .col-sm-2 > label { padding-top: 0; }
+  .pms-form .row > [class*="col-"] { flex: 0 0 100%; max-width: 100%; }
+  .form-actions-bar { margin: 8px -14px 0 !important; padding: 10px 14px; }
+  .form-actions-bar [style*="float"] { float: none !important; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .fsteps a { padding-right: 10px; }
+}
+
+// ---- fixes after first visual check ----
+// ng-select's own inner <input> must not get the boxed text-input look
+.pms-form .ng-select .ng-input > input, .pms-form .ng-select input[type="text"] { height: auto !important; min-height: 0 !important; border: 0 !important; padding: 0 !important; box-shadow: none !important; background: transparent !important; border-radius: 0 !important; }
+.pms-form .ng-select .ng-select-container .ng-value-container { padding-left: 8px; }
+// labels that sit above a field (stacked) must not get the label-left top padding
+.pms-form .col-sm-2 > label:not(:only-child), .pms-form [class*="col-"] > label:not(:only-child) { padding-top: 0; }
+// upload table: no vertical separators, vertically centred
+.pms-form .fsec-b table[style*="border: 0px"] > tbody > tr > td { border-left: 0; border-right: 0; vertical-align: middle !important; }
+.pms-form .fsec-b table[style*="border: 0px"] > tbody > tr > td:first-child { border-left: 1px solid #e6ebf4; }
+.pms-form .fsec-b table[style*="border: 0px"] > tbody > tr > td:last-child { border-right: 1px solid #e6ebf4; }
+.pms-form .fsec-b table[style*="border: 0px"] .form-group, .pms-form .fsec-b table[style*="border: 0px"] .input-group-prepend { margin: 0; }
+.pms-form .fsec-b table[style*="border: 0px"] .labelCSS { margin: 0; }
+.pms-form .fsec-b table[style*="border: 0px"] .input-group-prepend { display: flex; width: 100%; }
+.pms-form .fsec-b table[style*="border: 0px"] .input-group-prepend .form-control { flex: 1; }
+// inner boxes with old inline borders
+.pms-form .fsec-b div[style*="border: 1px solid gray"] { border: 1px solid #e3e8f1 !important; border-radius: 14px; background: #fbfcfe; padding: 16px !important; }
+.pms-form .fsec-b div[style*="border-bottom: 1px dashed"] { border-bottom: 1px dashed #d5dce8 !important; }
+.pms-form .fsec-b > .row:first-child, .pms-form .fsec-b > .row { margin-left: -8px; margin-right: -8px; }
+.pms-form .fsec-b [class*="col-"] { padding-left: 8px; padding-right: 8px; }
+// Duration "Months" suffix: sits right after the dropdown instead of floating above
+.pms-form #monthicon { position: static !important; width: auto !important; margin: 0 0 0 10px !important; padding: 0 !important; align-self: center; z-index: auto; }
+.pms-form #monthicon label { margin: 0; color: #64748b; font-weight: 600; }
+.pms-form .labelCSS, .pms-form label.labelCSS { font-family: inherit !important; }
+.pms-form #Addicon { position: static !important; width: auto !important; margin: 0 !important; padding: 0 !important; }
+
+// ---- same height for EVERY control (inputs = dropdowns = 42px) ----
+// old rule `.input-group .border-lable-flt .form-control { height: 29px }` was more specific than ours
+.pms-form .input-group .border-lable-flt .form-control,
+.pms-form .input-group .form-control,
+.pms-form input.form-control,
+.pms-form .form-control:not(textarea):not([type="file"]) { height: 36px !important; min-height: 36px; border-radius: 10px !important; padding: 6px 12px; line-height: 1.4; }
+.pms-form .input-group .border-lable-flt:not(:last-child) .form-control,
+.pms-form .input-group .border-lable-flt:not(:first-child) .form-control { border-radius: 10px !important; border-right: 1px solid #cdd6e6 !important; }
+.pms-form .input-group .border-lable-flt:not(:last-child) { border-right: 0; }
+.pms-form .form-control:focus, .pms-form input[type="text"]:focus { border-width: 1px !important; border-style: solid !important; border-color: #2f6fbd !important; box-shadow: 0 0 0 4px rgba(47, 111, 189, .15) !important; outline: 0 !important; }
+.pms-form .ng-select .ng-select-container { height: 36px !important; min-height: 36px !important; box-sizing: border-box; }
+.pms-form .ng-select.ng-select-opened > .ng-select-container { border-color: #2f6fbd !important; box-shadow: 0 0 0 4px rgba(47, 111, 189, .15) !important; background: #fff; }
+// the inner search box of a dropdown must never show its own focus box/outline
+.pms-form .ng-select input, .pms-form .ng-select input:focus, .pms-form .ng-select input:focus-visible { outline: 0 !important; border: 0 !important; box-shadow: none !important; }
+.pms-form .ng-select .ng-select-container .ng-value-container .ng-input { top: 0; padding: 0 0 0 8px; height: 100%; display: flex; align-items: center; }
+.pms-form .ng-select .ng-select-container .ng-value-container .ng-value { line-height: 1.4; }
+.pms-form .ng-select .ng-arrow-wrapper { padding-right: 8px; }
+.pms-form textarea.form-control { height: auto !important; min-height: 90px; }
+// compact table inputs inside a row of a grid keep the same height too
+.pms-form td .form-control { height: 36px !important; }
+// the global accessibility ring (orange square) is replaced inside forms by the rounded blue glow
+.pms-form .ng-select:focus-within, .pms-form .ng-select:focus, .pms-form .ng-select .ng-select-container:focus { outline: 0 !important; }
+.pms-form a:focus-visible, .pms-form button:focus-visible { outline: 3px solid rgba(47, 111, 189, .45) !important; outline-offset: 2px; border-radius: 10px; }
+
+// =====================================================================================================
+// OPTIMISED LAYOUT (compact, 2-column): use  .fgrid  on a section body and  .frow  on label+field rows
+//   .fgrid > rows are laid out in 2 columns; add .fgrid-full to a row to span both columns.
+//   .frow  = label ABOVE field (works for [label][field] and [label][field][label][field] rows).
+// =====================================================================================================
+#sec-basic > .fsec-b { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; align-items: start; padding-bottom: 6px; }
+#sec-basic > .fsec-b > .div { display: contents; }
+#sec-basic > .fsec-b .row { margin-left: 0; margin-right: 0; }
+.fgrid-full { grid-column: 1 / -1; }
+.pms-form .frow { display: grid !important; grid-auto-flow: column; grid-template-rows: auto auto; grid-auto-columns: minmax(0, 1fr); column-gap: 24px; row-gap: 0; align-items: start; }
+.pms-form .frow > [class*="col-"] { flex: none !important; width: auto !important; max-width: none !important; padding: 0 !important; }
+.pms-form .frow > [class*="col-"] > label { padding-top: 0 !important; margin-bottom: 6px; }
+.pms-form .frow .form-group { margin-bottom: 12px; }
+.pms-form .frow .field-hint { margin-top: -6px; }
+// keep the rupee sign / suffix on the label line
+.pms-form .frow label .fa-rupee-sign { margin-left: 4px; color: #64748b; }
+
+// compact section chrome
+.fsec { margin-bottom: 14px; }
+.fsec-h { padding: 11px 18px; }
+.fsec-n { flex-basis: 28px; height: 28px; border-radius: 9px; font-size: 13px; }
+.fsec-b { padding: 16px 20px 4px; }
+.fsteps { margin-bottom: 14px; }
+.pms-form .form-group { margin-bottom: 12px; }
+
+// documents: 2 compact cards per line  [ label on top | file chooser + preview ]
+.pms-form .fsec-b table[style*="border: 0px"] { display: block; }
+.pms-form .fsec-b table[style*="border: 0px"] > tbody { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; }
+.pms-form .fsec-b table[style*="border: 0px"] > tbody > tr { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; background: #f8fafd; border: 1px solid #e6ebf4; border-radius: 12px; padding: 10px 12px; }
+.pms-form .fsec-b table[style*="border: 0px"] > tbody > tr > td { display: block; background: transparent !important; border: 0 !important; padding: 0 !important; border-radius: 0 !important; width: auto !important; min-width: 0 !important; max-width: none !important; }
+.pms-form .fsec-b table[style*="border: 0px"] > tbody > tr > td:nth-child(1) { flex: 1 1 100%; }
+.pms-form .fsec-b table[style*="border: 0px"] > tbody > tr > td:nth-child(2) { flex: 1 1 0; min-width: 0 !important; }
+.pms-form .fsec-b table[style*="border: 0px"] > tbody > tr > td:nth-child(3) { flex: 0 0 auto; }
+.pms-form .fsec-b table[style*="border: 0px"] > tbody > tr > td:nth-child(3) .col-sm-2 { width: auto; max-width: none; flex: none; padding: 0 4px; }
+.pms-form .fsec-b table[style*="border: 0px"] .labelCSS { font-size: 13px; }
+.pms-form .fsec-b table[style*="border: 0px"] > tbody > tr > td[colspan] { flex: 1 1 100%; text-align: center; }
+.pms-form .fsec-b .text-danger.d-block { margin-top: 12px; display: inline-block !important; }
+
+@media (max-width: 991px) {
+  #sec-basic > .fsec-b { grid-template-columns: 1fr; }
+  .pms-form .frow { grid-auto-flow: row; grid-template-rows: none; }
+  .pms-form .fsec-b table[style*="border: 0px"] > tbody { grid-template-columns: 1fr; }
+}
+
+// budget row: the round "+" (add) button sits at the right of the Proposed Amount field again
+.pms-form .fsec-b #Addicon { position: absolute !important; right: -46px; top: 25px; left: auto !important; width: auto !important; margin: 0 !important; padding: 0 !important; z-index: 2; }
+.pms-form .fsec-b #Addicon button { background: transparent; border: 0; padding: 0; line-height: 1; }
+.pms-form .fsec-b #Addicon .field-icon { font-size: 30px; color: #2a6cc0; }
+.pms-form .fsec-b #Addicon .field-icon:hover { color: #17396b; }
+.pms-form .fsec-b div:has(> #Addicon) { position: relative; padding-right: 52px; }
+
+@media (max-width: 575px) {
+  .pms-form .fsec-b table[style*="border: 0px"] > tbody > tr { position: relative; }
+  .pms-form .fsec-b table[style*="border: 0px"] > tbody > tr > td:nth-child(1) { padding-right: 34px !important; }
+  .pms-form .fsec-b table[style*="border: 0px"] > tbody > tr > td:nth-child(2) { flex: 1 1 100%; }
+  .pms-form .fsec-b table[style*="border: 0px"] > tbody > tr > td:nth-child(3) { position: absolute; right: 10px; top: 10px; }
+  .pms-form .fsec-b #Addicon { right: 8px; top: 29px; }
+  .pms-form .fsec-b div:has(> #Addicon) { padding-right: 44px; }
+}
+
+// ---- fixed-width columns: a dropdown must NOT change width when a (long) value is selected ----
+.pms-form .fgrid-budget { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1.5fr) minmax(0, .8fr) minmax(0, 1.2fr); column-gap: 14px; align-items: start; margin-left: 0; margin-right: 0; }
+.pms-form .fgrid-budget > [class*="col-"] { flex: none !important; width: auto !important; max-width: none !important; min-width: 0 !important; padding: 0 !important; }
+// long selected values are cut with "..." inside the fixed box (full text shows on hover)
+.pms-form .ng-select { min-width: 0; max-width: 100%; }
+.pms-form .ng-select .ng-select-container .ng-value-container { min-width: 0; flex-wrap: nowrap; overflow: hidden; }
+.pms-form .ng-select .ng-select-container .ng-value-container .ng-value { max-width: 100%; overflow: hidden; }
+.pms-form .ng-select .ng-select-container .ng-value-container .ng-value .ng-value-label { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pms-form .ng-select .ng-select-container .ng-value-container .ng-input { max-width: 100%; }
+.pms-form .ng-select .ng-select-container .ng-arrow-wrapper, .pms-form .ng-select .ng-select-container .ng-clear-wrapper { flex: 0 0 auto; }
+.pms-form .ng-select-single .ng-select-container .ng-value-container .ng-value { white-space: nowrap; text-overflow: ellipsis; }
+@media (max-width: 991px) { .pms-form .fgrid-budget { grid-template-columns: 1fr 1fr; row-gap: 4px; } }
+@media (max-width: 575px) { .pms-form .fgrid-budget { grid-template-columns: 1fr; } }
+
+// ---- generic entry-page pieces (used by every redesigned page) ----
+.pms-page-head h6.pms-req-note, .pms-page-head .pms-req-note { margin: 0; font-size: 12.5px; color: #64748b; font-weight: 500; float: none !important; }
+.pms-page-head h6.pms-req-note .required, .pms-page-head h6.pms-req-note sub { color: #e05252 !important; font-size: 15px; vertical-align: baseline; }
+.pms-form .frow-1 { max-width: 640px; }
+.pms-form .fsec-b > .row, .pms-form .fsec-b > div > .row { margin-left: -8px; margin-right: -8px; }
+.pms-form .fsec-b [class*="col-"] { padding-left: 8px; padding-right: 8px; }
+.pms-form .fsec-b .card { box-shadow: none !important; border-radius: 12px !important; }
+.pms-form .fsec-b hr { border-top: 1px dashed #d5dce8; margin: 14px 0; }
+.pms-form .fsec-b .table-responsive { border-radius: 12px; }
+.pms-form .fsec-b h5, .pms-form .fsec-b h6:not(.fsec-h h6) { color: #14284a; font-weight: 700; }
+.pms-form .form-actions-bar { margin-left: -22px; margin-right: -22px; }
+
+// file/document tables that sit inside a half-width column: take the full section width
+.pms-form .fsec-b [class*="col-"]:has(> table[style*="border: 0px"]) { flex: 0 0 100%; max-width: 100%; width: 100%; }
+.pms-form .fsec-b table[style*="border: 0px"] td .col-sm-2, .pms-form .fsec-b table[style*="border: 0px"] td .col-sm, .pms-form .fsec-b table[style*="border: 0px"] td [class*="col-"] { width: auto !important; max-width: none !important; flex: none !important; padding: 0 !important; }
+.pms-form .fsec-b table[style*="border: 0px"] td .form-group { margin: 0; }
+// 3-4 pair rows: columns get a little tighter gap
+.pms-form .frow { column-gap: 18px; }
+.pms-form .frow > [class*="col-"] > .form-group:last-child { margin-bottom: 12px; }
+// "Months"-style suffix next to a dropdown
+.pms-form .frow .input-group > span:not(.border-lable-flt) { align-self: center; margin-left: 8px; color: #64748b; font-weight: 600; white-space: nowrap; }
+
+// =====================================================================================================
+// MASTER PAGES (utility): one compact form row  [label above field] x N  +  action buttons at the right
+// =====================================================================================================
+.pms-form .frow.mrow { margin-bottom: 4px; }
+.pms-form .frow.mrow > [class*="col-"] { min-width: 0; }
+.pms-form .mrow > .mrow-actions { grid-row: 1 / span 2; align-self: end; justify-self: end; display: flex !important; align-items: center; gap: 10px; padding-bottom: 12px !important; float: none !important; margin: 0 !important; }
+.pms-form .mrow-actions .btn { float: none !important; margin: 0 !important; min-width: 96px; }
+.pms-form .mrow-actions:empty { display: none; }
+// master list card: grid sits directly in the card, less padding
+.card.shadow .card-block { padding: 14px; }
+@media (max-width: 991px) {
+  .pms-form .mrow > .mrow-actions { grid-row: auto; justify-self: stretch; justify-content: flex-end; padding-bottom: 4px !important; }
+}
+
+
+// ====================== CALM LAYER (forms) ======================
+.fsec { box-shadow: 0 1px 2px rgba(20, 35, 55, .04); }
+.fsec-h { background: #f8fafc; }
+.fsec-n { background: #24405f; box-shadow: none; }
+.fsteps .n { background: #24405f; }
+.fsteps a:hover { background: #f1f4f8; border-color: #c5cfdc; box-shadow: none; }
+.pms-form .form-control:focus, .pms-form input[type="text"]:focus, .pms-form .ng-select.ng-select-opened > .ng-select-container { border-color: #2f4f78 !important; box-shadow: 0 0 0 3px rgba(47, 79, 120, .14) !important; }
+.pms-form input[type="file"]::file-selector-button { background: #2f4f78; }
+.pms-form .table thead th { background: #2c4a6e !important; }
+.pms-form .table-hover tbody tr:hover { background: #eef2f7; }
+.pms-form .badge-info, .pms-form .badge-primary { background: #e6ecf4; color: #34527a; }
+.pms-form .badge-success { background: #e4efe9; color: #3f7a5c; } .pms-form .badge-warning { background: #f6ecdc; color: #8a6420; }
+.pms-form .text-danger.d-block { background: #f8f3ea; border-color: #eadcc0; color: #7a5a22 !important; }
+.pms-form .input-group-prepend .input-group-text { background: #eef2f7; color: #3a557c; }
+.ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-marked { background: #edf1f6 !important; color: #24405f !important; }
+.ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected { background: #e3eaf3 !important; }
+.form-actions-bar { background: rgba(255, 255, 255, .96); }
+.field-hint i { color: #7b8aa0; }
+
+
+// ====================== BALANCED LAYER (forms) ======================
+.fsec-n { background: linear-gradient(135deg, #3b82c4, #2160aa); box-shadow: 0 6px 12px -8px rgba(33, 96, 170, .9); }
+.fsec-h { background: linear-gradient(180deg, #f4f8fe, #eef4fb); }
+.fsteps .n { background: #2f6fb5; }
+.fsteps a:hover { background: #eef5ff; border-color: #b9d0ec; }
+.pms-form .form-control:focus, .pms-form input[type="text"]:focus, .pms-form .ng-select.ng-select-opened > .ng-select-container { border-color: #2f6fb5 !important; box-shadow: 0 0 0 3px rgba(47, 111, 181, .16) !important; }
+.pms-form input[type="file"]::file-selector-button { background: #2f6fb5; }
+.pms-form .table thead th { background: #2a5fa0 !important; }
+.pms-form .table-hover tbody tr:hover { background: #eaf2fc; }
+.pms-form .badge-info, .pms-form .badge-primary { background: #e6f0fb; color: #1f4e8c; }
+.pms-form .badge-success { background: #e3f4ea; color: #23704c; } .pms-form .badge-warning { background: #fbf0dc; color: #94600d; }
+.pms-form .input-group-prepend .input-group-text { background: #e6f0fb; color: #2f6fb5; }
+.ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-marked { background: #eaf2fc !important; color: #1f4e8c !important; }
+.ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected { background: #d8e8fa !important; }
+.field-hint i { color: #3b82c4; }
+
+// =====================================================================================================
+// ICON LAYER: section icon tiles, label icons, step icons, page icon.  (Delete this block + run the backup to revert.)
+// =====================================================================================================
+.fsec-c-blue   { --ic-bg: #e6f0fb; --ic-fg: #2f6fb5; --ic-bd: #cfe0f5; --ic-solid: #2f6fb5; }
+.fsec-c-amber  { --ic-bg: #fbf0dc; --ic-fg: #c27d12; --ic-bd: #f2dfb8; --ic-solid: #d9922a; }
+.fsec-c-green  { --ic-bg: #e3f4ea; --ic-fg: #2f8a5f; --ic-bd: #c5e6d3; --ic-solid: #2f8a5f; }
+.fsec-c-teal   { --ic-bg: #e0f4f4; --ic-fg: #1c8a8a; --ic-bd: #bfe6e6; --ic-solid: #1c9a9a; }
+.fsec-c-indigo { --ic-bg: #eceefb; --ic-fg: #4f62c8; --ic-bd: #d5daf5; --ic-solid: #5b6fd6; }
+.fsec-c-rose   { --ic-bg: #fbe8ef; --ic-fg: #c04a6e; --ic-bd: #f3cddb; --ic-solid: #d0577a; }
+.head-c-blue { --ic-bg: #e6f0fb; --ic-fg: #2f6fb5; } .head-c-amber { --ic-bg: #fbf0dc; --ic-fg: #c27d12; } .head-c-green { --ic-bg: #e3f4ea; --ic-fg: #2f8a5f; }
+.head-c-teal { --ic-bg: #e0f4f4; --ic-fg: #1c8a8a; } .head-c-indigo { --ic-bg: #eceefb; --ic-fg: #4f62c8; } .head-c-rose { --ic-bg: #fbe8ef; --ic-fg: #c04a6e; }
+
+// section header: big coloured icon tile + "Step x of y"
+.fsec-n.fsec-ic { flex: 0 0 42px; width: 42px; height: 42px; border-radius: 13px; font-size: 18px; background: var(--ic-bg) !important; color: var(--ic-fg) !important; border: 1px solid var(--ic-bd); box-shadow: none !important; }
+.fsec-h { padding: 12px 18px; gap: 14px; }
+.fsec-h h6 { font-size: 15.5px; }
+.fsec-count { margin-left: auto; align-self: center; font-size: 11.5px; font-weight: 600; color: #7b8aa0; background: #fff; border: 1px solid #e3e9f2; border-radius: 999px; padding: 3px 11px; white-space: nowrap; }
+
+// step navigator: icon bubbles
+.fsteps a { gap: 9px; }
+.fsteps .n { width: 26px; height: 26px; font-size: 12px; background: var(--ic-solid, #2f6fb5) !important; box-shadow: none; }
+.fsteps .n-blue { --ic-solid: #2f6fb5; } .fsteps .n-amber { --ic-solid: #d9922a; } .fsteps .n-green { --ic-solid: #2f8a5f; }
+.fsteps .n-teal { --ic-solid: #1c9a9a; } .fsteps .n-indigo { --ic-solid: #5b6fd6; } .fsteps .n-rose { --ic-solid: #d0577a; }
+
+// page title icon
+.pms-page-head h5 { display: flex; align-items: center; }
+.head-ic { width: 36px; height: 36px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; margin: 0 12px 0 6px; background: var(--ic-bg, #e6f0fb); color: var(--ic-fg, #2f6fb5); }
+
+// small icon in front of every field label
+.lbl-ic { display: inline-block; width: 16px; margin-right: 7px; font-size: 12px; text-align: center; color: #7f97b8; vertical-align: -1px; transition: color .15s; }
+.pms-form .frow > [class*="col-"]:focus-within > label, .pms-form .frow > [class*="col-"]:focus-within > label .lbl-ic { color: #2f6fb5; }
+.pms-form label sub { margin-left: 3px; }
+
+@media (max-width: 575px) { .fsec-count { display: none; } .fsec-n.fsec-ic { flex-basis: 38px; width: 38px; height: 38px; font-size: 16px; } .head-ic { display: none; } }
+
+// ====================== MODERN LAYER (v4, forms) ======================
+.fsec { border-radius: 16px !important; box-shadow: 0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.05) !important; }
+.fsec-h { background: #fff !important; border-bottom: 1px solid #eef0f3; }
+.fsec-h h6 { color: #111827; }
+.fsec-n.fsec-ic { border-radius: 12px; }
+.fsec-count { background: #f5f6f8; border-color: #e6e8ec; color: #6b7280; }
+.fsteps a { border-color: #e6e8ec; box-shadow: 0 1px 2px rgba(16,24,40,.04); }
+.fsteps a:hover { background: #f8f9fb; border-color: #d9dde4; }
+.pms-form .form-control, .pms-form .ng-select .ng-select-container { border-color: #d9dde4 !important; }
+.pms-form .form-control:hover { border-color: #c4cad4 !important; }
+.pms-form label { color: #374151; font-weight: 600; }
+.lbl-ic { color: #9aa3b2; }
+.form-actions-bar { border-top: 1px solid #e6e8ec; }
+.pms-form .table thead th { background: #f5f6f8 !important; color: #4b5563 !important; border-bottom: 1px solid #e6e8ec !important; font-weight: 650; }
+.pms-form .table td { border-color: #eef0f3; }
+.pms-form .table-hover tbody tr:hover { background: #f8f9fb; }
+pms-grid { --ug-header-bg: #f5f6f8; --ug-grid-header-bg: #f5f6f8; --ug-pinned-header-bg: #f5f6f8; --ug-grid-pinned-header-bg: #f5f6f8; --ug-header-color: #4b5563; --ug-grid-header-color: #4b5563; --ug-header-hover-bg: #eceef2; --ug-border-color: #e6e8ec; --ug-row-hover-bg: #f8f9fb; --ug-row-alt-bg: #ffffff; --ug-primary-color: #2f5fd0; }
+.table thead th, table.dataTable thead th { background: #f5f6f8 !important; color: #4b5563 !important; border-color: #e6e8ec !important; }
+
+// ===== grid header: light (the grid paints .ug-header-cell dark by itself, so it is overridden here) =====
+pms-grid .ug-header-cell, pms-grid .ug-header-row, pms-grid .ug-header, pms-grid .ug-header-container { background: #f5f6f8 !important; color: #374151 !important; border-color: #e6e8ec !important; }
+pms-grid .ug-header-cell { font-weight: 650; font-size: 12.5px; }
+pms-grid .ug-header-cell * { color: #374151 !important; }
+pms-grid .ug-header-cell:hover { background: #eceef2 !important; }
+pms-grid .ug-header-cell svg, pms-grid .ug-header-cell i, pms-grid .ug-header-cell .ug-icon { color: #6b7280 !important; fill: currentColor; }
+
+// ===== grid header: DARK blue again (overrides the light header above) =====
+pms-grid .ug-header-cell, pms-grid .ug-header-row, pms-grid .ug-header, pms-grid .ug-header-container { background: #2a5fa0 !important; color: #fff !important; border-color: #3a70b3 !important; }
+pms-grid .ug-header-cell * { color: #fff !important; }
+pms-grid .ug-header-cell:hover { background: #3a70b3 !important; }
+pms-grid .ug-header-cell svg, pms-grid .ug-header-cell i, pms-grid .ug-header-cell .ug-icon { color: #dbe8f8 !important; fill: currentColor; }
+pms-grid { --ug-header-bg: #2a5fa0; --ug-grid-header-bg: #2a5fa0; --ug-pinned-header-bg: #2a5fa0; --ug-grid-pinned-header-bg: #2a5fa0; --ug-header-color: #fff; --ug-grid-header-color: #fff; --ug-header-hover-bg: #3a70b3; }
+.pms-form .table thead th, .table thead th, table.dataTable thead th { background: #2a5fa0 !important; color: #fff !important; border-color: #3a70b3 !important; }
+
+// =====================================================================================================
+// AMOUNTS: always bold, tabular figures, right aligned. (Indian digit grouping: `inr` pipe on pages, 'comma'+en-IN in grids.)
+// =====================================================================================================
+.pms-amt, .pms-amt * { font-weight: 700 !important; font-variant-numeric: tabular-nums; }
+.pms-amt { white-space: nowrap; color: inherit; }
+td .pms-amt, th .pms-amt { display: inline-block; }
+.td_right .pms-amt, td.text-right .pms-amt, td[style*="right"] .pms-amt { display: block; text-align: right; }
+pms-grid .pms-amt, pms-grid .pms-amt * { font-weight: 700 !important; }
+// amount INPUTS: bold + right aligned + tabular (grouping is not applied while typing so the entered value is never altered)
+input[formcontrolname*="amount" i], input[formcontrolname*="amt" i], input[formcontrolname*="cost" i], input[formcontrolname*="expend" i], input[formcontrolname*="balance" i],
+input[formcontrolname*="payment" i], input[formcontrolname*="deposit" i], input[formcontrolname*="salary" i], input[formcontrolname*="fellowship" i], input[formcontrolname*="allowance" i],
+input[formcontrolname*="total" i], input[formcontrolname*="received" i], input[formcontrolname*="sanction" i], input[formcontrolname*="budget" i],
+input[name*="amount" i], input[name*="Amt" i], input[name*="cost" i], input[name*="expend" i], input[name*="balance" i], input[name*="total" i], input[name*="deposit" i], input[name*="salary" i], input[name*="allowance" i] {
+  font-weight: 700 !important; text-align: right; font-variant-numeric: tabular-nums;
+}
+input[formcontrolname*="date" i], input[formcontrolname*="name" i], input[formcontrolname*="head" i], input[formcontrolname*="no" i][formcontrolname*="sanction" i], input[name*="date" i], input[name*="name" i] { font-weight: inherit !important; text-align: left; }
+// dashboard / cards that show money
+.fund b, .ex-amt b, .kpi-value, .todo-n { font-variant-numeric: tabular-nums; }

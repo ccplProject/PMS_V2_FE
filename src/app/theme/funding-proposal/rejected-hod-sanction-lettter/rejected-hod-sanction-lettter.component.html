@@ -1,0 +1,70 @@
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header" style="background-color: #e2e3f9">
+                <h5>Rejected Sanction</h5>
+                <h6 style="float: right">
+                    Fields marked with (<sub class="required">*</sub>) are mandatory
+                </h6>
+            </div>
+            <div class="card-block">
+                <div class="row">
+                    <div class="col-12">
+                        <div class="card">
+                            <div class="card-block">
+                                <div class="row">
+                                    <div class="col-sm">
+                                        <div class="table-responsive">
+                                            <!-- bways-grid (replaces the DataTables table, which is kept below in a comment for reference)
+<table datatable [dtOptions]="dtExportButtonOptions" [dtTrigger]="dtTrigger"
+                                                class="table table-striped table-bordered table-hover compact">
+                                                <thead>
+                                                    <tr style="background-color: #d6e2f8 !important;font-weight: bold;">
+                                                        <td style="font-weight: bold;">Action</td>
+                                                        <td style="font-weight: bold;">Project Number</td>
+                                                        <td style="font-weight: bold;">Name</td>
+                                                        <td style="font-weight: bold;">Department</td>
+                                                        <td style="font-weight: bold;">Funding Agency</td>
+                                                        <td style="font-weight: bold;">Scheme name</td>
+                                                        <td style="font-weight: bold;">Project Title</td>
+                                                        <td style="font-weight: bold;">Duration</td>
+                                                        <td style="font-weight: bold;">Proposed Amount</td>
+                                                    </tr>
+                                                </thead>
+                                                <tbody *ngIf="TableData?.length != 0">
+                                                    <tr *ngFor="let data of TableData">
+                                                        <td><span class="fa fa-fw fa-edit field-icon" id="editbutton"
+                                                                (click)="viewClickHandler(data.TRAN_NO)" placement="bottom"
+                                                                ngbTooltip="Edit"></span></td>
+                                                        <td>{{ data.TRAN_NO }}</td>
+                                                        <td>{{ data.SHORT_NAME }}</td>
+                                                        <td>{{ data.department.NAME }}</td>
+                                                        <td>{{ data.funAjency.NAME }}</td>
+                                                        <td>{{ data.scheme.NAME }}</td>
+                                                        <td>{{ data.PROJECT_NAME }}</td>
+                                                        <td>{{ data.PROJECT_PERIOD }}</td>
+                                                        <td>{{ data.TRAN_AMOUNT }}</td>
+                                                    </tr>
+                                                </tbody>
+                                                <tbody *ngIf="TableData?.length == 0">
+                                                    <tr>
+                                                        <td colspan="8" class="no-data-available">No data!</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+-->
+<pms-grid [columns]="pmsColumns" [rows]="TableData" [cellTemplates]="[pc0, null, null, null, null, null, null, null, null]" [pageLength]="5"></pms-grid>
+<ng-template #pc0 let-data><span class="fa fa-fw fa-edit field-icon" id="editbutton"
+                                                                (click)="viewClickHandler(data.TRAN_NO)" placement="bottom"
+                                                                ngbTooltip="Edit"></span></ng-template>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,314 @@
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header pms-page-head">
+                <h5><i class="fa-solid fa-user-gear head-ic head-c-blue"></i>Employee </h5>
+                <h6 class="pms-req-note">
+                    Fields marked with (<sub class="required">*</sub>) are mandatory
+                </h6>
+            </div>
+
+            <form class="pms-form" action="javascript:" [formGroup]="angForm" novalidate #myform="ngForm">
+                <div class="card-block">
+                    <div class="row frow mrow mrow-pairs-2">
+                        <div class="col-sm-2">
+                            <label for="NAME"><i class="fa-solid fa-user lbl-ic" aria-hidden="true"></i>Employee Name<sub class="required">* </sub></label>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="form-group input-group">
+                                <span class="border-lable-flt">
+                                    <input type="text" name="name" class="form-control" placeholder="Enter Name "
+                                        onblur="this.placeholder = 'Enter Name'" id="name" pattern="^[A-Za-z\./ -]+$"
+                                        (keypress)="(($event.charCode >= 65 && $event.charCode <= 90) || ($event.charCode >= 97 && $event.charCode <= 122) || $event.charCode <= 32 ||
+                                      $event.charCode == 46 || $event.charCode == 45 || $event.charCode == 47)"
+                                        style="text-transform: uppercase" title="Input allowed only  A-Z a-z (Space)"
+                                        formControlName="NAME" #autofocus [ngClass]="{'form-submitted': formSubmitted}"
+                                        required maxlength="40" />
+                                    <!-- <input type="text" name="NAME" maxlength="2000" class="form-control" #autofocus
+                                        (keypress)="(($event.charCode >= 65 && $event.charCode <= 90) || ($event.charCode >= 97 && $event.charCode <= 122) || $event.charCode <= 32 || $event.charCode == 46 || $event.charCode == 45 || $event.charCode == 47)"
+                                        placeholder="Enter First Name" id="NAME" required pattern="^[A-Za-z\./ -]+$"
+                                        style="text-transform: capitalize;" title="Input allowed only  A-Z a-z"
+                                        formControlName="NAME"> -->
+
+                                </span>
+
+                            </div>
+                            <div class="form-group form-primary form-static-label"
+                                *ngIf="angForm.controls['NAME'].invalid && (angForm.controls['NAME'].dirty || angForm.controls['NAME'].touched)"
+                                class="alert alert-danger">
+                                <div
+                                    *ngIf="angForm.controls['NAME'].errors?.pattern || angForm.controls['NAME'].errors?.required || angForm.controls['NAME'].errors?.maxlength">
+                                    This field is required and Input allowed only A-Z a-z - / . (Space)
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-sm-2">
+                            <label for="DPT_CODE"><i class="fa-solid fa-building lbl-ic" aria-hidden="true"></i>Department Code<sub class="required">* </sub></label>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="form-group input-group">
+                                <span class="border-lable-flt">
+                                    <ng-select id="DPT_CODE" [items]="departmentname" bindValue="value"
+                                        [(ngModel)]="ngDepartment" bindLabel="label" formControlName="DPT_CODE"
+                                        title="Compulsory Selection" [ngClass]="{'form-submitted': formSubmitted}"
+                                        placeholder="Select Department Code" required>
+                                        <ng-option *ngFor="let values of departmentname" [value]="values">
+                                            {{values.label}}</ng-option>
+                                    </ng-select>
+
+                                </span>
+                            </div>
+
+                            <div class="form-group form-primary form-static-label"
+                                *ngIf="angForm.controls['DPT_CODE'].invalid && (angForm.controls['DPT_CODE'].dirty || angForm.controls['DPT_CODE'].touched)"
+                                class="alert alert-danger">
+                                <div
+                                    *ngIf="angForm.controls['DPT_CODE'].errors?.pattern || angForm.controls['DPT_CODE'].errors?.required || angForm.controls['DPT_CODE'].errors?.maxlength">
+                                    This field is required and Input allowed only A-Z a-z - / . (Space)
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row frow mrow mrow-pairs-2">
+                        <div class="col-sm-2">
+                            <label for="EMAIL"><i class="fa-solid fa-envelope lbl-ic" aria-hidden="true"></i>Email ID</label>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="form-group input-group">
+                                <span class="border-lable-flt">
+                                    <input type="text" name="EMAIL" class="form-control"
+                                        placeholder="Enter Email Address"
+                                        pattern="[a-z0-9._%+-]+@[a-z0-9.-]+(\.[a-z0-9-]+)*(\.[a-z]{2,15})$"
+                                        title="Enter Email Address" id="EMAIL" formControlName="EMAIL">
+                                </span>
+                            </div>
+                            <div class="form-group form-primary form-static-label"
+                                *ngIf="angForm.controls['EMAIL'].invalid && (angForm.controls['EMAIL'].dirty || angForm.controls['EMAIL'].touched)"
+                                class="alert alert-danger">
+                                <div *ngIf="angForm.controls['EMAIL'].errors?.pattern">
+                                    Enter valid Email
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-sm-2">
+                            <label for="CONTACT"><i class="fa-solid fa-phone lbl-ic" aria-hidden="true"></i>Contact Number<sub class="required">* </sub></label>
+                        </div>
+                        <div class="col-sm-2">
+                            <div class="form-group input-group">
+                                <span class="border-lable-flt">
+                                    <input type="text" name="CONTACT" class="form-control"
+                                        placeholder="Enter Mobile Number" required maxlength="11"
+                                        style="text-align: right;"
+                                        (keypress)="($event.charCode >= 48 && $event.charCode < 58)"
+                                        pattern="[7-9 0]{1}[0-9]{9,10}" title="Input allowed only  0-9" id="CONTACT"
+                                        formControlName="CONTACT">
+
+                                </span>
+
+                            </div>
+                            <div class="form-group form-primary form-static-label"
+                                *ngIf="angForm.controls['CONTACT'].invalid && (angForm.controls['CONTACT'].dirty || angForm.controls['CONTACT'].touched)"
+                                class="alert alert-danger">
+                                <div
+                                    *ngIf="angForm.controls['CONTACT'].errors?.pattern || angForm.controls['CONTACT'].errors?.required">
+                                    Input allowed only 0-9
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row frow mrow mrow-pairs-2">
+                        <div class="col-sm-2">
+                            <label for="duration"><i class="fa-solid fa-user-shield lbl-ic" aria-hidden="true"></i>Employee Role <sub class="required">* </sub></label>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="form-group input-group">
+                                <span class="border-lable-flt">
+                                    <ng-select id="EMP_ROLE_CODE" bindValue="value" [(ngModel)]="selectedRole"
+                                        [multiple]="true" formControlName="EMP_ROLE_CODE" bindLabel="label"
+                                        title="Compulsory Selection" required placeholder="Select Role"
+                                        (change)="getcode($event)">
+                                        <ng-option *ngFor="let values of ROLE" [value]="values">
+                                            {{values.label}}</ng-option>
+                                    </ng-select>
+
+                                </span>
+
+                            </div>
+                            <div class="form-group form-primary form-static-label"
+                                *ngIf="angForm.controls['EMP_ROLE_CODE'].invalid && (angForm.controls['EMP_ROLE_CODE'].dirty || angForm.controls['EMP_ROLE_CODE'].touched)"
+                                class="alert alert-danger">
+                                <div
+                                    *ngIf="angForm.controls['EMP_ROLE_CODE'].errors?.pattern || angForm.controls['EMP_ROLE_CODE'].errors?.required || angForm.controls['EMP_ROLE_CODE'].errors?.maxlength">
+                                    This field is required and Input allowed only A-Z a-z - / . (Space)
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-sm-2" *ngIf="subRole">
+                            <label for="duration"><i class="fa-solid fa-user-shield lbl-ic" aria-hidden="true"></i>Sub Role <sub class="required">* </sub></label>
+                        </div>
+                        <div class="col-sm-3" *ngIf="subRole">
+                            <div class="form-group input-group">
+                                <span class="border-lable-flt">
+                                    <ng-select id="EMP_SUB_ROLE_CODE" bindValue="value" [(ngModel)]="selectedsubRole"
+                                        formControlName="EMP_SUB_ROLE_CODE" bindLabel="label"
+                                        title="Compulsory Selection" placeholder="Select Sub Role">
+                                        <ng-option *ngFor="let values of SUBROLE" [value]="values">
+                                            {{values.label}}</ng-option>
+                                    </ng-select>
+
+                                </span>
+
+                            </div>
+                            <div class="form-group form-primary form-static-label"
+                                *ngIf="angForm.controls['EMP_SUB_ROLE_CODE'].invalid && (angForm.controls['EMP_SUB_ROLE_CODE'].dirty || angForm.controls['EMP_SUB_ROLE_CODE'].touched)"
+                                class="alert alert-danger">
+                                <div
+                                    *ngIf="angForm.controls['EMP_SUB_ROLE_CODE'].errors?.pattern || angForm.controls['EMP_SUB_ROLE_CODE'].errors?.maxlength">
+                                    This field is required and Input allowed only A-Z a-z - / . (Space)
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm-2">
+                            <label for="USERNAME"><i class="fa-solid fa-at lbl-ic" aria-hidden="true"></i>User Name<sub class="required">* </sub></label>
+                        </div>
+                        <div class="col-sm-2">
+                            <div class="form-group input-group">
+                                <span class="border-lable-flt">
+                                    <input type="text" name="USERNAME" maxlength="10" minlength="8" class="form-control"
+                                        placeholder="Enter User Name" id="USERNAME" required pattern="^[A-Za-z0-9]+$"
+                                        (keypress)="($event.charCode >= 65 && $event.charCode <= 90) || ($event.charCode >= 97 && $event.charCode <= 122) || ($event.charCode >= 48 && $event.charCode < 58);checkname($event)"
+                                        (focusout)="checkUsername()"
+                                        title="Input allowed only  A-Z a-z 0-9  - / . (Space)"
+                                        formControlName="USERNAME">
+                                </span>
+                            </div>
+
+                            <div class="form-group form-primary form-static-label"
+                                *ngIf="angForm.controls['USERNAME'].invalid && (angForm.controls['USERNAME'].dirty || angForm.controls['USERNAME'].touched)"
+                                class="alert alert-danger">
+                                <div
+                                    *ngIf="angForm.controls['USERNAME'].errors?.pattern || angForm.controls['USERNAME'].errors?.required || angForm.controls['USERNAME'].errors?.maxlength || angForm.controls['USERNAME'].errors?.minlength">
+                                    This field is required and Input Minimum 8 And Maximum 10 Character
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-sm-1" *ngIf="Password">
+                            <label for="PASSWORD"><i class="fa-solid fa-lock lbl-ic" aria-hidden="true"></i>Password<sub class="required">* </sub></label>
+                        </div>
+                        <div class="col-sm-2" *ngIf="Password">
+                            <div class="form-group input-group">
+                                <span class="border-lable-flt">
+                                    <input type="text" name="PASSWORD" maxlength="15" minlength="8" class="form-control"
+                                        placeholder="Enter User Name" id="PASSWORD"
+                                        pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#$%^&*_=+-]).{8,12}$"
+                                        formControlName="PASSWORD">
+                                </span>
+                            </div>
+
+                            <div class="form-group form-primary form-static-label"
+                                *ngIf="angForm.controls['PASSWORD'].invalid && (angForm.controls['PASSWORD'].dirty || angForm.controls['PASSWORD'].touched)"
+                                class="alert alert-danger">
+                                <div *ngIf="angForm.controls['PASSWORD'].errors?.pattern">
+                                    This field is required
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-sm-1">
+                            <label for="status"><i class="fa-solid fa-toggle-on lbl-ic" aria-hidden="true"></i> Status</label>
+                        </div>
+                        <div class="col-sm-2">
+                            <div class="form-radio">
+                                <div class="radio radio-inline">
+                                    <label>
+                                        <input type="radio" name="STATUS_CODE" checked="checked" value="1"
+                                            formControlName="STATUS_CODE">
+                                        <i class="helper"></i>Active
+                                    </label>
+                                </div>
+                                <div class="radio radio-inline">
+                                    <label>
+                                        <input type="radio" name="STATUS_CODE" checked="checked" value="0"
+                                            formControlName="STATUS_CODE">
+                                        <i class="helper"></i>Inactive
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-sm" style="float: right; margin-top: 6px;">
+                            <button class="btn btn-primary ripple light btn1" *ngIf="showButton"
+                                [disabled]="angForm.invalid" (click)="submit()">Add</button>
+                            <button class="btn btn-primary ripple light btn1" [disabled]="angForm.invalid"
+                                (click)="updateData()" *ngIf="updateShow">Update</button>
+                            <button class="btn btn-primary ripple light btn1" style="float: right; margin-right: 10px;"
+                                (click)="cancelData()" *ngIf="cancelShow">Cancel</button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-block">
+                <div class="row">
+                    <div class="col-sm">
+                        <div class="table-responsive">
+                            <!-- bways-grid (replaces the DataTables table, which is kept below in a comment for reference)
+<table datatable [dtOptions]="dtOptions" [dtTrigger]="dtTrigger"
+                        
+                                class="table table-striped table-bordered table-hover compact">
+                                <thead>
+                                    <tr style="background-color: #d6e2f8 !important;">
+                                        <td>Action</td>
+                                        <td>Name</td>
+                                        <td>Department</td>
+                                        <td>Email</td>
+                                        <td>Contact</td>
+                                        <td>User Name</td>
+                                        <td>Status</td>
+                                    </tr>
+                                </thead>
+                                <tbody *ngIf="userdef?.length != 0">
+                                    <tr *ngFor="let data of userdef">
+
+                                        <td><span class="fa fa-fw fa-edit field-icon" id="editbutton"
+                                                (click)="editClickHandler(data.EMP_CODE)" placement="bottom"
+                                                ngbTooltip="Edit"></span></td>
+
+
+                                        <td> {{data.NAME }}</td>
+                                        <td>{{ data.department.NAME }}</td>
+
+                                        <td>{{ data.EMAIL }}</td>
+
+                                        <td>{{ data.CONTACT }}</td>
+
+                                        <td>{{ data.USERNAME }}</td>
+                                        <td>{{ data.STATUS_CODE == 1 ? 'Active':'Inactive'}}</td>
+
+                                    </tr>
+                                </tbody>
+                                <tbody *ngIf="userdef?.length == 0">
+                                    <tr>
+                                        <td colspan="6" class="no-data-available">No data!</td>
+                                    </tr>
+                                </tbody>
+
+                            </table>
+-->
+<pms-grid [columns]="pmsColumns" [rows]="userdef" [cellTemplates]="[pc0, null, null, null, null, null, null]" [pageLength]="5"></pms-grid>
+<ng-template #pc0 let-data><span class="fa fa-fw fa-edit field-icon" id="editbutton"
+                                                (click)="editClickHandler(data.EMP_CODE)" placement="bottom"
+                                                ngbTooltip="Edit"></span></ng-template>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>

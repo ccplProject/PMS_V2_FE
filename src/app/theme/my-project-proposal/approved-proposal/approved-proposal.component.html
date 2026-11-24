@@ -1,0 +1,86 @@
+<div class="row">
+  <div class="col-12">
+    <div class="card" style="width: 100%;">
+      <!-- Approved Proposal -->
+      <div class="card-header" style="background-color: #e2e3f9">
+        <h5>Approved Proposal</h5>
+        <h6 style="float: right">
+          Fields marked with (<sub class="required">*</sub>) are mandatory
+        </h6>
+
+         <!-- <button class="btn btn-outline-primary btn-sm" *ngIf="backButton" (click)="printPage()">
+                                Print
+                            </button> -->
+      </div>
+      <div class="card-block">
+        <div class="row">
+          <div class="col-sm">
+            <div class="div" style="float: right">
+              <button class="btn btn-primary ripple light btn1" id="submitbtn" (click)="approveProposalDetails()"
+                *ngIf="export">
+                Export Approve Praposal</button> &nbsp;&nbsp;
+              <button class="btn btn-primary ripple light btn1" id="submitbtn1" (click)="pendingProposalDetails()"
+                *ngIf="export">
+                Export Pending </button>
+
+            </div>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top: 1%;">
+          <div class="col-12">
+            <!-- <div class="card shadow">
+                <div class="card-block"> -->
+            <div class="row">
+              <div class="col-sm">
+                <div class="table-responsive">
+                  <!-- <button (click)="test()">test</button> -->
+                  <!-- bways-grid (replaces the DataTables table, which is kept below in a comment for reference)
+<table id="NewProposalMastertable" datatable [dtOptions]="dtExportButtonOptions"
+                    class="table table-striped table-bordered table-hover compact" style="max-width: 100%;">
+                    <tbody *ngIf="NewProposalMaster?.length != 0">
+                      <tr *ngFor="let data of NewProposalMaster">
+                        <td [ngStyle]="{'color': (data.STATUS_CODE == 0) ? '#eb2727':'rgb(3 131 33)'}">
+
+                          <span class="fa fa-fw fa-eye field-icon" id="viewbutton"
+                            (click)="viewClickHandler(data.TRAN_NO)" placement="bottom" ngbTooltip="view"></span>
+                        </td>
+                        <td>{{ data.TRAN_NO }}</td>
+                        <td>{{ data.SHORT_NAME }}</td>
+                        <td>{{ data.department.NAME }}</td>
+                        <td>{{ data.scheme.NAME }}</td>
+                        <td>{{ data.PROJECT_NAME }}</td>
+                        <td>{{ data.funAjency.NAME}}</td>
+                        <td>{{ data.TRAN_AMOUNT}}</td>
+                        <td>{{ data.PROJECT_PERIOD}}</td>
+                        <td>{{ data.CHANNEL_APPROVAL_ALLOCATION == 0 ?'Inprocess' : data.CHANNEL_APPROVAL_ALLOCATION ==
+                          1 ? 'Approved' : data.CHANNEL_APPROVAL_ALLOCATION == 2 ? 'Cancel': '-'}}</td>
+                        <td>{{ data.FUNDING_AGENCY_STATUS == 0 ?'Inprocess' : data.FUNDING_AGENCY_STATUS == 1 ?
+                          'Approved' : data.FUNDING_AGENCY_STATUS == 2 ? 'Cancel': '-'}}</td>
+                      </tr>
+                    </tbody>
+                    <tbody *ngIf="NewProposalMaster?.length == 0">
+                      <tr>
+                        <td colspan="10" class="no-data-available">No data!</td>
+                      </tr>
+                    </tbody>
+
+                  </table>
+-->
+<pms-grid [columns]="pmsColumns" [ajax]="pmsAjax" [rowsSource]="pmsRows" [cellTemplates]="[pc0, null, null, null, null, null, null, null, null, null, null]" [pageLength]="10"></pms-grid>
+<ng-template #pc0 let-data>
+
+                          <span class="fa fa-fw fa-eye field-icon" id="viewbutton"
+                            (click)="viewClickHandler(data.TRAN_NO)" placement="bottom" ngbTooltip="view"></span>
+                        </ng-template>
+                </div>
+              </div>
+            </div>
+            <!-- </div>
+              </div> -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

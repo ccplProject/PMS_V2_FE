@@ -1,0 +1,987 @@
+<div class="container-fluid mis-reports-container py-3">
+  <!-- Page Header & Action Bar -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pms-header-bar">
+    <div>
+      <h4 class="mb-1 text-primary font-weight-bold">
+        <i class="fa-solid fa-chart-pie mr-2"></i>प्रकल्प व्यवस्थापन MIS अहवाल (MIS Analytical Reports)
+      </h4>
+      <p class="text-muted mb-0 small">
+        शिवाजी विद्यापीठ, कोल्हापूर &bull; संशोधन प्रकल्प सर्वंकष वित्तीय व प्रशासकीय अहवाल (वर्षनिहाय, योजनानिहाय, शिक्षकनिहाय, खर्च बाब, अर्थसंकल्प, विषय, विभाग)
+      </p>
+    </div>
+    <div class="d-flex align-items-center mt-2 mt-md-0">
+      <button class="btn btn-danger mr-2 shadow-sm font-weight-bold" (click)="openPdfReportModal()" [disabled]="loading" title="PDF अहवाल पूर्वावलोकन व डाउनलोड करा">
+        <i class="fa-solid fa-file-pdf mr-1"></i> PDF अहवाल (PDF Report)
+      </button>
+      <button class="btn btn-success shadow-sm" (click)="exportToExcel()" [disabled]="loading" title="एक्सेल शीट डाउनलोड करा">
+        <i class="fa-solid fa-file-excel mr-1"></i> एक्सेल (Excel)
+      </button>
+    </div>
+  </div>
+
+  <!-- Global Filter Card -->
+  <div class="card pms-filter-card mb-3 shadow-sm border-0">
+    <div class="card-body py-2">
+      <div class="row align-items-center">
+        <div class="col-md-3 col-sm-6 mb-2 mb-md-0">
+          <label class="small text-muted font-weight-bold mb-1"><i class="fa-solid fa-calendar mr-1 text-primary"></i>शैक्षणिक वर्ष (Academic Year)</label>
+          <select class="form-control form-control-sm" [(ngModel)]="selectedYear" (ngModelChange)="onYearChange()" (change)="onFilterChange()">
+            <option value="ALL">-- सर्व वर्षे (All Academic Years) --</option>
+            <option *ngFor="let y of academicYears" [value]="y">{{y}}</option>
+          </select>
+        </div>
+        <div class="col-md-3 col-sm-6 mb-2 mb-md-0">
+          <label class="small text-muted font-weight-bold mb-1"><i class="fa-solid fa-magnifying-glass mr-1 text-primary"></i>शोध (Search Records)</label>
+          <input type="text" class="form-control form-control-sm" placeholder="शिक्षक, विभाग, शीर्षक किंवा विषय..." [(ngModel)]="searchTerm" (keyup)="applySearch()">
+        </div>
+        <div class="col-md-6 col-sm-12 text-md-right pt-2 pt-md-3">
+          <span class="badge badge-primary px-3 py-2 mr-2" style="font-size: 13px;">
+            एकूण मंजूर निधी: {{money(summaryTotals.sanction)}}
+          </span>
+          <span class="badge badge-success px-3 py-2" style="font-size: 13px;">
+            एकूण खर्च: {{money(summaryTotals.spent)}}
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Navigation Tabs (7 Reports) -->
+  <ul class="nav nav-pills pms-report-tabs mb-3 shadow-sm">
+    <li class="nav-item">
+      <a class="nav-link" [class.active]="activeTab === 'yearwise'" (click)="setTab('yearwise')">
+        <i class="fa-solid fa-calendar-days mr-1"></i> वर्षनिहाय (Year-wise)
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link" [class.active]="activeTab === 'schemewise'" (click)="setTab('schemewise')">
+        <i class="fa-solid fa-diagram-project mr-1"></i> योजनानिहाय (Scheme-wise)
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link" [class.active]="activeTab === 'piwise'" (click)="setTab('piwise')">
+        <i class="fa-solid fa-user-tie mr-1"></i> शिक्षकनिहाय (PI-wise)
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link" [class.active]="activeTab === 'itemwise'" (click)="setTab('itemwise')">
+        <i class="fa-solid fa-list-check mr-1"></i> खर्च बाबनिहाय (Item-wise)
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link" [class.active]="activeTab === 'budgetwise'" (click)="setTab('budgetwise')">
+        <i class="fa-solid fa-wallet mr-1"></i> अर्थसंकल्प हेड (Budget-wise)
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link" [class.active]="activeTab === 'subjectwise'" (click)="setTab('subjectwise')">
+        <i class="fa-solid fa-book-open mr-1"></i> विषयनिहाय (Subject-wise)
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link" [class.active]="activeTab === 'deptwise'" (click)="setTab('deptwise')">
+        <i class="fa-solid fa-building-columns mr-1"></i> विभागनिहाय (Dept-wise)
+      </a>
+    </li>
+  </ul>
+
+  <!-- Loading Indicator -->
+  <div *ngIf="loading" class="text-center py-5">
+    <div class="spinner-border text-primary" role="status">
+      <span class="sr-only">माहिती लोड होत आहे...</span>
+    </div>
+    <p class="mt-2 text-muted">डेटा लोड होत आहे, कृपया प्रतीक्षा करा...</p>
+  </div>
+
+  <!-- TAB 1: YEAR-WISE REPORT -->
+  <div *ngIf="!loading && activeTab === 'yearwise'" class="tab-content-area">
+    <div class="row">
+      <div class="col-md-3 col-sm-6 mb-3" *ngFor="let yc of allYearCards">
+        <div class="card pms-stat-card border-left-primary h-100 shadow-sm" [style.border]="yc.year === normalizedYear ? '2px solid #0056b3' : ''" [style.backgroundColor]="yc.year === normalizedYear ? '#f0f7ff' : ''">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center">
+              <div>
+                <span class="text-xs font-weight-bold text-primary text-uppercase">{{yc.year}}</span>
+                <span *ngIf="yc.year === normalizedYear" class="badge badge-primary ml-1" style="font-size: 10px;">निवडलेले</span>
+                <h5 class="font-weight-bold text-dark mt-1 mb-0">{{money(yc.totalSanction)}}</h5>
+              </div>
+              <div class="icon-circle bg-primary text-white">
+                <i class="fa-solid fa-calendar"></i>
+              </div>
+            </div>
+            <div class="mt-3 pt-2 border-top d-flex justify-content-between text-muted small">
+              <span>प्रस्ताव: <b>{{yc.totalProposals}}</b></span>
+              <span>मंजूर: <b class="text-success">{{yc.sanctioned}}</b></span>
+              <span>नाकारलेले: <b class="text-danger">{{yc.rejected}}</b></span>
+            </div>
+            <div class="mt-1 d-flex justify-content-between text-muted small">
+              <span>खर्च: <b class="text-info">{{money(yc.spent)}}</b></span>
+              <span>वितरित: <b class="text-success">{{money(yc.disbursed)}}</b></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Comparative Table -->
+    <div class="card pms-table-card mt-2 shadow-sm">
+      <div class="card-header bg-white py-3">
+        <h6 class="mb-0 font-weight-bold text-dark"><i class="fa-solid fa-table mr-2 text-primary"></i>वर्षनिहाय तपशीलवार तुलनात्मक तक्ता</h6>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover table-striped pms-table mb-0">
+          <thead>
+            <tr>
+              <th>शैक्षणिक वर्ष</th>
+              <th class="text-center">एकूण प्रस्ताव</th>
+              <th class="text-center">मंजूर प्रस्ताव</th>
+              <th class="text-center">नाकारलेले प्रस्ताव</th>
+              <th class="text-right">एकूण मंजूर निधी</th>
+              <th class="text-right">सादर बिले (खर्च)</th>
+              <th class="text-right">वितरित रक्कम</th>
+              <th class="text-right">शिल्लक निधी</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let yc of allYearCards" [class.table-primary]="yc.year === normalizedYear">
+              <td class="font-weight-bold">
+                {{yc.year}}
+                <span *ngIf="yc.year === normalizedYear" class="badge badge-primary ml-1">निवडलेले (Selected)</span>
+              </td>
+              <td class="text-center font-weight-bold">{{yc.totalProposals}}</td>
+              <td class="text-center text-success font-weight-bold">{{yc.sanctioned}}</td>
+              <td class="text-center text-danger">{{yc.rejected}}</td>
+              <td class="text-right font-weight-bold text-primary">{{money(yc.totalSanction)}}</td>
+              <td class="text-right text-danger">{{money(yc.spent)}}</td>
+              <td class="text-right text-success font-weight-bold">{{money(yc.disbursed)}}</td>
+              <td class="text-right font-weight-bold">{{money(yc.totalSanction - yc.spent)}}</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr class="font-weight-bold bg-light">
+              <td>एकूण (Total):</td>
+              <td class="text-center">{{allYearTotalProposals}}</td>
+              <td class="text-center text-success">{{allYearTotalSanctioned}}</td>
+              <td class="text-center text-danger">{{allYearTotalRejected}}</td>
+              <td class="text-right text-primary">{{money(allYearTotalSanction)}}</td>
+              <td class="text-right text-danger">{{money(allYearTotalSpent)}}</td>
+              <td class="text-right text-success">{{money(allYearTotalDisbursed)}}</td>
+              <td class="text-right text-dark">{{money(allYearTotalSanction - allYearTotalSpent)}}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: SCHEME-WISE REPORT -->
+  <div *ngIf="!loading && activeTab === 'schemewise'" class="tab-content-area">
+    <div class="row">
+      <div class="col-md-4 col-sm-6 mb-3" *ngFor="let sc of schemeCards">
+        <div class="card pms-stat-card border-left-success h-100 shadow-sm">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center">
+              <div>
+                <span class="badge badge-success mb-1">{{sc.code}}</span>
+                <h6 class="font-weight-bold text-dark mb-0">{{sc.name}}</h6>
+              </div>
+              <div class="icon-circle bg-success text-white">
+                <i class="fa-solid fa-award"></i>
+              </div>
+            </div>
+            <h5 class="font-weight-bold text-primary mt-2 mb-1">{{money(sc.totalSanction)}}</h5>
+            <div class="progress my-2" style="height: 6px;">
+              <div class="progress-bar bg-success" role="progressbar" [style.width.%]="sc.utilPct"></div>
+            </div>
+            <div class="d-flex justify-content-between text-muted small mt-2">
+              <span>प्रस्ताव संख्या: <b>{{sc.totalProposals}}</b></span>
+              <span>कार्यरत PI: <b>{{sc.activePiCount}}</b></span>
+              <span>वापर: <b>{{sc.utilPct}}%</b></span>
+            </div>
+            <div class="d-flex justify-content-between text-muted small mt-1">
+              <span>सादर बिले: <b class="text-danger">{{money(sc.billsTotal)}}</b></span>
+              <span>वितरित: <b class="text-success">{{money(sc.disbursed)}}</b></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scheme Comparative Table -->
+    <div class="card pms-table-card mt-2 shadow-sm">
+      <div class="card-header bg-white py-3">
+        <h6 class="mb-0 font-weight-bold text-dark"><i class="fa-solid fa-table-list mr-2 text-success"></i>योजनानिहाय तुलनात्मक अहवाल</h6>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover table-striped pms-table mb-0">
+          <thead>
+            <tr>
+              <th>योजनेचे नाव</th>
+              <th>योजना कोड</th>
+              <th class="text-right">एकूण मंजूर निधी</th>
+              <th class="text-center">प्रस्ताव संख्या</th>
+              <th class="text-center">कार्यरत PI संख्या</th>
+              <th class="text-right">सादर बिले (खर्च)</th>
+              <th class="text-right">वितरित निधी</th>
+              <th class="text-center">वितरण %</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let sc of schemeCards">
+              <td class="font-weight-bold">{{sc.name}}</td>
+              <td><span class="badge badge-info">{{sc.code}}</span></td>
+              <td class="text-right font-weight-bold text-primary">{{money(sc.totalSanction)}}</td>
+              <td class="text-center">{{sc.totalProposals}}</td>
+              <td class="text-center font-weight-bold">{{sc.activePiCount}}</td>
+              <td class="text-right text-danger">{{money(sc.billsTotal)}}</td>
+              <td class="text-right text-success font-weight-bold">{{money(sc.disbursed)}}</td>
+              <td class="text-center">
+                <div class="progress" style="height: 14px;">
+                  <div class="progress-bar bg-success" role="progressbar" [style.width.%]="sc.utilPct">{{sc.utilPct}}%</div>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr class="font-weight-bold bg-light">
+              <td colspan="2">एकूण (Total):</td>
+              <td class="text-right text-primary">{{money(schemeTotalSanction)}}</td>
+              <td class="text-center">{{schemeTotalProposals}}</td>
+              <td class="text-center">{{schemeTotalActivePi}}</td>
+              <td class="text-right text-danger">{{money(schemeTotalBills)}}</td>
+              <td class="text-right text-success">{{money(schemeTotalDisbursed)}}</td>
+              <td class="text-center">-</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: PI-WISE REPORT -->
+  <div *ngIf="!loading && activeTab === 'piwise'" class="tab-content-area">
+    <div class="card pms-table-card shadow-sm">
+      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h6 class="mb-0 font-weight-bold text-dark"><i class="fa-solid fa-users mr-2 text-primary"></i>प्राध्यापक / संशोधक (Teacher / PI) निहाय प्रकल्प व निधी अहवाल</h6>
+        <span class="badge badge-light-primary">{{piRows.length}} शिक्षक नोंदी</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover table-striped pms-table mb-0">
+          <thead>
+            <tr>
+              <th>शिक्षक / PI चे नाव</th>
+              <th>विभाग (Department)</th>
+              <th>प्रकल्पाचे नाव</th>
+              <th>योजना (Scheme)</th>
+              <th class="text-right">मंजूर निधी</th>
+              <th class="text-right">सादर बिले</th>
+              <th class="text-right">वितरित निधी</th>
+              <th class="text-right">शिल्लक रक्कम</th>
+              <th class="text-center">स्थिती</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let r of piRows">
+              <td class="font-weight-bold text-dark">{{r.piName}}</td>
+              <td>{{r.dept}}</td>
+              <td class="proj-title" [title]="r.title">{{r.title}}</td>
+              <td><span class="badge badge-secondary">{{r.scheme}}</span></td>
+              <td class="text-right font-weight-bold">{{money(r.sanction)}}</td>
+              <td class="text-right text-danger">{{money(r.bills)}}</td>
+              <td class="text-right text-success">{{money(r.disbursed)}}</td>
+              <td class="text-right font-weight-bold text-primary">{{money(r.balance)}}</td>
+              <td class="text-center"><span class="badge badge-success">{{r.status}}</span></td>
+            </tr>
+            <tr *ngIf="!piRows.length">
+              <td colspan="9" class="text-center text-muted py-4">कोणतीही शिक्षक / PI नोंद आढळली नाही.</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr class="font-weight-bold bg-light">
+              <td colspan="4">एकूण (Total):</td>
+              <td class="text-right text-primary">{{money(piTotalSanction)}}</td>
+              <td class="text-right text-danger">{{money(piTotalBills)}}</td>
+              <td class="text-right text-success">{{money(piTotalDisbursed)}}</td>
+              <td class="text-right text-primary">{{money(piTotalBalance)}}</td>
+              <td class="text-center">{{piRows.length}} शिक्षक</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: ITEM-WISE REPORT (खर्च बाब निहाय) -->
+  <div *ngIf="!loading && activeTab === 'itemwise'" class="tab-content-area">
+    <div class="row">
+      <div class="col-md-4 col-sm-6 mb-3">
+        <div class="card pms-stat-card border-left-info shadow-sm h-100">
+          <div class="card-body">
+            <span class="text-xs font-weight-bold text-info text-uppercase">एकूण वाटप निधी (Allocated)</span>
+            <h4 class="font-weight-bold text-dark mt-2 mb-0">{{money(itemTotalAllocated)}}</h4>
+            <small class="text-muted">विविध खर्च बाबींनुसार मंजूर निधी</small>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4 col-sm-6 mb-3">
+        <div class="card pms-stat-card border-left-danger shadow-sm h-100">
+          <div class="card-body">
+            <span class="text-xs font-weight-bold text-danger text-uppercase">झालेला खर्च (Expenditure)</span>
+            <h4 class="font-weight-bold text-danger mt-2 mb-0">{{money(itemTotalSpent)}}</h4>
+            <small class="text-muted">प्रकल्पानुसार प्रत्यक्ष झालेला खर्च</small>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4 col-sm-6 mb-3">
+        <div class="card pms-stat-card border-left-success shadow-sm h-100">
+          <div class="card-body">
+            <span class="text-xs font-weight-bold text-success text-uppercase">शिल्लक रक्कम (Balance)</span>
+            <h4 class="font-weight-bold text-success mt-2 mb-0">{{money(itemTotalBalance)}}</h4>
+            <small class="text-muted">उर्वरित वापरायोग्य निधी</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card pms-table-card shadow-sm">
+      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h6 class="mb-0 font-weight-bold text-dark"><i class="fa-solid fa-list-check mr-2 text-info"></i>खर्च बाबनिहाय (Item-wise Expenditure) सर्वंकष अहवाल</h6>
+        <span class="badge badge-info">{{itemRows.length}} बाबी</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover table-striped pms-table mb-0">
+          <thead>
+            <tr>
+              <th>क्र.</th>
+              <th>खर्च बाब / हेड (Item Name)</th>
+              <th>प्रकार (Category)</th>
+              <th class="text-right">मंजूर / वाटप निधी</th>
+              <th class="text-right">झालेला खर्च</th>
+              <th class="text-right">शिल्लक रक्कम</th>
+              <th class="text-center">खर्च %</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let r of itemRows; let i = index">
+              <td>{{i + 1}}</td>
+              <td class="font-weight-bold">{{r.itemHead}}</td>
+              <td><span class="badge" [class.badge-primary]="r.category === 'Recurring'" [class.badge-secondary]="r.category !== 'Recurring'">{{r.category}}</span></td>
+              <td class="text-right font-weight-bold">{{money(r.allocated)}}</td>
+              <td class="text-right text-danger font-weight-bold">{{money(r.spent)}}</td>
+              <td class="text-right text-success font-weight-bold">{{money(r.balance)}}</td>
+              <td class="text-center">
+                <div class="progress" style="height: 14px;">
+                  <div class="progress-bar bg-info" role="progressbar" [style.width.%]="r.utilPct">{{r.utilPct}}%</div>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="!itemRows.length">
+              <td colspan="7" class="text-center text-muted py-4">कोणतीही खर्च बाब नोंद आढळली नाही.</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr class="font-weight-bold bg-light">
+              <td colspan="3">एकूण (Total):</td>
+              <td class="text-right text-primary">{{money(itemTotalAllocated)}}</td>
+              <td class="text-right text-danger">{{money(itemTotalSpent)}}</td>
+              <td class="text-right text-success">{{money(itemTotalBalance)}}</td>
+              <td class="text-center">-</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 5: BUDGET-WISE REPORT (A2P51 / B2P106) -->
+  <div *ngIf="!loading && activeTab === 'budgetwise'" class="tab-content-area">
+    <div class="alert alert-info py-2 mb-3 d-flex align-items-center">
+      <i class="fa-solid fa-circle-info mr-2" style="font-size: 18px;"></i>
+      <span><b>अर्थसंकल्पीय हेड मॅपिंग:</b> आवर्ती खर्च (Recurring) = <code>A2P51 Recurring</code>, अनावर्ती / उपकरणे (Non-recurring / Equipment) = <code>B2P106 Non-rec - equipment</code>.</span>
+    </div>
+
+    <div class="card pms-table-card shadow-sm">
+      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h6 class="mb-0 font-weight-bold text-dark"><i class="fa-solid fa-wallet mr-2 text-primary"></i>अर्थसंकल्पीय हेड व हप्तेनिहाय (Budget Head & Installments) अहवाल</h6>
+        <span class="badge badge-primary">{{budgetRows.length}} प्रकल्प</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover table-striped pms-table mb-0">
+          <thead>
+            <tr>
+              <th>प्रस्ताव क्र.</th>
+              <th>प्रकल्पाचे नाव व PI</th>
+              <th>विभाग</th>
+              <th class="text-center">आवर्ती कोड</th>
+              <th class="text-center">अनावर्ती कोड</th>
+              <th class="text-right">मंजूर निधी</th>
+              <th class="text-right">१ ला हप्ता</th>
+              <th class="text-right">२ रा हप्ता</th>
+              <th class="text-right">झालेला खर्च</th>
+              <th class="text-right">शिल्लक रक्कम</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let r of budgetRows">
+              <td class="font-weight-bold text-primary">#{{r.tranNo}}</td>
+              <td>
+                <div class="font-weight-bold text-dark proj-title" [title]="r.title">{{r.title}}</div>
+                <small class="text-muted"><i class="fa-solid fa-user mr-1"></i>{{r.piName}}</small>
+              </td>
+              <td>{{r.dept}}</td>
+              <td class="text-center"><span class="badge badge-light-primary">{{r.recCode}}</span></td>
+              <td class="text-center"><span class="badge badge-light-info">{{r.nonRecCode}}</span></td>
+              <td class="text-right font-weight-bold">{{money(r.sanction)}}</td>
+              <td class="text-right text-muted">{{money(r.year1)}}</td>
+              <td class="text-right text-muted">{{money(r.year2)}}</td>
+              <td class="text-right text-danger">{{money(r.spent)}}</td>
+              <td class="text-right font-weight-bold text-success">{{money(r.balance)}}</td>
+            </tr>
+            <tr *ngIf="!budgetRows.length">
+              <td colspan="10" class="text-center text-muted py-4">कोणताही अर्थसंकल्पीय हेड डेटा आढळला नाही.</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr class="font-weight-bold bg-light">
+              <td colspan="5">एकूण (Total):</td>
+              <td class="text-right text-primary">{{money(budgetTotalSanction)}}</td>
+              <td class="text-right text-muted">{{money(budgetTotalYear1)}}</td>
+              <td class="text-right text-muted">{{money(budgetTotalYear2)}}</td>
+              <td class="text-right text-danger">{{money(budgetTotalSpent)}}</td>
+              <td class="text-right text-success">{{money(budgetTotalBalance)}}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 6: SUBJECT-WISE REPORT (विषयनिहाय) -->
+  <div *ngIf="!loading && activeTab === 'subjectwise'" class="tab-content-area">
+    <div class="card pms-table-card shadow-sm">
+      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h6 class="mb-0 font-weight-bold text-dark"><i class="fa-solid fa-book-open mr-2 text-warning"></i>विषय / विद्याशाखानिहाय (Subject-wise) संशोधन व निधी अहवाल</h6>
+        <span class="badge badge-warning">{{subjectRows.length}} विषय</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover table-striped pms-table mb-0">
+          <thead>
+            <tr>
+              <th>क्र.</th>
+              <th>विषय / विद्याशाखा (Subject)</th>
+              <th class="text-center">एकूण प्रस्ताव</th>
+              <th class="text-center">मंजूर प्रस्ताव</th>
+              <th class="text-right">एकूण मंजूर निधी</th>
+              <th class="text-right">झालेला खर्च</th>
+              <th class="text-right">शिल्लक रक्कम</th>
+              <th class="text-center">वापर %</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let r of subjectRows; let i = index">
+              <td>{{i + 1}}</td>
+              <td class="font-weight-bold text-dark">{{r.subject}}</td>
+              <td class="text-center">{{r.totalProposals}}</td>
+              <td class="text-center font-weight-bold text-success">{{r.sanctionedCount}}</td>
+              <td class="text-right font-weight-bold text-primary">{{money(r.totalSanction)}}</td>
+              <td class="text-right text-danger">{{money(r.totalSpent)}}</td>
+              <td class="text-right font-weight-bold text-success">{{money(r.balance)}}</td>
+              <td class="text-center">
+                <div class="progress" style="height: 14px;">
+                  <div class="progress-bar bg-warning" role="progressbar" [style.width.%]="r.utilPct">{{r.utilPct}}%</div>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="!subjectRows.length">
+              <td colspan="8" class="text-center text-muted py-4">कोणताही विषयनिहाय डेटा आढळला नाही.</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr class="font-weight-bold bg-light">
+              <td colspan="2">एकूण (Total):</td>
+              <td class="text-center">{{subjectTotalProposals}}</td>
+              <td class="text-center text-success">{{subjectTotalSanctioned}}</td>
+              <td class="text-right text-primary">{{money(subjectTotalAmount)}}</td>
+              <td class="text-right text-danger">{{money(subjectTotalSpent)}}</td>
+              <td class="text-right text-success">{{money(subjectTotalBalance)}}</td>
+              <td class="text-center">-</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 7: DEPARTMENT-WISE REPORT (विभागनिहाय) -->
+  <div *ngIf="!loading && activeTab === 'deptwise'" class="tab-content-area">
+    <div class="card pms-table-card shadow-sm">
+      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h6 class="mb-0 font-weight-bold text-dark"><i class="fa-solid fa-building-columns mr-2 text-danger"></i>अधिविभागनिहाय (Department-wise) संशोधन व निधी अहवाल</h6>
+        <span class="badge badge-danger">{{deptRows.length}} विभाग</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover table-striped pms-table mb-0">
+          <thead>
+            <tr>
+              <th>क्र.</th>
+              <th>विभाग / केंद्र (Department)</th>
+              <th class="text-center">एकूण प्रस्ताव</th>
+              <th class="text-center">मंजूर प्रस्ताव</th>
+              <th class="text-right">एकूण मंजूर निधी</th>
+              <th class="text-right">झालेला खर्च</th>
+              <th class="text-right">शिल्लक रक्कम</th>
+              <th class="text-center">वापर %</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let r of deptRows; let i = index">
+              <td>{{i + 1}}</td>
+              <td class="font-weight-bold text-dark">{{r.deptName}}</td>
+              <td class="text-center">{{r.totalProposals}}</td>
+              <td class="text-center font-weight-bold text-success">{{r.sanctionedCount}}</td>
+              <td class="text-right font-weight-bold text-primary">{{money(r.totalSanction)}}</td>
+              <td class="text-right text-danger">{{money(r.totalSpent)}}</td>
+              <td class="text-right font-weight-bold text-success">{{money(r.balance)}}</td>
+              <td class="text-center">
+                <div class="progress" style="height: 14px;">
+                  <div class="progress-bar bg-danger" role="progressbar" [style.width.%]="r.utilPct">{{r.utilPct}}%</div>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="!deptRows.length">
+              <td colspan="8" class="text-center text-muted py-4">कोणताही विभागनिहाय डेटा आढळला नाही.</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr class="font-weight-bold bg-light">
+              <td colspan="2">एकूण (Total):</td>
+              <td class="text-center">{{deptTotalProposals}}</td>
+              <td class="text-center text-success">{{deptTotalSanctioned}}</td>
+              <td class="text-right text-primary">{{money(deptTotalAmount)}}</td>
+              <td class="text-right text-danger">{{money(deptTotalSpent)}}</td>
+              <td class="text-right text-success">{{money(deptTotalBalance)}}</td>
+              <td class="text-center">-</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- OFFICIAL PDF REPORT MODAL PREVIEW (A4 Landscape Layout)        -->
+  <!-- ============================================================== -->
+  <div class="crystal-modal-overlay" *ngIf="showPdfModal" (click)="closePdfReportModal()">
+    <div class="crystal-modal-container" (click)="$event.stopPropagation()">
+      <!-- Action Bar on Top of Modal -->
+      <div class="crystal-modal-actions">
+        <div class="text-white d-flex align-items-center">
+          <i class="fa-solid fa-file-pdf mr-2 text-danger" style="font-size: 22px;"></i>
+          <span class="font-weight-bold" style="font-size: 14px;">
+            PDF अहवाल पूर्वावलोकन (PDF Report Preview) &bull; {{reportTitle}}
+          </span>
+        </div>
+        <div class="d-flex align-items-center">
+          <button class="btn btn-danger btn-sm mr-2 shadow-sm font-weight-bold" (click)="downloadPdfFile()" [disabled]="isGeneratingPdf">
+            <span *ngIf="!isGeneratingPdf"><i class="fa-solid fa-download mr-1"></i> PDF डाउनलोड करा (Download PDF)</span>
+            <span *ngIf="isGeneratingPdf"><i class="fa-solid fa-spinner fa-spin mr-1"></i> PDF तयार होत आहे...</span>
+          </button>
+          <button class="btn btn-primary btn-sm mr-2 shadow-sm font-weight-bold" (click)="openPdfInNewTab()" [disabled]="isGeneratingPdf">
+            <i class="fa-solid fa-arrow-up-right-from-square mr-1"></i> थेट PDF उघडा (Open in Viewer)
+          </button>
+          <button class="btn btn-secondary btn-sm" (click)="closePdfReportModal()">
+            <i class="fa-solid fa-xmark mr-1"></i> बंद करा (Close)
+          </button>
+        </div>
+      </div>
+
+      <!-- PDF Paper (A4 Landscape Sheet) -->
+      <div class="crystal-paper" id="pdfReportContent">
+      <!-- University Official Header -->
+      <div class="cr-header">
+        <div class="cr-header-left">
+          <img src="assets/images/suk_logo.png" alt="SUK Seal" class="cr-logo" onerror="this.style.display='none'">
+        </div>
+        <div class="cr-header-center">
+          <h2 class="cr-uni-name">शिवाजी विद्यापीठ, कोल्हापूर</h2>
+          <h3 class="cr-uni-eng">SHIVAJI UNIVERSITY, KOLHAPUR</h3>
+          <p class="cr-dept-name">संशोधन, नियोजन व विकास शाखा (Research, Planning &amp; Development Section)</p>
+          <div class="cr-report-badge">प्रकल्प व्यवस्थापन प्रणाली (PMS) - सर्वंकष प्रशासकीय व वित्तीय अहवाल</div>
+        </div>
+        <div class="cr-header-right">
+          <div class="cr-doc-box">
+            <span class="cr-doc-label">अहवाल प्रकार:</span>
+            <span class="cr-doc-val">
+              <span *ngIf="activeTab === 'yearwise'">वर्षनिहाय अहवाल</span>
+              <span *ngIf="activeTab === 'schemewise'">योजनानिहाय अहवाल</span>
+              <span *ngIf="activeTab === 'piwise'">शिक्षक / PI निहाय अहवाल</span>
+              <span *ngIf="activeTab === 'itemwise'">खर्च बाबनिहाय अहवाल</span>
+              <span *ngIf="activeTab === 'budgetwise'">अर्थसंकल्प हेड अहवाल</span>
+              <span *ngIf="activeTab === 'subjectwise'">विषयनिहाय अहवाल</span>
+              <span *ngIf="activeTab === 'deptwise'">विभागनिहाय अहवाल</span>
+            </span>
+            <span class="cr-doc-label">शैक्षणिक वर्ष:</span>
+            <span class="cr-doc-val">{{selectedYear === 'ALL' ? 'सर्व वर्षे (All)' : selectedYear}}</span>
+            <span class="cr-doc-label">दिनांक व वेळ:</span>
+            <span class="cr-doc-val">{{currentDate}}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="cr-divider"></div>
+
+      <!-- PRINT TABLE: YEAR-WISE -->
+      <div class="cr-table-wrapper" *ngIf="activeTab === 'yearwise'">
+        <table class="cr-table">
+          <thead>
+            <tr>
+              <th style="width: 3.5%;" class="text-center">क्र.</th>
+              <th style="width: 14.5%;">शैक्षणिक वर्ष</th>
+              <th style="width: 9%;" class="text-center">एकूण प्रस्ताव</th>
+              <th style="width: 9%;" class="text-center">मंजूर प्रस्ताव</th>
+              <th style="width: 8%;" class="text-center">नाकारलेले</th>
+              <th style="width: 14%;" class="text-right">एकूण मंजूर निधी (₹)</th>
+              <th style="width: 14%;" class="text-right">सादर बिले / खर्च (₹)</th>
+              <th style="width: 14%;" class="text-right">वितरित निधी (₹)</th>
+              <th style="width: 14%;" class="text-right">शिल्लक निधी (₹)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let yc of yearCards; let i = index">
+              <td class="text-center">{{i + 1}}</td>
+              <td class="font-weight-bold">{{yc.year}}</td>
+              <td class="text-center">{{yc.totalProposals}}</td>
+              <td class="text-center font-weight-bold">{{yc.sanctioned}}</td>
+              <td class="text-center">{{yc.rejected}}</td>
+              <td class="text-right font-weight-bold">{{money(yc.totalSanction)}}</td>
+              <td class="text-right">{{money(yc.spent)}}</td>
+              <td class="text-right font-weight-bold">{{money(yc.disbursed)}}</td>
+              <td class="text-right font-weight-bold">{{money(yc.totalSanction - yc.spent)}}</td>
+            </tr>
+            <tr *ngIf="!yearCards.length">
+              <td colspan="9" class="text-center text-muted py-3">वर्षनिहाय माहिती उपलब्ध नाही.</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr class="cr-total-row">
+              <td colspan="2" class="text-right font-weight-bold">एकूण (GRAND TOTAL):</td>
+              <td class="text-center font-weight-bold">{{yearTotalProposals}}</td>
+              <td class="text-center font-weight-bold">{{yearTotalSanctioned}}</td>
+              <td class="text-center font-weight-bold">{{yearTotalRejected}}</td>
+              <td class="text-right font-weight-bold">{{money(yearTotalSanction)}}</td>
+              <td class="text-right font-weight-bold">{{money(yearTotalSpent)}}</td>
+              <td class="text-right font-weight-bold">{{money(yearTotalDisbursed)}}</td>
+              <td class="text-right font-weight-bold">{{money(yearTotalSanction - yearTotalSpent)}}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <!-- PRINT TABLE: SCHEME-WISE -->
+      <div class="cr-table-wrapper" *ngIf="activeTab === 'schemewise'">
+        <table class="cr-table">
+          <thead>
+            <tr>
+              <th style="width: 3.5%;" class="text-center">क्र.</th>
+              <th style="width: 8.5%;" class="text-center">योजना कोड</th>
+              <th style="width: 26%;">योजनेचे नाव व तपशील (Scheme Name &amp; Category)</th>
+              <th style="width: 15%;" class="text-right">एकूण मंजूर निधी (₹)</th>
+              <th style="width: 8%;" class="text-center">प्रस्ताव संख्या</th>
+              <th style="width: 8%;" class="text-center">कार्यरत PI</th>
+              <th style="width: 12%;" class="text-right">सादर बिले/खर्च (₹)</th>
+              <th style="width: 13%;" class="text-right">वितरित निधी (₹)</th>
+              <th style="width: 6%;" class="text-center">वापर %</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let sc of schemeCards; let i = index">
+              <td class="text-center">{{i + 1}}</td>
+              <td class="text-center font-weight-bold">{{sc.code}}</td>
+              <td class="font-weight-bold">{{sc.name}}</td>
+              <td class="text-right font-weight-bold">{{money(sc.totalSanction)}}</td>
+              <td class="text-center">{{sc.totalProposals}}</td>
+              <td class="text-center">{{sc.activePiCount}}</td>
+              <td class="text-right">{{money(sc.billsTotal)}}</td>
+              <td class="text-right font-weight-bold">{{money(sc.disbursed)}}</td>
+              <td class="text-center font-weight-bold">{{sc.utilPct}}%</td>
+            </tr>
+            <tr *ngIf="!schemeCards.length">
+              <td colspan="9" class="text-center text-muted py-3">योजनानिहाय माहिती उपलब्ध नाही.</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr class="cr-total-row">
+              <td colspan="3" class="text-right font-weight-bold">एकूण (GRAND TOTAL):</td>
+              <td class="text-right font-weight-bold">{{money(schemeTotalSanction)}}</td>
+              <td class="text-center font-weight-bold">{{schemeTotalProposals}}</td>
+              <td class="text-center font-weight-bold">{{schemeTotalActivePi}}</td>
+              <td class="text-right font-weight-bold">{{money(schemeTotalBills)}}</td>
+              <td class="text-right font-weight-bold">{{money(schemeTotalDisbursed)}}</td>
+              <td class="text-center font-weight-bold">-</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <!-- PRINT TABLE: TEACHER / PI-WISE -->
+      <div class="cr-table-wrapper" *ngIf="activeTab === 'piwise'">
+        <table class="cr-table">
+          <thead>
+            <tr>
+              <th style="width: 3.5%;" class="text-center">क्र.</th>
+              <th style="width: 15.5%;">शिक्षक / PI चे नाव</th>
+              <th style="width: 13%;">विभाग (Department)</th>
+              <th style="width: 22%;">प्रकल्पाचे नाव (Project Title)</th>
+              <th style="width: 10%;" class="text-center">योजना</th>
+              <th style="width: 9%;" class="text-right">मंजूर निधी (₹)</th>
+              <th style="width: 8%;" class="text-right">सादर बिले (₹)</th>
+              <th style="width: 8%;" class="text-right">वितरित निधी (₹)</th>
+              <th style="width: 8%;" class="text-right">शिल्लक निधी (₹)</th>
+              <th style="width: 3%;" class="text-center">स्थिती</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let r of piRows; let i = index">
+              <td class="text-center">{{i + 1}}</td>
+              <td class="font-weight-bold" style="word-break: break-word;">{{r.piName}}</td>
+              <td style="word-break: break-word;">{{r.dept}}</td>
+              <td class="cr-project-cell">{{r.title}}</td>
+              <td class="text-center" style="word-break: break-word;"><span class="badge badge-light-secondary font-weight-bold" style="font-size: 8.5px; white-space: normal;">{{r.scheme}}</span></td>
+              <td class="text-right font-weight-bold">{{money(r.sanction)}}</td>
+              <td class="text-right">{{money(r.bills)}}</td>
+              <td class="text-right font-weight-bold">{{money(r.disbursed)}}</td>
+              <td class="text-right font-weight-bold">{{money(r.balance)}}</td>
+              <td class="text-center cr-small-text font-weight-bold" style="font-size: 8.5px;">{{r.status}}</td>
+            </tr>
+            <tr *ngIf="!piRows.length">
+              <td colspan="10" class="text-center text-muted py-3">कोणतीही शिक्षक / PI नोंद उपलब्ध नाही.</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr class="cr-total-row">
+              <td colspan="5" class="text-right font-weight-bold">एकूण (GRAND TOTAL):</td>
+              <td class="text-right font-weight-bold">{{money(piTotalSanction)}}</td>
+              <td class="text-right font-weight-bold">{{money(piTotalBills)}}</td>
+              <td class="text-right font-weight-bold">{{money(piTotalDisbursed)}}</td>
+              <td class="text-right font-weight-bold">{{money(piTotalBalance)}}</td>
+              <td class="text-center font-weight-bold">{{piRows.length}} शिक्षक</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <!-- PRINT TABLE: ITEM-WISE REPORT -->
+      <div class="cr-table-wrapper" *ngIf="activeTab === 'itemwise'">
+        <table class="cr-table">
+          <thead>
+            <tr>
+              <th style="width: 4%;" class="text-center">क्र.</th>
+              <th style="width: 32%;">खर्च बाब / हेड (Item / Expenditure Head)</th>
+              <th style="width: 16%;" class="text-center">प्रकार (Category)</th>
+              <th style="width: 13%;" class="text-right">मंजूर निधी (₹)</th>
+              <th style="width: 13%;" class="text-right">झालेला खर्च (₹)</th>
+              <th style="width: 14%;" class="text-right">शिल्लक निधी (₹)</th>
+              <th style="width: 8%;" class="text-center">वापर %</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let r of itemRows; let i = index">
+              <td class="text-center">{{i + 1}}</td>
+              <td class="font-weight-bold">{{r.itemHead}}</td>
+              <td class="text-center">{{r.category}}</td>
+              <td class="text-right font-weight-bold">{{money(r.allocated)}}</td>
+              <td class="text-right text-danger">{{money(r.spent)}}</td>
+              <td class="text-right font-weight-bold text-success">{{money(r.balance)}}</td>
+              <td class="text-center font-weight-bold">{{r.utilPct}}%</td>
+            </tr>
+            <tr *ngIf="!itemRows.length">
+              <td colspan="7" class="text-center text-muted py-3">कोणतीही खर्च बाब नोंद उपलब्ध नाही.</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr class="cr-total-row">
+              <td colspan="3" class="text-right font-weight-bold">एकूण (GRAND TOTAL):</td>
+              <td class="text-right font-weight-bold">{{money(itemTotalAllocated)}}</td>
+              <td class="text-right font-weight-bold">{{money(itemTotalSpent)}}</td>
+              <td class="text-right font-weight-bold">{{money(itemTotalBalance)}}</td>
+              <td class="text-center font-weight-bold">{{itemRows.length}} बाबी</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <!-- PRINT TABLE: BUDGET-WISE REPORT -->
+      <div class="cr-table-wrapper" *ngIf="activeTab === 'budgetwise'">
+        <table class="cr-table">
+          <thead>
+            <tr>
+              <th style="width: 3.5%;" class="text-center">क्र.</th>
+              <th style="width: 7.5%;" class="text-center">प्रस्ताव क्र.</th>
+              <th style="width: 25%;">प्रकल्पाचे नाव व PI तपशील</th>
+              <th style="width: 9%;" class="text-center">आवर्ती हेड</th>
+              <th style="width: 9%;" class="text-center">अनावर्ती हेड</th>
+              <th style="width: 12%;" class="text-right">मंजूर निधी (₹)</th>
+              <th style="width: 9%;" class="text-right">१ ला हप्ता (₹)</th>
+              <th style="width: 8%;" class="text-right">२ रा हप्ता (₹)</th>
+              <th style="width: 8%;" class="text-right">खर्च (₹)</th>
+              <th style="width: 9%;" class="text-right">शिल्लक (₹)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let r of budgetRows; let i = index">
+              <td class="text-center">{{i + 1}}</td>
+              <td class="text-center font-weight-bold">#{{r.tranNo}}</td>
+              <td>
+                <div class="font-weight-bold cr-small-text">{{r.title}}</div>
+                <div class="text-muted" style="font-size: 10px;">{{r.piName}} | {{r.dept}}</div>
+              </td>
+              <td class="text-center cr-small-text">{{r.recCode}}</td>
+              <td class="text-center cr-small-text">{{r.nonRecCode}}</td>
+              <td class="text-right font-weight-bold">{{money(r.sanction)}}</td>
+              <td class="text-right">{{money(r.year1)}}</td>
+              <td class="text-right">{{money(r.year2)}}</td>
+              <td class="text-right">{{money(r.spent)}}</td>
+              <td class="text-right font-weight-bold">{{money(r.balance)}}</td>
+            </tr>
+            <tr *ngIf="!budgetRows.length">
+              <td colspan="10" class="text-center text-muted py-3">कोणताही अर्थसंकल्पीय हेड डेटा उपलब्ध नाही.</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr class="cr-total-row">
+              <td colspan="5" class="text-right font-weight-bold">एकूण (GRAND TOTAL):</td>
+              <td class="text-right font-weight-bold">{{money(budgetTotalSanction)}}</td>
+              <td class="text-right font-weight-bold">{{money(budgetTotalYear1)}}</td>
+              <td class="text-right font-weight-bold">{{money(budgetTotalYear2)}}</td>
+              <td class="text-right font-weight-bold">{{money(budgetTotalSpent)}}</td>
+              <td class="text-right font-weight-bold">{{money(budgetTotalBalance)}}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <!-- PRINT TABLE: SUBJECT-WISE REPORT -->
+      <div class="cr-table-wrapper" *ngIf="activeTab === 'subjectwise'">
+        <table class="cr-table">
+          <thead>
+            <tr>
+              <th style="width: 4%;" class="text-center">क्र.</th>
+              <th style="width: 32%;">विषय / विद्याशाखा (Subject / Faculty)</th>
+              <th style="width: 10%;" class="text-center">एकूण प्रस्ताव</th>
+              <th style="width: 10%;" class="text-center">मंजूर प्रस्ताव</th>
+              <th style="width: 13%;" class="text-right">एकूण मंजूर निधी (₹)</th>
+              <th style="width: 12%;" class="text-right">झालेला खर्च (₹)</th>
+              <th style="width: 12%;" class="text-right">शिल्लक निधी (₹)</th>
+              <th style="width: 7%;" class="text-center">वापर %</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let r of subjectRows; let i = index">
+              <td class="text-center">{{i + 1}}</td>
+              <td class="font-weight-bold">{{r.subject}}</td>
+              <td class="text-center">{{r.totalProposals}}</td>
+              <td class="text-center font-weight-bold text-success">{{r.sanctionedCount}}</td>
+              <td class="text-right font-weight-bold">{{money(r.totalSanction)}}</td>
+              <td class="text-right text-danger">{{money(r.totalSpent)}}</td>
+              <td class="text-right font-weight-bold text-primary">{{money(r.balance)}}</td>
+              <td class="text-center font-weight-bold">{{r.utilPct}}%</td>
+            </tr>
+            <tr *ngIf="!subjectRows.length">
+              <td colspan="8" class="text-center text-muted py-3">कोणताही विषयनिहाय डेटा उपलब्ध नाही.</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr class="cr-total-row">
+              <td colspan="2" class="text-right font-weight-bold">एकूण (GRAND TOTAL):</td>
+              <td class="text-center font-weight-bold">{{subjectTotalProposals}}</td>
+              <td class="text-center font-weight-bold">{{subjectTotalSanctioned}}</td>
+              <td class="text-right font-weight-bold">{{money(subjectTotalAmount)}}</td>
+              <td class="text-right font-weight-bold">{{money(subjectTotalSpent)}}</td>
+              <td class="text-right font-weight-bold">{{money(subjectTotalBalance)}}</td>
+              <td class="text-center font-weight-bold">-</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <!-- PRINT TABLE: DEPARTMENT-WISE REPORT -->
+      <div class="cr-table-wrapper" *ngIf="activeTab === 'deptwise'">
+        <table class="cr-table">
+          <thead>
+            <tr>
+              <th style="width: 4%;" class="text-center">क्र.</th>
+              <th style="width: 32%;">विभाग (Department / Centre)</th>
+              <th style="width: 10%;" class="text-center">एकूण प्रस्ताव</th>
+              <th style="width: 10%;" class="text-center">मंजूर प्रस्ताव</th>
+              <th style="width: 13%;" class="text-right">एकूण मंजूर निधी (₹)</th>
+              <th style="width: 12%;" class="text-right">झालेला खर्च (₹)</th>
+              <th style="width: 12%;" class="text-right">शिल्लक निधी (₹)</th>
+              <th style="width: 7%;" class="text-center">वापर %</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let r of deptRows; let i = index">
+              <td class="text-center">{{i + 1}}</td>
+              <td class="font-weight-bold">{{r.deptName}}</td>
+              <td class="text-center">{{r.totalProposals}}</td>
+              <td class="text-center font-weight-bold text-success">{{r.sanctionedCount}}</td>
+              <td class="text-right font-weight-bold">{{money(r.totalSanction)}}</td>
+              <td class="text-right text-danger">{{money(r.totalSpent)}}</td>
+              <td class="text-right font-weight-bold text-primary">{{money(r.balance)}}</td>
+              <td class="text-center font-weight-bold">{{r.utilPct}}%</td>
+            </tr>
+            <tr *ngIf="!deptRows.length">
+              <td colspan="8" class="text-center text-muted py-3">कोणताही विभागनिहाय डेटा उपलब्ध नाही.</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr class="cr-total-row">
+              <td colspan="2" class="text-right font-weight-bold">एकूण (GRAND TOTAL):</td>
+              <td class="text-center font-weight-bold">{{deptTotalProposals}}</td>
+              <td class="text-center font-weight-bold">{{deptTotalSanctioned}}</td>
+              <td class="text-right font-weight-bold">{{money(deptTotalAmount)}}</td>
+              <td class="text-right font-weight-bold">{{money(deptTotalSpent)}}</td>
+              <td class="text-right font-weight-bold">{{money(deptTotalBalance)}}</td>
+              <td class="text-center font-weight-bold">-</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <!-- Crystal Report 4-Tier Signatures Block -->
+      <div class="cr-signature-section">
+        <div class="cr-sign-grid">
+          <div class="cr-sign-box">
+            <div class="cr-sign-line"></div>
+            <p class="cr-sign-title"><b>तयार करणार (Prepared By)</b></p>
+            <p class="cr-sign-role">लिपिक / संशोधन सहाय्यक<br>संशोधन व नियोजन विभाग</p>
+          </div>
+          <div class="cr-sign-box">
+            <div class="cr-sign-line"></div>
+            <p class="cr-sign-title"><b>तपासणी अधिकारी (Checked By)</b></p>
+            <p class="cr-sign-role">अधीक्षक / शाखा अधिकारी<br>प्रकल्प व वित्त शाखा</p>
+          </div>
+          <div class="cr-sign-box">
+            <div class="cr-sign-line"></div>
+            <p class="cr-sign-title"><b>सहाय्यक कुलसचिव (AR)</b></p>
+            <p class="cr-sign-role">नियोजन व विकास विभाग<br>शिवाजी विद्यापीठ, कोल्हापूर</p>
+          </div>
+          <div class="cr-sign-box">
+            <div class="cr-sign-line"></div>
+            <p class="cr-sign-title"><b>वित्त व लेखा अधिकारी / कुलसचिव</b></p>
+            <p class="cr-sign-role">वित्त व लेखा विभाग<br>शिवाजी विद्यापीठ, कोल्हापूर</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Formal Footer Disclaimer -->
+      <div class="cr-footer-note">
+        <div class="d-flex justify-content-between align-items-center">
+          <span>&bull; हा अहवाल शिवाजी विद्यापीठ PMS संगणकीय प्रणालीद्वारे तयार करण्यात आला आहे.</span>
+          <span>पृष्ठ १ पैकी १ (Page 1 of 1)</span>
+        </div>
+      </div>
+      </div> <!-- end .crystal-paper -->
+    </div> <!-- end .crystal-modal-container -->
+  </div> <!-- end .crystal-modal-overlay -->
+</div>

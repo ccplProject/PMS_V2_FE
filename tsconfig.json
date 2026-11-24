@@ -1,0 +1,43 @@
+{
+  "compileOnSave": false,
+  "compilerOptions": {
+    "baseUrl": "./",
+    "outDir": "./dist/out-tsc",
+    "forceConsistentCasingInFileNames": true,
+    "strict": false,
+    "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": false,
+    "noImplicitReturns": false,
+    "noFallthroughCasesInSwitch": true,
+    "sourceMap": true,
+    "declaration": false,
+    "downlevelIteration": true,
+    "experimentalDecorators": true,
+    "moduleResolution": "node",
+    "importHelpers": true,
+    "target": "ES2022",
+    "module": "ES2022",
+    "useDefineForClassFields": false,
+    "skipLibCheck": true,
+    "lib": [
+      "ES2022",
+      "dom"
+    ],
+    "paths": {
+      "@agm/core": ["src/shims/agm-core/index.ts"],
+      "@agm/core/*": ["src/shims/agm-core/*"],
+      "angular2-chartjs": ["src/shims/angular2-chartjs/index.ts"],
+      "ng-password-validator": ["src/shims/ng-password-validator/index.ts"],
+      "ng-select": ["src/shims/ng-select/index.ts"],
+      "ngx-custom-validators/src/app/number/validator": ["src/shims/ngx-custom-validators/number-validator.ts"],
+      "ngx-perfect-scrollbar": ["src/shims/ngx-perfect-scrollbar/index.ts"],
+      "ngx-treeview": ["node_modules/@ccondrup/ngx-treeview"]
+    }
+  },
+  "angularCompilerOptions": {
+    "enableI18nLegacyMessageIdFormat": false,
+    "strictInjectionParameters": true,
+    "strictInputAccessModifiers": true,
+    "strictTemplates": false
+  }
+}

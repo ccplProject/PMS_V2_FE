@@ -1,0 +1,146 @@
+<div class="row">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header pms-page-head">
+        <h5><i class="fa-solid fa-folder-open head-ic head-c-amber"></i>Document Mapping </h5>
+        <h6 class="pms-req-note">
+          Fields marked with (<sub class="required">*</sub>) are mandatory
+        </h6>
+      </div>
+
+      <form class="pms-form" action="javascript:" [formGroup]="angForm" novalidate #myform="ngForm">
+        <div class="card-block">
+          <div class="row">
+            <div class="col-sm-2">
+              <label for="TRAN_TYPE"><i class="fa-solid fa-layer-group lbl-ic" aria-hidden="true"></i>Transaction Type<sub class="required">* </sub></label>
+            </div>
+            <div class="col-sm-2">
+              <div class="form-group input-group">
+                <span class="border-lable-flt">
+                  <ng-select id="TRAN_TYPE" bindValue="value" [(ngModel)]="ngtran" formControlName="TRAN_TYPE"
+                    bindLabel="label" title="Compulsory Selection" required placeholder="Select Tran Type">
+                    <ng-option *ngFor="let values of trantype" [value]="values">
+                      {{values.label}}</ng-option>
+                  </ng-select>
+                </span>
+              </div>
+              <div class="form-group form-primary form-static-label"
+                *ngIf="angForm.controls['TRAN_TYPE'].invalid && (angForm.controls['TRAN_TYPE'].dirty || angForm.controls['TRAN_TYPE'].touched)"
+                class="alert alert-danger">
+                <div *ngIf=" angForm.controls['TRAN_TYPE'].errors?.required">
+                  This field is required
+                </div>
+              </div>
+            </div>
+            <div class="col-sm">
+              <label for="DOC_CODE"><i class="fa-solid fa-paperclip lbl-ic" aria-hidden="true"></i>Document Type<sub class="required">* </sub></label>
+            </div>
+            <div class="col-sm-2">
+              <div class="form-group input-group">
+                <span class="border-lable-flt">
+                  <ng-select id="DOC_CODE" bindValue="value" [(ngModel)]="ngDoc" formControlName="DOC_CODE"
+                    bindLabel="label" title="Compulsory Selection" required placeholder="Select Document">
+                    <ng-option *ngFor="let values of document" [value]="values">
+                      {{values.label}}</ng-option>
+                  </ng-select>
+                </span>
+              </div>
+              <div class="form-group form-primary form-static-label"
+                *ngIf="angForm.controls['DOC_CODE'].invalid && (angForm.controls['DOC_CODE'].dirty || angForm.controls['DOC_CODE'].touched)"
+                class="alert alert-danger">
+                <div *ngIf=" angForm.controls['DOC_CODE'].errors?.required">
+                  This field is required
+                </div>
+              </div>
+            </div>
+            <div class="col-sm-1">
+              <label for="status"><i class="fa-solid fa-toggle-on lbl-ic" aria-hidden="true"></i> Status</label>
+            </div>
+            <div class="col-sm-2">
+              <div class="form-radio">
+                <div class="radio radio-inline">
+                  <label>
+                    <input type="radio" name="STATUS_CODE" checked="checked" value="1" formControlName="STATUS_CODE">
+                    <i class="helper"></i>Active
+                  </label>
+                </div>
+                <div class="radio radio-inline">
+                  <label>
+                    <input type="radio" name="STATUS_CODE" checked="checked" value="0" formControlName="STATUS_CODE">
+                    <i class="helper"></i>Inactive
+                  </label>
+                </div>
+              </div>
+            </div>
+            <div class="col-sm">
+              <div style="float: right">
+                <button class="btn btn-primary ripple light btn1" id="submitbtn" *ngIf="submitButton"
+                  (click)="submit($event)" [disabled]="angForm.invalid">
+                  Submit</button>&nbsp;&nbsp;
+                <button class="btn btn-primary ripple light btn1" (click)="updateData()" *ngIf="updateShow"
+                  [disabled]="angForm.invalid">
+                  Update</button>&nbsp;&nbsp;
+                <button class="btn btn-primary ripple light btn1" (click)="cancel()" *ngIf="newbtnShow">
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+<div class="row">
+  <div class="col-12">
+    <div class="card shadow">
+      <div class="card-block">
+        <div class="row">
+          <div class="col-sm">
+            <div class="table-responsive">
+
+              <!-- bways-grid (replaces the DataTables table, which is kept below in a comment for reference)
+<table datatable [dtOptions]="dtExportButtonOptions"
+                class="table table-striped table-bordered table-hover compact" style="max-width: 100%;">
+                <tbody *ngIf="PageDocMapping?.length != 0">
+                  <tr *ngFor="let data of PageDocMapping">
+                    <td>
+
+                      <span class="fa fa-fw fa-edit field-icon" id="editbutton" placement="bottom"
+                        (click)="editClickHandler(data.CODE)" ngbTooltip="Edit">
+                      </span>
+
+
+                    </td>
+                    <td>{{ data.CODE }}</td>
+                    <td>{{ data.tranType.TRAN_TYPE }}</td>
+                    <td>{{ data.document.NAME }}</td>
+                    <td>{{ data.STATUS_CODE == 1 ? 'Active':'Inactive'}}</td>
+
+
+                  </tr>
+                </tbody>
+                <tbody *ngIf="PageDocMapping?.length == 0">
+                  <tr>
+                    <td colspan="10" class="no-data-available">No data!</td>
+                  </tr>
+                </tbody>
+
+              </table>
+-->
+<pms-grid [columns]="pmsColumns" [ajax]="pmsAjax" [rowsSource]="pmsRows" [cellTemplates]="[pc0, null, null, null, null]" [pageLength]="10"></pms-grid>
+<ng-template #pc0 let-data>
+
+                      <span class="fa fa-fw fa-edit field-icon" id="editbutton" placement="bottom"
+                        (click)="editClickHandler(data.CODE)" ngbTooltip="Edit">
+                      </span>
+
+
+                    </ng-template>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

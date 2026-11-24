@@ -1,0 +1,87 @@
+// =====================================================================================================
+// AUTH PAGES KIT (Forgot password, Registration)  - same look as the Login page. Design only.
+// Remove "src/scss/pms-auth.scss" from angular.json to get the old look back.
+// =====================================================================================================
+.login-shell.auth-page {
+  position: fixed; inset: 0; z-index: 5; display: flex; background: #f4f6fb; overflow: auto;
+  font-family: 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+}
+.auth-page .login-tricolor { position: absolute; top: 0; left: 0; right: 0; height: 4px; display: flex; z-index: 3; }
+.auth-page .login-tricolor span { flex: 1; }
+.auth-page .login-tricolor span:nth-child(1) { background: #f08c2e; }
+.auth-page .login-tricolor span:nth-child(2) { background: #fff; }
+.auth-page .login-tricolor span:nth-child(3) { background: #2f9e6b; }
+
+// left brand panel
+.auth-page .login-brand { position: relative; flex: 1 1 42%; min-width: 0; color: #fff; display: flex; flex-direction: column; justify-content: space-between; padding: 56px 56px 28px; overflow: hidden; background: #17396b; }
+.auth-page .brand-photo { position: absolute; left: 0; right: 0; bottom: 0; aspect-ratio: 823 / 373; z-index: 0; background: url('/assets/images/campus-bg.jpg') center bottom / 100% 100% no-repeat;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 45%); mask-image: linear-gradient(to bottom, transparent 0%, #000 45%); }
+.auth-page .brand-overlay { position: absolute; inset: 0; z-index: 0;
+  background: radial-gradient(circle at 85% 12%, rgba(255, 255, 255, .14) 0, rgba(255, 255, 255, 0) 38%), radial-gradient(circle at 10% 95%, rgba(240, 140, 46, .30) 0, rgba(240, 140, 46, 0) 42%),
+    linear-gradient(180deg, #0f2a55 0%, #14336a 40%, rgba(23, 57, 107, .62) 72%, rgba(23, 57, 107, .30) 100%); }
+.auth-page .brand-bg { display: none; }
+.auth-page .login-brand:before { content: ''; position: absolute; right: -140px; bottom: -160px; width: 460px; height: 460px; border-radius: 50%; border: 56px solid rgba(255, 255, 255, .05); z-index: 0; }
+.auth-page .brand-inner { position: relative; z-index: 1; margin: auto 0; max-width: 520px; }
+.auth-page .brand-seal { width: 84px; height: 84px; margin-bottom: 16px; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .35)); }
+.auth-page .brand-mr { margin: 0; font-size: 24px; font-weight: 700; line-height: 1.3; }
+.auth-page .brand-en { margin: 2px 0 22px; font-size: 12.5px; font-weight: 600; letter-spacing: 2.2px; color: #ffd9ae; }
+.auth-page .brand-title { margin: 0 0 6px; font-size: 34px; font-weight: 800; letter-spacing: -.025em; line-height: 1.1; color: #fff; }
+.auth-page .brand-sub { margin: 0 0 4px; font-size: 14.5px; opacity: .85; }
+.auth-page .brand-foot { position: relative; z-index: 1; margin: 0; font-size: 12px; opacity: .7; }
+
+// right panel + card
+.auth-page .login-panel { flex: 1 1 58%; min-width: 0; display: flex; padding: 40px 24px; }
+.auth-page .login-form { width: 100%; max-width: 560px; margin: auto; }
+.auth-page .login-card { background: #fff; border: 1px solid #e3e8f1; border-radius: 20px; padding: 32px 34px 20px; box-shadow: 0 1px 2px rgba(16, 35, 70, .05), 0 24px 48px -24px rgba(16, 35, 70, .35); }
+.auth-page .login-head { margin-bottom: 20px; }
+.auth-page .login-head h2 { margin: 0 0 4px; font-size: 26px; font-weight: 800; letter-spacing: -.02em; color: #14284a; }
+.auth-page .login-head p { margin: 0; color: #64748b; font-size: 13.5px; }
+.auth-page .login-logo-mobile { display: none; height: 40px; margin-bottom: 14px; }
+.auth-page .login-card hr { margin: 16px 0 10px; border-top: 1px solid #eef1f7; }
+.auth-page .login-copy label, .auth-page .login-card .text-center { color: #8693a8; font-weight: 500; font-size: 12px; }
+
+// ---- form pieces ----
+// registration rows (label col-sm-4 + field col-sm-8): label ABOVE the field
+.auth-page .auth-form .row > .col-sm-4, .auth-page .auth-form .row > .col-sm-8, .auth-page .auth-form .row > .col-md-6, .auth-page .auth-form .row > .col-md-12 { flex: 0 0 100%; max-width: 100%; }
+.auth-page .auth-form .row { margin-left: 0; margin-right: 0; }
+.auth-page .auth-form .row > [class*="col-"] { padding-left: 0; padding-right: 0; }
+.auth-page .auth-form .row > [class*="col-md-6"] + [class*="col-md-6"] { margin-top: 0; }
+.auth-page .auth-form .card-block { padding: 0; }
+.auth-page .auth-form .row > .col-md-6 { flex: 0 0 50%; max-width: 50%; }
+.auth-page .auth-form .row > .col-md-6:first-child { padding-right: 6px; } .auth-page .auth-form .row > .col-md-6:last-child { padding-left: 6px; }
+.auth-page .auth-form .btn-block { width: 100%; }
+.auth-page .auth-form .btn { height: 46px; border-radius: 12px !important; font-size: 14.5px; }
+.auth-page .auth-form .btn b { color: inherit !important; }
+.auth-page .auth-form label.float-label { display: block; font-size: 13px; font-weight: 600; color: #33425c; margin: 0 0 6px; }
+.auth-page .auth-form .form-control, .auth-page .auth-form input[type="text"], .auth-page .auth-form input[type="password"] { height: 44px !important; width: 100% !important; font-size: 14.5px; }
+.auth-page .auth-form .ng-select .ng-select-container { height: 44px !important; min-height: 44px !important; }
+.auth-page .auth-form .form-group { margin-bottom: 14px; }
+
+// forgot-password "reset" state: old floating-label groups -> label above, eye icon inside the field
+.auth-page .auth-form .form-primary.form-static-label { position: relative; display: grid; grid-template-areas: 'label' 'input'; }
+.auth-page .auth-form .form-primary.form-static-label > label.float-label { grid-area: label; position: static; transform: none; margin: 0 0 6px; }
+.auth-page .auth-form .form-primary.form-static-label > .form-control { grid-area: input; }
+.auth-page .auth-form .form-primary.form-static-label > .form-bar { display: none; }
+.auth-page .auth-form .form-primary.form-static-label > .toggle-password { position: absolute; right: 14px; bottom: 13px; z-index: 3; font-size: 16px !important; color: #64748b !important; }
+.auth-page .auth-form .form-primary.form-static-label > .toggle-password:hover { color: #17396b !important; }
+.auth-page .auth-form .logosize { max-width: 90px; width: auto !important; float: right; }
+
+// tablet / phone
+@media (max-width: 991px) {
+  .login-shell.auth-page { flex-direction: column; }
+  .auth-page .login-brand { flex: 0 0 auto; padding: 32px 26px 22px; }
+  .auth-page .brand-inner { margin: 0; max-width: none; }
+  .auth-page .brand-seal { width: 60px; height: 60px; margin-bottom: 8px; }
+  .auth-page .brand-mr { font-size: 19px; } .auth-page .brand-en { margin-bottom: 12px; } .auth-page .brand-title { font-size: 26px; }
+  .auth-page .brand-foot { display: none; }
+  .auth-page .login-panel { padding: 22px 14px 34px; }
+  .auth-page .login-card { padding: 24px 20px 16px; }
+}
+@media (max-width: 575px) {
+  .auth-page .login-brand { display: none; }
+  .auth-page .login-logo-mobile { display: block; }
+  .auth-page .login-head h2 { font-size: 22px; }
+  .auth-page .auth-form .row > .col-md-6 { flex: 0 0 100%; max-width: 100%; padding: 0; }
+}
+.auth-page .reg-form .col-sm-12.right, .auth-page .reg-form .row.mt-3 > .col-sm-12 { display: flex; justify-content: flex-end; gap: 10px; }
+.auth-page .reg-form .row.mt-3 .btn { min-width: 130px; margin: 0 !important; }

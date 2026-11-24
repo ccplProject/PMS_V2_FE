@@ -1,0 +1,835 @@
+<div class="row" *ngIf="isShowntable">
+  <!-- <div class="row"> -->
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header pms-page-head">
+          <h5><i class="fa-solid fa-cart-shopping head-ic head-c-teal"></i>Approved Item Purchase </h5>
+          <h6 class="pms-req-note">
+            Fields marked with (<sub class="required">*</sub>) are mandatory
+          </h6>
+        </div>
+        <div class="card-block">
+          <div class="row">
+            <div class="col-sm">
+                <div class="table-responsive">
+                    <table datatable [dtOptions]="dtExportButtonOptions"
+                        class="table table-striped table-bordered table-hover" style="width: 100%;">
+                    </table>
+                </div>
+            </div>
+        </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row" *ngIf="isShownform">
+    <div class="col-12">
+      <div class="card"> 
+       
+          <div class="card-header" style="background-color: #e2e3f9">
+            <h5>Approved Item Purchase Permission</h5>
+            <h6 style="float: right">
+              Fields marked with (<sub class="required">*</sub>) are mandatory
+            </h6>
+          </div>
+     
+        <div class="card-block">
+          <form class="pms-form" action="javascript:" [formGroup]="angForm" novalidate>
+<!-- step navigator (design only: scrolls to the section) -->
+<ol class="fsteps">
+<li><a href="javascript:" onclick="document.getElementById('sec-1').scrollIntoView({behavior:'smooth'})"><span class="n n-blue"><i class="fa-solid fa-clipboard-list"></i></span>Details</a></li>
+<li><a href="javascript:" onclick="document.getElementById('sec-2').scrollIntoView({behavior:'smooth'})"><span class="n n-teal"><i class="fa-solid fa-cart-shopping"></i></span>Proposed Item Purchase Request</a></li>
+</ol>
+
+            <section class="fsec" id="sec-1"><header class="fsec-h"><span class="fsec-n fsec-ic fsec-c-blue"><i class="fa-solid fa-clipboard-list"></i></span><div><h6>Details</h6><p>Fill in the details below. Fields marked * are mandatory.</p></div><span class="fsec-count">Step 1 of 2</span></header><div class="fsec-b">
+<div class="col-sm-12" style="width: 100%;">
+              <!-- <app-new-proposal></app-new-proposal> -->
+                        <!-- start of div containing components common to all forms  -->
+          <div class="div">
+            <div class="row frow">
+              <!--Start of Name -->
+              <div class="col-sm-2">
+                <label for="name"><i class="fa-solid fa-user lbl-ic" aria-hidden="true"></i>Name<sub class="required">* </sub></label>
+              </div>
+              <div class="col-sm">
+                <div class="form-group input-group">
+                  <span class="border-lable-flt">
+                    <input type="text" name="name" class="form-control" placeholder="Enter Name "
+                      onblur="this.placeholder = 'Enter Name'" id="name" pattern="^[A-Za-z\./ -]+$" (keypress)="
+                      (($event.charCode >= 65 && $event.charCode <= 90) ||
+                        ($event.charCode >= 97 && $event.charCode <= 122) ||
+                        $event.charCode <= 32 ||
+                        $event.charCode == 46 ||
+                        $event.charCode == 45 ||
+                        $event.charCode == 47)
+                    " style="text-transform: capitalize" title="Input allowed only  A-Z a-z (Space)"
+                      formControlName="name" #autofocus [ngClass]="{'form-submitted': formSubmitted}" required
+                      maxlength="40" />
+                  </span>
+                </div>
+                <div class="form-group form-primary form-static-label"
+                  *ngIf=" angForm.controls['name'].invalid &&(angForm.controls['name'].dirty || angForm.controls['name'].touched)"
+                  class="alert alert-danger">
+                  <div *ngIf="angForm.controls['name'].errors?.required ||angForm.controls['name'].errors?.pattern">
+                    This is required field
+                  </div>
+                </div>
+              </div>
+              <!--End of Name -->
+              <!--Start of Department -->
+              <div class="col-sm-2">
+                <label for="department"><i class="fa-solid fa-building lbl-ic" aria-hidden="true"></i>Department<sub class="required">* </sub></label>
+              </div>
+              <div class="col-sm">
+                <div class="form-group input-group">
+                  <span class="border-lable-flt">
+
+                    <!-- static dropdown -->
+                    <ng-select id="department" [(ngModel)]="ngDepartment" bindLabel="label" bindValue="value"
+                      [ngClass]="{'form-submitted': formSubmitted}" title="Compulsory Selection"
+                      placeholder="Select Department Name" formControlName="department">
+                      <ng-option *ngFor="let values of departmentname" [value]="values">
+                        {{values.label}}</ng-option>
+                    </ng-select>
+                  </span>
+                </div>
+                <div class="form-group form-primary form-static-label"
+                  *ngIf=" angForm.controls['department'].invalid &&(angForm.controls['department'].dirty || angForm.controls['department'].touched)"
+                  class="alert alert-danger">
+                  <div
+                    *ngIf="angForm.controls['department'].errors?.required ||angForm.controls['department'].errors?.pattern">
+                    This is required field
+                  </div>
+                </div>
+
+              </div>
+              <!--End of Department -->
+            </div>
+            <!--Start of Scheme Name -->
+            <div class="row frow frow-1">
+              <div class="col-sm-2">
+                <label for="schemeName"><i class="fa-solid fa-diagram-project lbl-ic" aria-hidden="true"></i>Scheme Name<sub class="required">* </sub></label>
+              </div>
+              <div class="col-sm-6">
+                <div class="form-group input-group">
+                  <span class="border-lable-flt">
+                    <!-- <ng-select [(ngModel)]="selectschemename" formControlName="schemeName"
+                      [ngClass]="{'form-submitted': formSubmitted}" required placeholder="Select Scheme Name">
+                      <ng-option *ngFor="let type of schemename" [value]="type.name">{{ type.name }}</ng-option>
+                    </ng-select> -->
+                    <ng-select id="schemeName" bindValue="value" bindLabel="label" [(ngModel)]="ngschemename"
+                      [ngClass]="{'form-submitted': formSubmitted}" title="Compulsory Selection"
+                      placeholder="Select Scheme Name" formControlName="schemeName">
+                      <ng-option *ngFor="let values of schemename" [value]="values">
+                        {{values.label}}</ng-option>
+                    </ng-select>
+                  </span>
+                </div>
+                <div class="form-group form-primary form-static-label"
+                  *ngIf=" angForm.controls['schemeName'].invalid &&(angForm.controls['schemeName'].dirty || angForm.controls['schemeName'].touched)"
+                  class="alert alert-danger">
+                  <div
+                    *ngIf="angForm.controls['schemeName'].errors?.required ||angForm.controls['schemeName'].errors?.pattern">
+                    This is required field
+                  </div>
+                </div>
+
+              </div>
+            </div>
+            <!--End of Scheme Name -->
+            <!--Start of Project Title -->
+            <div class="row frow frow-1">
+              <div class="col-sm-2">
+                <label for="projectTitle"><i class="fa-solid fa-file-signature lbl-ic" aria-hidden="true"></i>Project Title<sub class="required">* </sub></label>
+              </div>
+              <div class="col-sm-6">
+                <div class="form-group input-group">
+                  <span class="border-lable-flt">
+                    <input type="text" name="projectTitle" class="form-control" placeholder="Enter Project Title"
+                      onblur="this.placeholder = 'Enter Project Title'" id="projectTitle" style="text-transform: capitalize" title="Input allowed only  A-Z a-z (Space)"
+                      formControlName="projectTitle" [ngClass]="{'form-submitted': formSubmitted}" required />
+                  </span>
+                </div>
+                <div class="form-group form-primary form-static-label"
+                  *ngIf=" angForm.controls['projectTitle'].invalid &&(angForm.controls['projectTitle'].dirty || angForm.controls['projectTitle'].touched)"
+                  class="alert alert-danger">
+                  <div
+                    *ngIf="angForm.controls['projectTitle'].errors?.required ||angForm.controls['projectTitle'].errors?.pattern">
+                    This is required field
+                  </div>
+                </div>
+
+              </div>
+            </div>
+            <!--End of Project Title -->
+            <!--Start of Funding Agency -->
+            <div class="row frow frow-1">
+              <div class="col-sm-2">
+                <label for="fundAgency"><i class="fa-solid fa-building-columns lbl-ic" aria-hidden="true"></i>Funding Agency<sub class="required">* </sub></label>
+              </div>
+              <div class="col-sm-6">
+                <div class="form-group input-group">
+                  <span class="border-lable-flt">
+                    <ng-select id="fundAgency" [(ngModel)]="ngfundAgency" formControlName="fundAgency"
+                      title="Compulsory Selection" bindValue="value" bindLabel="label"
+                      [ngClass]="{'form-submitted': formSubmitted}" placeholder="Select Funding Agency" required>
+                      <ng-option *ngFor="let values of fundAgencyname" [value]="values">
+                        {{values.label}}</ng-option>
+                    </ng-select>
+                  </span>
+                </div>
+                <div class="form-group form-primary form-static-label"
+                  *ngIf=" angForm.controls['fundAgency'].invalid &&(angForm.controls['fundAgency'].dirty || angForm.controls['fundAgency'].touched)"
+                  class="alert alert-danger">
+                  <div
+                    *ngIf="angForm.controls['fundAgency'].errors?.required ||angForm.controls['fundAgency'].errors?.pattern">
+                    This is required field
+                  </div>
+                </div>
+
+              </div>
+            </div>
+            <div>
+
+            </div>
+            <!--End of Funding Agency-->
+          </div>
+          <!--End of div containing components common to all forms  -->
+            </div>
+</div></section>
+            
+
+            <section class="fsec" id="sec-2"><header class="fsec-h"><span class="fsec-n fsec-ic fsec-c-teal"><i class="fa-solid fa-cart-shopping"></i></span><div><h6>Proposed Item Purchase Request</h6><p>Review the items and totals.</p></div><span class="fsec-count">Step 2 of 2</span></header><div class="fsec-b">
+<div class="col-sm-12" style="width: 100%;">
+         
+              <div class="row frow">
+              <!-- Duration -->
+              <div class="col-sm-2">
+                <label for="duration"><i class="fa-solid fa-hourglass-half lbl-ic" aria-hidden="true"></i>Duration<sub class="required">* </sub></label>
+              </div>
+              <div class="col-sm-2">
+                    <div class="form-group input-group">
+                      <span class="border-lable-flt" style="width: 70%;">
+                        <ng-select [(ngModel)]="selectedDuration" formControlName="duration" placeholder="Select Duration"
+                    [ngClass]="{'form-submitted': formSubmitted}">
+                    <ng-option *ngFor='let in of counter(100) ;let i = index'>{{i + 1}}</ng-option>
+                    <!-- <ng-option *ngFor="let type of selectdurationno" [value]="type.name">{{ type.name }}</ng-option> -->
+                  </ng-select>
+                      </span>
+                      <span id="custicon"><label for="duration"><i class="fa-solid fa-hourglass-half lbl-ic" aria-hidden="true"></i>Months</label></span>
+    
+                    </div>
+                    <div class="form-group form-primary form-static-label"
+                      *ngIf=" angForm.controls['duration'].invalid &&(angForm.controls['duration'].dirty || angForm.controls['duration'].touched)"
+                      class="alert alert-danger">
+                      <div
+                        *ngIf="angForm.controls['duration'].errors?.required ||angForm.controls['duration'].errors?.pattern||
+                        angForm.controls['duration'].errors?.min || 
+                        angForm.controls['duration'].errors?.max">
+                        This is required field
+                      </div>
+                    </div>
+              </div>
+              <!--End of  Duration -->
+                <div class="col-sm-2">
+                  <label for="proposedAmt"><i class="fa-solid fa-indian-rupee-sign lbl-ic" aria-hidden="true"></i>Proposed Amount &nbsp;<span class="fa fa-inr"></span></label>
+                </div>
+                <!-- <div class="col-sm" style="max-width: 2%;">
+                  <span class="fa fa-inr"></span>
+                </div> -->
+                <div class="col-sm-2">
+                  <div class="form-group input-group">
+                    <span class="border-lable-flt">
+                      <input type="amount" name="proposedAmt" class="form-control" placeholder="Enter Proposed Amount"
+                        id="proposedAmt" pattern="\d{1,20}(\.\d{2})?" (keypress)="
+                          (($event.charCode >= 48 && $event.charCode < 58) ||
+                            $event.charCode == 46)
+                        " maxlength="10" formControlName="proposedAmt" style="text-align: right"
+                        title="Input allowed only  0-9" (focusout)="decimalAllContent($event)" />
+                    </span>
+                  </div>
+                  <div class="form-group form-primary form-static-label" *ngIf="
+                      angForm.controls['proposedAmt'].invalid &&
+                      (angForm.controls['proposedAmt'].dirty ||
+                        angForm.controls['proposedAmt'].touched)
+                    " class="alert alert-danger">
+                    <div *ngIf="
+                        angForm.controls['proposedAmt'].errors?.required ||
+                        angForm.controls['proposedAmt'].errors?.pattern
+                      ">
+                      This is required field
+                    </div>
+                  </div>
+                </div>
+
+               
+              </div>
+            <!-- </ng-container> -->
+            <!-- <ng-container *ngIf="router.url === '/proposalpermissions/approvedItemPurchasePermission'"> -->
+              <div class="row frow">
+                <div class="col-sm-2">
+                  <label for="BudgetHead"><i class="fa-solid fa-indian-rupee-sign lbl-ic" aria-hidden="true"></i>Budget Head</label>
+                </div>
+                <div class="col-sm-2">
+                  <div class="form-group input-group">
+                    <span class="border-lable-flt">
+                      <input type="text" name="BudgetHead" class="form-control rupee-txt" style="text-transform: capitalize"
+                        placeholder="Enter Budget Head" id="BudgetHead" pattern="^[A-Za-z0-9\./ -]+$"
+                        title="Input allowed only  A-Z a-z 0-9 (Space)" (keypress)="
+                              (($event.charCode >= 65 && $event.charCode <= 90) ||
+                                ($event.charCode >= 97 && $event.charCode <= 122) ||
+                                ($event.charCode >= 48 && $event.charCode < 58) ||
+                                $event.charCode <= 32 ||
+                                $event.charCode == 46 ||
+                                $event.charCode == 45 ||
+                                $event.charCode == 47)
+                            " formControlName="BudgetHead" />
+                    </span>
+                  </div>
+                  <div class="form-group form-primary form-static-label" *ngIf="
+                          angForm.controls['BudgetHead'].invalid &&
+                          (angForm.controls['BudgetHead'].dirty ||
+                            angForm.controls['BudgetHead'].touched)
+                        " class="alert alert-danger">
+                    <div *ngIf="
+                            angForm.controls['BudgetHead'].errors?.required ||
+                            angForm.controls['BudgetHead'].errors?.pattern
+                          ">
+                      This is required field
+                    </div>
+                  </div>
+                </div>
+                <div class="col-sm-2">
+                  <label for="SanctionedAmount"><i class="fa-solid fa-stamp lbl-ic" aria-hidden="true"></i>Sanctioned Amount &nbsp;<span class="fa fa-inr"></span></label>
+                </div>
+                <!-- <div class="col-sm" style="max-width: 2%;">
+                  <span class="fa fa-inr"></span>
+                </div> -->
+                <div class="col-sm-2">
+                  <div class="form-group input-group">
+                    <span class="border-lable-flt">
+                      <input type="amount" name="SanctionedAmount" class="form-control" placeholder="Enter Sanctioned Amount"
+                        id="SanctionedAmount" pattern="\d{1,20}(\.\d{2})?" (keypress)="
+                              (($event.charCode >= 48 && $event.charCode < 58) ||
+                                $event.charCode == 46)
+                            " maxlength="10" formControlName="SanctionedAmount" style="text-align: right"
+                        title="Input allowed only  0-9" (focusout)="decimalAllContent($event)" />
+                    </span>
+                  </div>
+                  <div class="form-group form-primary form-static-label" *ngIf="
+                          angForm.controls['SanctionedAmount'].invalid &&
+                          (angForm.controls['SanctionedAmount'].dirty ||
+                            angForm.controls['SanctionedAmount'].touched)
+                        " class="alert alert-danger">
+                    <div *ngIf="
+                            angForm.controls['SanctionedAmount'].errors?.required ||
+                            angForm.controls['SanctionedAmount'].errors?.pattern
+                          ">
+                      This is required field
+                    </div>
+                  </div>
+                </div>
+                <div class="col-sm-2">
+                  <label for="ReceivedAmount"><i class="fa-solid fa-hand-holding-dollar lbl-ic" aria-hidden="true"></i>Received Amount &nbsp;<span class="fa fa-inr"></span></label>
+                </div>
+                <!-- <div class="col-sm" style="max-width: 2%;">
+                  <span class="fa fa-inr"></span>
+                </div> -->
+                <div class="col-sm-2">
+                  <div class="form-group input-group">
+                    <span class="border-lable-flt">
+                      <input type="amount" name="ReceivedAmount" class="form-control" placeholder="Enter Received Amount"
+                        id="ReceivedAmount" pattern="\d{1,20}(\.\d{2})?" (keypress)="
+                              (($event.charCode >= 48 && $event.charCode < 58) ||
+                                $event.charCode == 46)
+                            " maxlength="10" formControlName="ReceivedAmount" style="text-align: right"
+                        title="Input allowed only  0-9" (focusout)="decimalAllContent($event)" />
+                    </span>
+                  </div>
+                  <div class="form-group form-primary form-static-label" *ngIf="
+                          angForm.controls['ReceivedAmount'].invalid &&
+                          (angForm.controls['ReceivedAmount'].dirty ||
+                            angForm.controls['ReceivedAmount'].touched)
+                        " class="alert alert-danger">
+                    <div *ngIf="
+                            angForm.controls['ReceivedAmount'].errors?.required ||
+                            angForm.controls['ReceivedAmount'].errors?.pattern
+                          ">
+                      This is required field
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-sm-2">
+                  <label for="ExpenditureDone"><i class="fa-solid fa-calendar-days lbl-ic" aria-hidden="true"></i>Expenditure Done &nbsp;<span class="fa fa-inr"></span></label>
+                </div>
+                <!-- <div class="col-sm" style="max-width: 2%;">
+                  <span class="fa fa-inr"></span>
+                </div> -->
+                <div class="col-sm-2">
+                  <div class="form-group input-group">
+                    <span class="border-lable-flt">
+                      <input type="amount" name="ExpenditureDone" class="form-control" placeholder="Enter Expenditure Amount"
+                        id="ExpenditureDone" pattern="\d{1,20}(\.\d{2})?" (keypress)="
+                              (($event.charCode >= 48 && $event.charCode < 58) ||
+                                $event.charCode == 46)
+                            " maxlength="10" formControlName="ExpenditureDone" style="text-align: right"
+                        title="Input allowed only  0-9" (focusout)="decimalAllContent($event)" />
+                    </span>
+                  </div>
+                  <div class="form-group form-primary form-static-label" *ngIf="
+                          angForm.controls['ExpenditureDone'].invalid &&
+                          (angForm.controls['ExpenditureDone'].dirty ||
+                            angForm.controls['ExpenditureDone'].touched)
+                        " class="alert alert-danger">
+                    <div *ngIf="
+                            angForm.controls['ExpenditureDone'].errors?.required ||
+                            angForm.controls['ExpenditureDone'].errors?.pattern
+                          ">
+                      This is required field
+                    </div>
+                  </div>
+                </div>
+                <div class="col-sm-3">
+                  <label for="UsableBalance"><i class="fa-solid fa-calendar lbl-ic" aria-hidden="true"></i>Usable Balance (Current Year) &nbsp;<span class="fa fa-inr"></span></label>
+                </div>
+                <!-- <div class="col-sm" style="max-width: 2%;">
+                  <span class="fa fa-inr"></span>
+                </div> -->
+                <div class="col-sm-2">
+                  <div class="form-group input-group">
+                    <span class="border-lable-flt">
+                      <input type="amount" name="UsableBalance" class="form-control" placeholder="Enter Usable Balance"
+                        id="UsableBalance" pattern="\d{1,20}(\.\d{2})?" (keypress)="
+                              (($event.charCode >= 48 && $event.charCode < 58) ||
+                                $event.charCode == 46)
+                            " maxlength="10" formControlName="UsableBalance" style="text-align: right"
+                        title="Input allowed only  0-9" (focusout)="decimalAllContent($event)" />
+                    </span>
+                  </div>
+                  <div class="form-group form-primary form-static-label" *ngIf="
+                          angForm.controls['UsableBalance'].invalid &&
+                          (angForm.controls['UsableBalance'].dirty ||
+                            angForm.controls['UsableBalance'].touched)
+                        " class="alert alert-danger">
+                    <div *ngIf="
+                            angForm.controls['UsableBalance'].errors?.required ||
+                            angForm.controls['UsableBalance'].errors?.pattern
+                          ">
+                      This is required field
+                    </div>
+                  </div>
+                </div>
+                <div class="col-sm-2">
+                 
+                </div>
+                <div class="col-sm">
+                </div>
+              </div>
+   
+              <div class="row">
+                <div class="col-sm">
+                  <label class="title"><i class="fa-solid fa-cart-shopping lbl-ic" aria-hidden="true"></i>Proposed Item Purchase Request</label>
+                </div>
+              </div>
+          <div class="div" style="border: 1px solid gray; padding: 10px; margin-bottom: 10px">
+            <!-- static ng-select -->
+  
+            <div class="row">
+              <div class="col-sm-3">
+                <label for="selectType"><i class="fa-solid fa-layer-group lbl-ic" aria-hidden="true"></i>Select Type</label>
+                <div class="form-group input-group">
+                  <span class="border-lable-flt">
+                    <ng-select [(ngModel)]="selectedType" formControlName="selectType" placeholder="Select Type" bindLabel="label" bindValue="value">
+                      <ng-option *ngFor="let type of Types" [value]="type.name">{{ type.name }}</ng-option>
+                    </ng-select>
+                  </span>
+                </div>
+                <div class="form-group form-primary form-static-label" *ngIf="
+                        angForm.controls['selectType'].invalid &&
+                        (angForm.controls['selectType'].dirty ||
+                          angForm.controls['selectType'].touched)
+                      " class="alert alert-danger mt-2">
+                  <div *ngIf="angForm.controls['selectHead'].errors?.required">
+                    This is required field
+                  </div>
+                </div>
+              </div> 
+              <div class="col-sm-3">
+                <label for="selectHead"><i class="fa-solid fa-sitemap lbl-ic" aria-hidden="true"></i>Select Head</label>
+                <div class="form-group input-group">
+                  <span class="border-lable-flt">
+                    <!-- <ng-select [(ngModel)]="selectedHead" formControlName="selectHead" placeholder="selecte Head">
+                      <ng-option *ngFor="let head of Heads" [value]="head.name">{{ head.name }}</ng-option>
+                    </ng-select> -->
+                    <ng-select id="selectHead" [items]="selectHead" [(ngModel)]="ngselectHead" bindLabel="label" bindValue="value"
+                    formControlName="selectHead" title="Compulsory Selection" (change)="getcode($event)"
+                    [ngClass]="{'form-submitted': formSubmitted}" placeholder="select Head">
+                    <ng-option *ngFor="let values of selectHead" [value]="values">
+                      {{values.label}}</ng-option>
+                  </ng-select>
+                  </span>
+                </div>
+                <div class="form-group form-primary form-static-label" *ngIf="
+                        angForm.controls['selectHead'].invalid &&
+                        (angForm.controls['selectHead'].dirty ||
+                          angForm.controls['selectHead'].touched)
+                      " class="alert alert-danger mt-2">
+                  <div *ngIf="angForm.controls['selectHead'].errors?.required">
+                    This is required field
+                  </div>
+                </div>
+              </div>
+              <div class="col-sm-3">
+                <label for="selectSubHead"><i class="fa-solid fa-sitemap lbl-ic" aria-hidden="true"></i>Select Sub Head</label>
+                <div class="form-group input-group">
+                  <span class="border-lable-flt">
+                    <!-- <ng-select [(ngModel)]="selectedSubHead" formControlName="selectSubHead"
+                      placeholder="Select Sub Head">
+                      <ng-option *ngFor="let Subhead of Subheads" [value]="Subhead.name">{{ Subhead.name }}
+                      </ng-option>
+                    </ng-select> -->
+                    <ng-select id="selectSubHead" [items]="selectSubHead" [(ngModel)]="ngselectSubHead" bindLabel="label" bindValue="value"
+                    formControlName="selectSubHead" title="Compulsory Selection"
+                    [ngClass]="{'form-submitted': formSubmitted}" placeholder="select Sub Head" required>
+                    <ng-option *ngFor="let values of selectSubHead" [value]="values">
+                      {{values.label}}</ng-option>
+                  </ng-select>
+                  </span>
+                </div>
+                <div class="form-group form-primary form-static-label" *ngIf="
+                        angForm.controls['selectSubHead'].invalid &&
+                        (angForm.controls['selectSubHead'].dirty ||
+                          angForm.controls['selectSubHead'].touched)
+                      " class="alert alert-danger mt-2">
+                  <div *ngIf="angForm.controls['selectSubHead'].errors?.required">
+                    This is required field
+                  </div>
+                </div>
+              </div>
+              <div class="col-sm-3">
+                <label for="equimentQty"><i class="fa-solid fa-boxes-stacked lbl-ic" aria-hidden="true"></i>Equipment Qty</label>
+                <!-- <div class="form-group input-group">
+                  <span class="border-lable-flt">
+                    <ng-select [(ngModel)]="selectequimentQty" formControlName="equimentQty"
+                      placeholder="Select Equipment Qty">
+                      <ng-option *ngFor="let car of equimentQty" [value]="car.name">{{ car.name }}</ng-option>
+                    </ng-select>
+                  </span>
+                </div> -->
+                <div class="form-group input-group">
+                  <span class="border-lable-flt" style="width: 75%;">
+                    <input type="text" name="equimentQty" class="form-control" placeholder="Enter Equipment Qty"
+                      id="equimentQty" pattern="^[0-9\./ -]+$" (keypress)="
+                      (($event.charCode >= 48 && $event.charCode < 58) ||
+                        $event.charCode == 46)
+                    " maxlength="4" formControlName="equimentQty" style="text-align: right"
+                      title="Input allowed only  0-9" required />
+                  </span>
+                </div>
+                <div class="form-group form-primary form-static-label" *ngIf="
+                        angForm.controls['equimentQty'].invalid &&
+                        (angForm.controls['equimentQty'].dirty ||
+                          angForm.controls['equimentQty'].touched)
+                      " class="alert alert-danger mt-2">
+                  <div *ngIf="angForm.controls['equimentQty'].errors?.required">
+                    This is required field
+                  </div>
+                </div>
+                <span id="Addicon">
+                  <button type="button"  *ngIf="showbtn" id="selectaddbtn" ngbTooltip="Add New Data"
+                  (click)="AddData()">
+                  <i class="fa fa-fw fa-plus-circle field-icon"></i>
+                </button>
+                <button type="button"  *ngIf="updateshowbtn" id="selectaddbtn"  (click)="updateData()">
+                  <i class="fa fa-fw fa-plus-circle field-icon"></i>
+                </button>
+                </span>
+              </div>
+  
+
+            </div>
+            <div class="row">
+              <div class="col-12">
+                <div class="table-responsive">
+                  <table class="table table-striped table-bordered table-hover">
+                    <!-- <tr style=" background-image: -webkit-linear-gradient(top, #dae7f6, #cddef3 45%, #abc7ec 46%, #abc7ec 50%, #b8cfee 51%, #cbddf3)!important;"> -->
+                      <thead>
+                      <th>Action</th>
+                      <th>Select Type</th>
+                      <th>Select Head</th>
+                      <th>Select Sub Head</th>
+                      <th class="td_right">Equipment Qty</th>
+                      <!-- <th>Estimated Cost</th> -->
+                      </thead>
+                    <!-- </tr> -->
+                    <tbody *ngIf="multigrid?.length != 0">
+
+                      <tr *ngFor="
+                              let data of multigrid;
+                              let indexOfelement = index
+                            ">
+                        <td>
+                          <div class="row">
+                            <div class="col-sm">
+                              <span class="fa fa-fw fa-edit field-icon" id="editbutton"
+                                (click)="editgrid(indexOfelement)" placement="right" ngbTooltip="Edit"></span>
+                              &nbsp;&nbsp;&nbsp;&nbsp;
+                              <span class="fa fa-fw fa-trash-o" id="deletebutton" (click)="delgrid(indexOfelement)"
+                                placement="right" ngbTooltip="Delete"></span>
+                            </div>
+                          </div>
+                        </td>
+                        <td>{{ data.selectType }}</td>
+                        <td>{{ data.selectHead }}</td>
+                        <td>{{ data.selectSubHead }}</td>
+                        <td class="td_right">{{ data.equimentQty }}</td>
+                        <!-- <td>{{ data.estimatedCost }}</td> -->
+                      </tr>
+                    </tbody>
+                    <tbody *ngIf="multigrid?.length == 0">
+                      <tr>
+                        <td colspan="6" class="no-data-available">
+                          <label style="margin-left:48% ;"><i class="fa-solid fa-hashtag lbl-ic" aria-hidden="true"></i>No data!</label> 
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+            <div class="row frow">
+              <div class="col-sm-2">
+                <label for="estimatedCost"><i class="fa-solid fa-calculator lbl-ic" aria-hidden="true"></i>Estimated Cost &nbsp;&nbsp;<span><span class="fa fa-inr"></span></span></label>
+              </div>  
+              <div class="col-sm-2">
+               <div class="form-group input-group">
+                  <span class="border-lable-flt">
+                    <input type="amount" name="estimatedCost" class="form-control" placeholder="Estimated Cost"
+                      id="estimatedCost" pattern="\d{1,20}(\.\d{2})?" (keypress)="
+                            (($event.charCode >= 48 && $event.charCode < 58) ||
+                              $event.charCode == 46)
+                          " maxlength="10" formControlName="estimatedCost" style="text-align: right"
+                      title="Input allowed only  0-9" (focusout)="decimalAllContent($event)" />
+                  </span>
+                </div>
+                <div class="form-group form-primary form-static-label" *ngIf="
+                        angForm.controls['estimatedCost'].invalid &&
+                        (angForm.controls['estimatedCost'].dirty ||
+                          angForm.controls['estimatedCost'].touched)
+                      " class="alert alert-danger mt-2">
+                  <div *ngIf="angForm.controls['estimatedCost'].errors?.required">
+                    This is required field
+                  </div>
+                </div>
+              </div>
+              <!-- <div class="col-sm">
+                <label>Proposed Quotation</label>
+                <input type="file" id="fileupload" formControlName="proposedQuotation"/>
+              </div> -->
+
+              <div class="col-sm-2">
+                <label for="purchaseQty"><i class="fa-solid fa-boxes-stacked lbl-ic" aria-hidden="true"></i>Purchase Qty</label>
+              </div>  
+              <div class="col-sm-2">
+                <div class="form-group input-group">
+                  <span class="border-lable-flt">
+                    <input type="text" name="purchaseQty" class="form-control" placeholder="Enter Purchase Qty"
+                      id="purchaseQty" pattern="\d{1,20}(\.\d{2})?" (keypress)="
+                            (($event.charCode >= 48 && $event.charCode < 58) ||
+                              $event.charCode == 46)
+                          " maxlength="10" formControlName="purchaseQty"  style="text-align: right"
+                      title="Input allowed only  0-9" />
+                  </span>
+                </div>
+                <div class="form-group form-primary form-static-label" *ngIf="
+                        angForm.controls['purchaseQty'].invalid &&
+                        (angForm.controls['purchaseQty'].dirty ||
+                          angForm.controls['purchaseQty'].touched)
+                      " class="alert alert-danger mt-2">
+                  <div *ngIf="angForm.controls['purchaseQty'].errors?.required">
+                    This is required field
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-sm-2">
+                <label for="actualcost"><i class="fa-solid fa-indian-rupee-sign lbl-ic" aria-hidden="true"></i>Actual Cost &nbsp;<span class="fa fa-inr"></span></label>
+              </div>  
+              <div class="col-sm-2">
+                <div class="form-group input-group">
+                  <!-- <span>
+                    <span class="fa fa-inr"></span>
+                  </span> -->
+                  <span class="border-lable-flt">
+                    <input type="amount" name="actualcost" class="form-control" placeholder="Enter As Actual Cost"
+                      id="actualcost" pattern="\d{1,20}(\.\d{2})?" (keypress)="
+                            (($event.charCode >= 48 && $event.charCode < 58) ||
+                              $event.charCode == 46)
+                          " maxlength="10" formControlName="actualcost" style="text-align: right"
+                      title="Input allowed only  0-9" (focusout)="decimalAllContent($event)" />
+                  </span>
+                </div>
+                <div class="form-group form-primary form-static-label" *ngIf="
+                        angForm.controls['actualcost'].invalid &&
+                        (angForm.controls['actualcost'].dirty ||
+                          angForm.controls['actualcost'].touched)
+                      " class="alert alert-danger mt-2">
+                  <div *ngIf="angForm.controls['actualcost'].errors?.required">
+                    This is required field
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="row">
+              <!-- <div class="col-sm-2" >
+                <label for="proposedQuotation">Proposed Quotation</label>
+              </div> -->
+
+              <div class="col-sm-2">
+                <label for="proposedQuotation">Proposed Quotation</label>
+              </div>  
+              <div class="col-sm-2">
+                <div class="input-group">
+                  <div class="input-group-prepend">
+                    <span class="input-group-text">
+                      <i class="fa fa-upload" aria-hidden="true"></i>
+                    </span>
+                  </div>
+                  <input type="file" name="proposedQuotation" class="form-control" placeholder=" " id="proposedQuotation"
+                    formControlName="proposedQuotation">
+                </div>
+              </div>
+
+              <!-- <div class="col-sm-3">
+                <label>Attach Bill</label>
+                <input type="file" id="fileupload" formControlName="attachbill"/>
+              </div> -->
+              <!-- <div class="col-sm-2" >
+                <label for="attachbill">Attach Bill</label>
+              </div> -->
+
+              <div class="col-sm-2">
+                <label for="attachbill"><i class="fa-solid fa-paperclip lbl-ic" aria-hidden="true"></i>Attach Bill</label>
+              </div>  
+              <div class="col-sm-2">
+                <div class="input-group">
+                  <div class="input-group-prepend">
+                    <span class="input-group-text">
+                      <i class="fa fa-upload" aria-hidden="true"></i>
+                    </span>
+                  </div>
+                  <!-- onclick="showType(this)" -->
+                  <input type="file" name="attachbill" class="form-control" placeholder=" " id="attachbill"
+                    formControlName="attachbill" [ngClass]="{'form-submitted': formSubmitted}"
+                    (change)="onSelectFile($event)" style="width: 70%;" />
+                  <span class="fa fa-file-pdf-o" *ngIf="showPdf" id="iconcss"></span>
+                  <span class="fa fa-file-word-o" *ngIf="showWord" id="iconcss"></span>
+                  <span class="fa fa-file-excel-o" *ngIf="showExcel" id="iconcss"></span>
+                  <span class="fa fa-file" *ngIf="showOther" id="iconcss"></span>
+
+                </div>
+                <div class="col-xl-4 col-lg-4 col-md-4 col-sm-4 col-12" *ngIf="showImage">
+
+                  <img [src]="url1" class="form-control" style="height: 100px; width: 200px; margin-bottom: 10px;
+                  margin-top: 10px;">
+
+                </div>
+                <div class="form-group form-primary form-static-label"
+                  *ngIf=" angForm.controls['attachbill'].invalid &&(angForm.controls['attachbill'].dirty || angForm.controls['attachbill'].touched)"
+                  class="alert alert-danger">
+                  <div
+                    *ngIf="angForm.controls['attachbill'].errors?.required ||angForm.controls['attachbill'].errors?.pattern">
+                    This is required field
+                  </div>
+                </div>
+              </div>
+              <!-- <div class="col-sm-2">
+                <div class="input-group">
+                  <div class="input-group-prepend">
+                    <span class="input-group-text">
+                      <i class="fa fa-upload" aria-hidden="true"></i>
+                    </span>
+                  </div>
+                  <input type="file" name="attachbill" class="form-control" placeholder=" " id="attachbill"
+                    formControlName="attachbill">
+                </div>
+              </div> -->
+            </div>
+          </div>
+          <div class="row mt-3">
+            <div class="col-sm-12">
+              <div style="float: right">
+                <button class="btn btn-outline-primary btn-sm" *ngIf="showButton" (click)="submit($event)">
+                  Submit</button>&nbsp;&nbsp;
+                <!-- <button class="btn btn-outline-primary btn-sm" *ngIf="showButton" (click)="reset()">
+                  Back
+                </button> -->
+              </div>
+            </div>
+          </div>
+            <!-- </ng-container> -->
+            <!-- <ng-container *ngIf="router.url === '/proposalpermissions/approvedItemPurchasePermission'"> -->
+              <div class="row frow frow-1" style=" margin-top: 20px;">
+                <div class="col-sm-2">
+                  <label for="EComment"><i class="fa-solid fa-comment-dots lbl-ic" aria-hidden="true"></i>Enter Your Comments</label>
+                </div>
+                <div class="col-sm">
+                  <div class="form-group input-group">
+                    <span class="border-lable-flt">
+                      <input type="text" name="EComment" class="form-control" placeholder="Enter Comment " id="EComment" maxlength="2000"
+                        pattern="^[A-Za-z\./ -]+$" (keypress)="
+                              (($event.charCode >= 65 && $event.charCode <= 90) ||
+                                ($event.charCode >= 97 && $event.charCode <= 122) ||
+                                $event.charCode <= 32 ||
+                                $event.charCode == 46 ||
+                                $event.charCode == 45 ||
+                                $event.charCode == 47)
+                            " style="text-transform: capitalize" title="Input allowed only  A-Z a-z (Space)"
+                        formControlName="EComment" required />
+                    </span>
+                  </div>
+                  <div class="form-group form-primary form-static-label" *ngIf="
+                          angForm.controls['EComment'].invalid &&
+                          (angForm.controls['EComment'].dirty ||
+                            angForm.controls['EComment'].touched)
+                        " class="alert alert-danger">
+                    <div *ngIf="
+                            angForm.controls['EComment'].errors?.required ||
+                            angForm.controls['EComment'].errors?.pattern
+                          ">
+                      This is required field
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="row mt-3">
+                <div class="col-sm-12">
+                  <div style="float: right">
+                    <button class="btn btn-outline-primary btn-sm" *ngIf="showButton" (click)="submit($event)">
+                      Approve</button>&nbsp;&nbsp;
+                    <button class="btn btn-outline-primary btn-sm" *ngIf="showButton" (click)="reset()">
+                      Reject
+                    </button>
+                  </div>
+                </div>
+              </div>
+            <!-- </ng-container> -->
+         
+            </div>
+</div></section>
+            
+
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+
+
+
+
+

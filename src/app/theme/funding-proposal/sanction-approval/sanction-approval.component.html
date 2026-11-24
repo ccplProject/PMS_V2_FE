@@ -1,0 +1,818 @@
+﻿<div class="row">
+    <div class="col-sm-12" style="width: 100%;">
+        <div class="card">
+            <div class="card-header pms-page-head">
+                <h5><i class="fa-solid fa-comments head-ic head-c-indigo"></i>Sanction Approval</h5>
+                <h6 class="pms-req-note">
+                    Fields marked with (<sub class="required">*</sub>) are mandatory
+                </h6>
+            </div>
+            <div class="card-block">
+                <form class="pms-form" action="javascript:" [formGroup]="angForm" novalidate>
+<!-- step navigator (design only: scrolls to the section) -->
+<ol class="fsteps">
+<li><a href="javascript:" onclick="document.getElementById('sec-1').scrollIntoView({behavior:'smooth'})"><span class="n n-blue"><i class="fa-solid fa-clipboard-list"></i></span>Details</a></li>
+<li><a href="javascript:" onclick="document.getElementById('sec-2').scrollIntoView({behavior:'smooth'})"><span class="n n-amber"><i class="fa-solid fa-folder-open"></i></span>Documents</a></li>
+<li><a href="javascript:" onclick="document.getElementById('sec-3').scrollIntoView({behavior:'smooth'})"><span class="n n-green"><i class="fa-solid fa-indian-rupee-sign"></i></span>Budget Distribution</a></li>
+</ol>
+
+                    <div class="col-sm-12" style="width: 100%;">
+                        <section class="fsec" id="sec-1"><header class="fsec-h"><span class="fsec-n fsec-ic fsec-c-blue"><i class="fa-solid fa-clipboard-list"></i></span><div><h6>Details</h6><p>Fill in the details below. Fields marked * are mandatory.</p></div><span class="fsec-count">Step 1 of 3</span></header><div class="fsec-b">
+<div class="div">
+                            <div class="row" *ngIf="showFields">
+                                <div class="col-sm-6" style="float: left;">
+                                    <label class="text-primary" style="font-size: 15px; font-weight: bold;"><i class="fa-solid fa-hashtag lbl-ic" aria-hidden="true"></i> Transaction
+                                        Number
+                                        &nbsp;&nbsp;&nbsp;&nbsp;<label
+                                            style="font-size: 15px;float: right;color: black;">{{updateID}}</label></label>
+                                </div>
+                                <div class="col-sm-6" style="right: 0;">
+                                    <label class="text-primary"
+                                        style="font-size: 15px;float: right; font-weight: bold;"><i class="fa-solid fa-calendar-days lbl-ic" aria-hidden="true"></i> Date
+                                        &nbsp;&nbsp;&nbsp;&nbsp;
+                                        <label style="font-size: 15px;float: right;color: black;">{{AddDate}}</label>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="row frow">
+                                <div class="col-sm-2">
+                                    <label for="name"><i class="fa-solid fa-user lbl-ic" aria-hidden="true"></i>Name<sub class="required">* </sub></label>
+                                </div>
+                                <div class="col-sm">
+                                    <div class="form-group input-group">
+                                        <span class="border-lable-flt">
+                                            <input type="text" name="name" class="form-control"
+                                                placeholder="Enter Name " onblur="this.placeholder = 'Enter Name'"
+                                                id="name" pattern="^[A-Za-z\./ -]+$" (keypress)="
+                      (($event.charCode >= 65 && $event.charCode <= 90) ||
+                        ($event.charCode >= 97 && $event.charCode <= 122) ||
+                        $event.charCode <= 32 ||
+                        $event.charCode == 46 ||
+                        $event.charCode == 45 ||
+                        $event.charCode == 47)
+                    " style="text-transform: capitalize" title="Input allowed only  A-Z a-z (Space)"
+                                                formControlName="name" #autofocus
+                                                [ngClass]="{'form-submitted': formSubmitted}" required maxlength="40"
+                                                disabled />
+                                        </span>
+                                    </div>
+                                    <div class="form-group form-primary form-static-label"
+                                        *ngIf=" angForm.controls['name'].invalid &&(angForm.controls['name'].dirty || angForm.controls['name'].touched)"
+                                        class="alert alert-danger">
+                                        <div
+                                            *ngIf="angForm.controls['name'].errors?.required ||angForm.controls['name'].errors?.pattern">
+                                            This is required field
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-sm-2">
+                                    <label for="department"><i class="fa-solid fa-building lbl-ic" aria-hidden="true"></i>Department<sub class="required">* </sub></label>
+                                </div>
+                                <div class="col-sm">
+                                    <div class="form-group input-group">
+                                        <span class="border-lable-flt">
+
+                                            <ng-select id="department" [(ngModel)]="ngDepartment" bindLabel="label"
+                                                bindValue="value" [ngClass]="{'form-submitted': formSubmitted}"
+                                                title="Compulsory Selection" placeholder="Select Department Name"
+                                                formControlName="department">
+                                                <ng-option *ngFor="let values of departmentname" [value]="values">
+                                                    {{values.label}}</ng-option>
+                                            </ng-select>
+                                        </span>
+                                    </div>
+                                    <div class="form-group form-primary form-static-label"
+                                        *ngIf=" angForm.controls['department'].invalid &&(angForm.controls['department'].dirty || angForm.controls['department'].touched)"
+                                        class="alert alert-danger">
+                                        <div
+                                            *ngIf="angForm.controls['department'].errors?.required ||angForm.controls['department'].errors?.pattern">
+                                            This is required field
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </div>
+                            <div class="row frow frow-1">
+                                <div class="col-sm-2">
+                                    <label for="schemeName"><i class="fa-solid fa-diagram-project lbl-ic" aria-hidden="true"></i>Scheme Name<sub class="required">* </sub></label>
+                                </div>
+                                <div class="col-sm-6">
+                                    <div class="form-group input-group">
+                                        <span class="border-lable-flt">
+                                            <ng-select id="schemeName" bindValue="value" bindLabel="label"
+                                                [(ngModel)]="ngschemename" [ngClass]="{'form-submitted': formSubmitted}"
+                                                title="Compulsory Selection" placeholder="Select Scheme Name"
+                                                formControlName="schemeName">
+                                                <ng-option *ngFor="let values of schemename" [value]="values">
+                                                    {{values.label}}</ng-option>
+                                            </ng-select>
+                                        </span>
+                                    </div>
+                                    <div class="form-group form-primary form-static-label"
+                                        *ngIf=" angForm.controls['schemeName'].invalid &&(angForm.controls['schemeName'].dirty || angForm.controls['schemeName'].touched)"
+                                        class="alert alert-danger">
+                                        <div
+                                            *ngIf="angForm.controls['schemeName'].errors?.required ||angForm.controls['schemeName'].errors?.pattern">
+                                            This is required field
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </div>
+                            <div class="row frow frow-1">
+                                <div class="col-sm-2">
+                                    <label for="projectTitle"><i class="fa-solid fa-file-signature lbl-ic" aria-hidden="true"></i>Project Title<sub class="required">* </sub></label>
+                                </div>
+                                <div class="col-sm-6">
+                                    <div class="form-group input-group">
+                                        <span class="border-lable-flt">
+                                            <input type="text" name="projectTitle" class="form-control"
+                                                placeholder="Enter Project Title"
+                                                onblur="this.placeholder = 'Enter Project Title'" id="projectTitle"
+                                                style="text-transform: capitalize" formControlName="projectTitle"
+                                                [ngClass]="{'form-submitted': formSubmitted}" required disabled />
+                                        </span>
+                                    </div>
+                                    <div class="form-group form-primary form-static-label"
+                                        *ngIf=" angForm.controls['projectTitle'].invalid &&(angForm.controls['projectTitle'].dirty || angForm.controls['projectTitle'].touched)"
+                                        class="alert alert-danger">
+                                        <div
+                                            *ngIf="angForm.controls['projectTitle'].errors?.required ||angForm.controls['projectTitle'].errors?.pattern">
+                                            This is required field
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </div>
+                            <div class="row frow frow-1">
+                                <div class="col-sm-2">
+                                    <label for="fundAgency"><i class="fa-solid fa-building-columns lbl-ic" aria-hidden="true"></i>Funding Agency<sub class="required">* </sub></label>
+                                </div>
+                                <div class="col-sm-6">
+                                    <div class="form-group input-group">
+                                        <span class="border-lable-flt">
+                                            <ng-select id="fundAgency" [(ngModel)]="ngfundAgency"
+                                                formControlName="fundAgency" title="Compulsory Selection"
+                                                bindValue="value" bindLabel="label"
+                                                [ngClass]="{'form-submitted': formSubmitted}"
+                                                placeholder="Select Funding Agency" required>
+                                                <ng-option *ngFor="let values of fundAgencyname" [value]="values">
+                                                    {{values.label}}</ng-option>
+                                            </ng-select>
+                                        </span>
+                                    </div>
+                                    <div class="form-group form-primary form-static-label"
+                                        *ngIf=" angForm.controls['fundAgency'].invalid &&(angForm.controls['fundAgency'].dirty || angForm.controls['fundAgency'].touched)"
+                                        class="alert alert-danger">
+                                        <div
+                                            *ngIf="angForm.controls['fundAgency'].errors?.required ||angForm.controls['fundAgency'].errors?.pattern">
+                                            This is required field
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </div>
+                            <div>
+
+                            </div>
+                        </div>
+                        <div class="row frow">
+                            <div class="col-sm-2">
+                                <label for="duration"><i class="fa-solid fa-hourglass-half lbl-ic" aria-hidden="true"></i>Duration<sub class="required">* </sub></label>
+                            </div>
+                            <div class="col-sm-2">
+                                <div class="form-group input-group">
+                                    <span class="border-lable-flt" style="width: 70%;">
+
+                                        <ng-select [(ngModel)]="selectedDuration" formControlName="duration"
+                                            placeholder="Select Duration" title="Select Duration in months"
+                                            [ngClass]="{'form-submitted': formSubmitted}" (change)="getDuration($event)"
+                                            required>
+                                            <ng-option *ngFor='let in of counter(100) ;let i = index'>{{i + 1}}
+                                            </ng-option>
+                                        </ng-select>
+
+                                    </span>
+                                    <span id="custicon"><label for="duration"><i class="fa-solid fa-hourglass-half lbl-ic" aria-hidden="true"></i>Months</label></span>
+
+                                </div>
+                                <div class="form-group form-primary form-static-label"
+                                    *ngIf=" angForm.controls['duration'].invalid &&(angForm.controls['duration'].dirty || angForm.controls['duration'].touched)"
+                                    class="alert alert-danger">
+                                    <div *ngIf="angForm.controls['duration'].errors?.required ||angForm.controls['duration'].errors?.pattern||
+                        angForm.controls['duration'].errors?.min || 
+                        angForm.controls['duration'].errors?.max">
+                                        This is required field
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-sm-2" style="text-align: right; padding-right: 47px">
+                                <label for="cost"><i class="fa-solid fa-indian-rupee-sign lbl-ic" aria-hidden="true"></i>Cost &nbsp;<span class="fa fa-inr"></span></label>
+                            </div>
+                            <div class="col-sm-2">
+                                <div class="form-group input-group">
+                                    <span class="border-lable-flt">
+                                        <input type="amount" name="cost" class="form-control" placeholder="Enter Cost"
+                                            id="cost" pattern="\d{1,20}(\.\d{2})?" (keypress)="
+                    (($event.charCode >= 48 && $event.charCode < 58) ||
+                      $event.charCode == 46)
+                  " maxlength="10" formControlName="cost" style="text-align: right" title="Input allowed only  0-9"
+                                            (focusout)="decimalAllContent($event)" disabled />
+                                    </span>
+                                </div>
+                                <div class="form-group form-primary form-static-label" *ngIf="
+                angForm.controls['cost'].invalid &&
+                (angForm.controls['cost'].dirty ||
+                  angForm.controls['cost'].touched)
+              " class="alert alert-danger">
+                                    <div *ngIf="
+                  angForm.controls['cost'].errors?.required ||
+                  angForm.controls['cost'].errors?.pattern
+                ">
+                                        This is required field
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="table-responsive">
+                                    <table class="table table-striped table-bordered table-hover compact">
+                                        <thead>
+                                            <th style="max-width: 10px;text-transform: capitalize;">Code</th>
+                                            <th style="text-transform: capitalize;">Description</th>
+                                            <th style="max-width: 25px; text-transform: capitalize;">View Document</th>
+                                        </thead>
+                                        <tbody *ngIf="proposeDoc?.length != 0">
+                                            <tr *ngFor="let data of proposeDoc;
+              let indexOfelement = index">
+                                                <td>{{ indexOfelement + 1 }}</td>
+                                                <td>{{ data.document.NAME }}</td>
+                                                <td style="align-items: center;">
+                                                    <div class="col-sm-2">
+                                                        <span style="font-size: 20px;color: #0f459b; cursor: pointer;"
+                                                            (click)="modalLarge.show();viewImagePreviewdata($event,documentUrl+data.ATTACH_PATH)"
+                                                            placement="right" ngbTooltip="Show Image"
+                                                            class="fa fa-fw fa-eye field-icon"></span>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                        <tbody *ngIf="proposeDoc?.length == 0">
+                                            <tr>
+                                                <td class="no-data-available" colspan="3" style="text-align: center;">No
+                                                    data!
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                    <app-modal-basic #modalLarge [dialogClass]="'modal-lg'">
+                                        <div class="app-modal-header">
+                                            <h4 class="modal-title"> Document </h4>
+                                            <button type="button" class="close basic-close" (click)="modalLarge.hide()">
+                                                <span aria-hidden="true">&times;</span>
+                                            </button>
+                                        </div>
+                                        <div class="app-modal-body">
+                                            <perfect-scrollbar>
+                                                <div class='embed-responsive' style='padding-bottom:60%'>
+                                                    <embed [src]="urlMap1" width="10px" height="50px" />
+                                                </div>
+
+                                            </perfect-scrollbar>
+
+                                        </div>
+
+                                        <!-- <div class="app-modal-footer">
+                      <button type="button" class="btn btn-outline-primary btn-sm"
+                        (click)="modalLarge.hide()">Close</button>
+                    </div> -->
+                                    </app-modal-basic>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="table-responsive">
+                                    <table class="table table-striped table-bordered table-hover compact">
+                                        <thead>
+                                            <th style="max-width: 10px; text-transform: capitalize;">Code</th>
+                                            <th style="text-transform: capitalize;">Description</th>
+                                            <th style="max-width: 25px; text-transform: capitalize;">View Document</th>
+                                        </thead>
+                                        <tbody *ngIf="fundingDoc?.length != 0">
+                                            <tr *ngFor="let data of fundingDoc; let indexOfelement = index">
+                                                <td>{{ indexOfelement + 1 }}</td>
+                                                <td>{{ data.fundingAgencyAttachDoc.NAME }}</td>
+                                                <td style="align-items: center;">
+                                                    <div class="col-sm-2">
+                                                        <span style="font-size: 20px;color: #0f459b; cursor: pointer;"
+                                                            (click)="modalLarge1.show();viewImagePreviewdata1($event,documentUrl+data.ATTACH_PATH)"
+                                                            placement="right" ngbTooltip="Show Image"
+                                                            class="fa fa-fw fa-eye field-icon"></span>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                        <tbody *ngIf="fundingDoc?.length == 0">
+                                            <tr>
+                                                <td class="no-data-available" colspan="3" style="text-align: center;">No
+                                                    data!
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                    <app-modal-basic #modalLarge1 [dialogClass]="'modal-lg'">
+                                        <div class="app-modal-header">
+                                            <h4 class="modal-title"> Document </h4>
+                                            <button type="button" class="close basic-close"
+                                                (click)="modalLarge1.hide()">
+                                                <span aria-hidden="true">&times;</span>
+                                            </button>
+                                        </div>
+                                        <div class="app-modal-body">
+
+                                            <perfect-scrollbar>
+                                                <div class='embed-responsive' style='padding-bottom:60%'>
+                                                    <embed [src]="urlMap2" width="10px" height="50px" />
+                                                </div>
+
+                                            </perfect-scrollbar>
+                                            <!-- <div class='embed-responsive' style='padding-bottom:90%'>
+                        <embed [src]="urlMap2" width="10px" height="50px" />
+                      </div> -->
+
+                                        </div>
+                                    </app-modal-basic>
+                                </div>
+                            </div>
+                        </div>
+</div></section>
+                        <section class="fsec" id="sec-2"><header class="fsec-h"><span class="fsec-n fsec-ic fsec-c-amber"><i class="fa-solid fa-folder-open"></i></span><div><h6>Documents</h6><p>Upload the required documents (PDF or image). Use the eye icon to preview a file.</p></div><span class="fsec-count">Step 2 of 3</span></header><div class="fsec-b">
+<div class="row">
+                            <div class="col-sm-2">
+                                <label for="SANCTION_DATE"><i class="fa-solid fa-calendar-days lbl-ic" aria-hidden="true"></i>Sanction Letter Date</label>
+                            </div>
+                            <div class="col-sm-2">
+                                <input type="text" placeholder="dd/mm/yyyy" name="SANCTION_DATE" id="SANCTION_DATE"
+                                    class="form-control" #date [maxDate]="maxDate"
+                                    [bsConfig]="{ dateInputFormat: 'DD/MM/YYYY' }" placement="top"
+                                    [ngClass]="{'form-submitted': formSubmitted}" formControlName="SANCTION_DATE"
+                                    bsDatepicker>
+                            </div>
+                            <div class="col-sm-8">
+                                <table style="border: 0px; width: 100%;">
+
+                                    <tbody *ngIf="document?.length != 0">
+                                        <tr *ngFor="let data1 of document; let indexOfelement=index;">
+                                            <td style="align-items: center;  max-width: 5%;">
+                                                <div class="form-group input-group">
+                                                    <label class="labelCSS" for={{data1.value}}>
+                                                        {{data1.label}}
+                                                    </label>
+                                                    
+                                                </div>
+                                            </td>
+                                            <td style="align-items: center;">
+                                                <div class="input-group-prepend selfcss">
+                                                    <span class="input-group-text">
+                                                        <i class="fa fa-upload" aria-hidden="true"></i>
+                                                    </span>
+                                                    <input type="file" name="uploadSynopsis" id="uploadSynopsis"
+                                                        class="form-control" [id]="'file'+indexOfelement"
+                                                        accept="application/pdf,image/x-png,image/gif,image/jpeg"
+                                                        (change)="fileChangeEvent($event, indexOfelement,data1.value)" />
+                                                </div>
+                                                <small class="text-danger d-block mt-1">
+
+                                <i class="fa fa-info-circle"></i>
+                                Note: Maximum file size allowed is <strong>5 MB</strong>.
+
+                            </small>
+                                            </td>
+                                            <td style="align-items: center; max-width: 5%;">
+                                                <div class="col-sm-2">
+                                                    <span style="font-size: 20px;color: #0f459b; cursor: pointer;"
+                                                        (click)="modalLarge2.show();viewImagePreview($event,data1.value)"
+                                                        placement="right" ngbTooltip="Show Image"
+                                                        class="fa fa-fw fa-eye field-icon"></span>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                    <tbody *ngIf="document?.length == 0">
+                                        <tr>
+                                            <td colspan="3" class="no-data-available">No data!</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                                <app-modal-basic #modalLarge2 [dialogClass]="'modal-lg'">
+                                    <div class="app-modal-header">
+                                        <h4 class="modal-title"> Document </h4>
+                                        <button type="button" class="close basic-close" (click)="modalLarge2.hide()">
+                                            <span aria-hidden="true">&times;</span>
+                                        </button>
+                                    </div>
+                                    <div class="app-modal-body">
+                                        <perfect-scrollbar>
+                                            <div *ngIf="isImgPreview" class='embed-responsive'
+                                                style='padding-bottom:60%'>
+                                                <embed [src]="urlMap" width="10px" height="50px" />
+                                            </div>
+                                            <p *ngIf="!isImgPreview">No File For Preview</p>
+                                        </perfect-scrollbar>
+                                    </div>
+
+                                    <!-- <div class="app-modal-footer">
+                          <button type="button" class="btn btn-primary ripple light" (click)="modalLarge2.hide()">Close</button>
+                      </div> -->
+                                </app-modal-basic>
+
+                            </div>
+                        </div>
+                        <div class="row frow">
+                            <div class="col-sm-2">
+                                <label for="PROJECT_START_DATE"><i class="fa-solid fa-calendar-days lbl-ic" aria-hidden="true"></i>Project Start Date</label>
+                            </div>
+                            <div class="col-sm-2">
+                                <div class="form-group input-group">
+                                    <span class="border-lable-flt">
+                                        <input type="text" placeholder="dd/mm/yyyy" name="PROJECT_START_DATE"
+                                            id="PROJECT_START_DATE" class="form-control" #date
+                                            [bsConfig]="{ dateInputFormat: 'DD/MM/YYYY' }" placement="top"
+                                            (bsValueChange)="onValueChange($event)"
+                                            [ngClass]="{'form-submitted': formSubmitted}"
+                                            formControlName="PROJECT_START_DATE" bsDatepicker>
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="col-sm-2">
+                                <label for="PROJECT_END_DATE"><i class="fa-solid fa-calendar-days lbl-ic" aria-hidden="true"></i>Project End Date</label>
+                            </div>
+                            <div class="col-sm-2">
+                                <div class="form-group input-group">
+                                    <span class="border-lable-flt">
+                                        <input type="text" placeholder="dd/mm/yyyy" name="PROJECT_END_DATE"
+                                            id="PROJECT_END_DATE" class="form-control" #date
+                                            [bsConfig]="{ dateInputFormat: 'DD/MM/YYYY' }" placement="top" disabled
+                                            [ngClass]="{'form-submitted': formSubmitted}"
+                                            formControlName="PROJECT_END_DATE" bsDatepicker>
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="col-sm-2">
+                                <label for="TOTAL_SANCTION_AMT"><i class="fa-solid fa-stamp lbl-ic" aria-hidden="true"></i>Total Sanction Amount</label>
+                            </div>
+                            <div class="col-sm-2">
+                                <div class="form-group input-group">
+                                    <span class="border-lable-flt">
+                                        <input type="text" name="TOTAL_SANCTION_AMT" class="form-control"
+                                            placeholder="Enter Total Sanction Amount" style="text-align: right;"
+                                            [ngClass]="{'form-submitted': formSubmitted}"
+                                            formControlName="TOTAL_SANCTION_AMT" title="Input allowed only  0-9 -"
+                                            placeholder="0.00" pattern="\d{1,20}(\.\d{2})?"
+                                            (focusout)="decimalAllContent($event)" />
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-sm-2">
+                                <label for="YEAR"><i class="fa-solid fa-calendar lbl-ic" aria-hidden="true"></i>Enter Year </label>
+                            </div>
+                            <div class="col-sm-2">
+                                <div class="form-group input-group">
+                                    <span class="border-lable-flt">
+                                        <input type="text" name="YEAR" class="form-control" placeholder="Enter Year"
+                                            #finyear (keyup)="addhyphen(finyear.value)" [(ngModel)]="ngfinyear"
+                                            formControlName="YEAR" [ngClass]="{'form-submitted': formSubmitted}"
+                                            (keypress)="($event.charCode >= 48 && $event.charCode < 58)"
+                                            title="Input allowed only  0-9 -" />
+                                        <!--    (focusout)="checkYear(finyear.value)" -->
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="col-sm-2">
+                                <label for="SANCTION_YEAR_AMOUNT"><i class="fa-solid fa-stamp lbl-ic" aria-hidden="true"></i>Sanction Amount </label>
+                            </div>
+                            <div class="col-sm-2">
+                                <div class="form-group input-group">
+                                    <span class="border-lable-flt">
+                                        <input type="text" name="SANCTION_YEAR_AMOUNT" class="form-control"
+                                            placeholder="Enter Sanction Amount" style="text-align: right;"
+                                            formControlName="SANCTION_YEAR_AMOUNT" title="Input allowed only  0-9 -"
+                                            placeholder="0.00" pattern="\d{1,20}(\.\d{2})?"
+                                            [ngClass]="{'form-submitted': formSubmitted}"
+                                            (focusout)="decimalAllContent($event)" />
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="col-sm">
+                                <button type="button" *ngIf="showbtn" id="selectaddbtn" ngbTooltip="Add"
+                                    (click)="clickme()" [disabled]="clickButton">
+                                    <i class="fa fa-fw fa-plus-circle field-icon"></i>
+                                </button>
+                            </div>
+                        </div>
+</div></section>
+                        <section class="fsec" id="sec-3"><header class="fsec-h"><span class="fsec-n fsec-ic fsec-c-green"><i class="fa-solid fa-indian-rupee-sign"></i></span><div><h6>Budget Distribution</h6><p>Fill in the details below. Fields marked * are mandatory.</p></div><span class="fsec-count">Step 3 of 3</span></header><div class="fsec-b">
+<div class="row">
+                            <div class="col-sm">
+                                <label class="title"><i class="fa-solid fa-indian-rupee-sign lbl-ic" aria-hidden="true"></i>Budget Distrbution</label>
+                            </div>
+                        </div>
+                        <div class="div" style="border: 1px solid gray; padding: 10px; margin-bottom: 10px">
+                            <div class="row">
+                                <div class="col-sm-2">
+                                    <label for="ITEM_TYPE"><i class="fa-solid fa-layer-group lbl-ic" aria-hidden="true"></i>Select Type<sub class="required">* </sub></label>
+                                    <div class="form-group input-group">
+                                        <span class="border-lable-flt">
+                                            <ng-select [(ngModel)]="selectedType" formControlName="ITEM_TYPE"
+                                                placeholder="Select Type">
+                                                <ng-option *ngFor="let type of Types" [value]="type.name">{{ type.name
+                                                    }}
+                                                </ng-option>
+                                            </ng-select>
+                                        </span>
+                                    </div>
+                                    <div class="form-group form-primary form-static-label"
+                                        *ngIf=" angForm.controls['ITEM_TYPE'].invalid &&(angForm.controls['ITEM_TYPE'].dirty || angForm.controls['ITEM_TYPE'].touched)"
+                                        class="alert alert-danger">
+                                        <div
+                                            *ngIf="angForm.controls['ITEM_TYPE'].errors?.required ||angForm.controls['ITEM_TYPE'].errors?.pattern">
+                                            This is required field
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-sm">
+                                    <label for="ITEM_HEAD_CODE"><i class="fa-solid fa-sitemap lbl-ic" aria-hidden="true"></i>Select Head</label>
+                                    <div class="form-group input-group">
+                                        <span class="border-lable-flt">
+                                            <ng-select id="ITEM_HEAD_CODE" [(ngModel)]="ngselectHead"
+                                                formControlName="ITEM_HEAD_CODE" title="Compulsory Selection"
+                                                [ngClass]="{'form-submitted': formSubmitted}" placeholder="select Head"
+                                                (change)="getcode($event)">
+                                                <ng-option *ngFor="let values of selectHead" [value]="values">
+                                                    {{values.NAME}}</ng-option>
+                                            </ng-select>
+                                        </span>
+                                    </div>
+                                    <div class="form-group form-primary form-static-label"
+                                        *ngIf=" angForm.controls['ITEM_HEAD_CODE'].invalid &&(angForm.controls['ITEM_HEAD_CODE'].dirty || angForm.controls['ITEM_HEAD_CODE'].touched)"
+                                        class="alert alert-danger">
+                                        <div
+                                            *ngIf="angForm.controls['ITEM_HEAD_CODE'].errors?.required ||angForm.controls['ITEM_HEAD_CODE'].errors?.pattern">
+                                            This is required field
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-sm">
+                                    <label for="ITEM_SUB_HEAD_CODE"><i class="fa-solid fa-sitemap lbl-ic" aria-hidden="true"></i>Select Sub Head</label>
+                                    <div class="form-group input-group">
+                                        <span class="border-lable-flt">
+                                            <ng-select id="ITEM_SUB_HEAD_CODE" [(ngModel)]="ngselectSubHead"
+                                                formControlName="ITEM_SUB_HEAD_CODE" title="Compulsory Selection"
+                                                [ngClass]="{'form-submitted': formSubmitted}"
+                                                placeholder="Select Sub Head">
+                                                <ng-option *ngFor="let values of selectSubHead" [value]="values">
+                                                    {{values.NAME}}</ng-option>
+                                            </ng-select>
+
+
+                                        </span>
+                                    </div>
+
+                                </div>
+                                <div class="col-sm-2">
+                                    <label for="ITEM_QTY"><i class="fa-solid fa-boxes-stacked lbl-ic" aria-hidden="true"></i>Quantity<sub class="required">* </sub></label>
+                                    <div class="form-group input-group">
+                                        <span class="border-lable-flt">
+                                            <input type="text" name="ITEM_QTY" class="form-control"
+                                                placeholder="Enter Equipment Qty" id="ITEM_QTY" pattern="^[0-9\./ -]+$"
+                                                (keypress)="($event.charCode >= 48 && $event.charCode < 58 || $event.charCode == 46 )"
+                                                maxlength="4" formControlName="ITEM_QTY" style="text-align: right"
+                                                title="Input allowed only  0-9" />
+                                        </span>
+                                    </div>
+
+                                    <div class="form-group form-primary form-static-label"
+                                        *ngIf=" angForm.controls['ITEM_QTY'].invalid &&(angForm.controls['ITEM_QTY'].dirty || angForm.controls['ITEM_QTY'].touched)"
+                                        class="alert alert-danger">
+                                        <div
+                                            *ngIf="angForm.controls['ITEM_QTY'].errors?.required ||angForm.controls['ITEM_QTY'].errors?.pattern">
+                                            This is required field
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-sm-3">
+
+                                    <label for="ITEM_COST"><i class="fa-solid fa-stamp lbl-ic" aria-hidden="true"></i>Sanctioned Cost<sub class="required">* </sub> &nbsp;<span
+                                            class="fa fa-inr"></span></label>
+                                    <div class="form-group input-group">
+                                        <span class="border-lable-flt" style="width: 75%;">
+                                            <input type="amount" name="ITEM_COST" class="form-control"
+                                                placeholder="Enter Estimated Cost" id="ITEM_COST"
+                                                pattern="\d{1,20}(\.\d{2})?"
+                                                (keypress)="($event.charCode >= 48 && $event.charCode < 58 || $event.charCode == 46 )"
+                                                maxlength="10" formControlName="ITEM_COST" style="text-align: right"
+                                                title="Input allowed only  0-9"
+                                                (focusout)="decimalAllContent($event)" />
+                                        </span>
+                                    </div>
+                                    <div class="form-group form-primary form-static-label"
+                                        *ngIf=" angForm.controls['ITEM_COST'].invalid &&(angForm.controls['ITEM_COST'].dirty || angForm.controls['ITEM_COST'].touched)"
+                                        class="alert alert-danger">
+                                        <div
+                                            *ngIf="angForm.controls['ITEM_COST'].errors?.required ||angForm.controls['ITEM_COST'].errors?.pattern">
+                                            This is required field
+                                        </div>
+                                    </div>
+
+                                    <span id="Addicon">
+                                        <button type="button" *ngIf="showbtn1" id="selectaddbtn"
+                                            ngbTooltip="Add New Data" (click)="AddData()">
+                                            <i class="fa fa-fw fa-plus-circle field-icon"></i>
+                                        </button>
+                                        <button type="button" *ngIf="updateshowbtn" id="selectaddbtn"
+                                            (click)="updategridData()" ngbTooltip="Update Data">
+                                            <i class="fa fa-fw fa-plus-circle field-icon"></i>
+                                        </button>
+                                    </span>
+
+                                </div>
+                            </div>
+
+
+
+                            <div class="row">
+                                <div class="col-12">
+                                    <div class="table-responsive">
+                                        <table class="table table-striped table-bordered table-hover compact">
+                                            <thead id="sanction">
+                                                <th *ngFor="let data of budgetDataHead;let indexOfelement = index"
+                                                    style="text-transform: capitalize;">{{data}}</th>
+                                            </thead>
+                                            <tbody *ngIf="griddata?.length != 0 ">
+
+                                                <tr *ngFor="
+              let data of griddata;
+              let indexOfelement = index
+            ">
+                                                    <td>
+                                                        <div class="row">
+                                                            <div class="col-sm">
+                                                                <span class="fa fa-fw fa-edit field-icon"
+                                                                    id="editbutton" style="color: green"
+                                                                    (click)="editgrid(indexOfelement)" placement="top"
+                                                                    ngbTooltip="Edit"></span> &nbsp;
+                                                                <span class="fa fa-fw fa-trash-o" id="deletebutton"
+                                                                    (click)="delgrid1(indexOfelement)" placement="right"
+                                                                    ngbTooltip="Delete"></span>
+                                                            </div>
+                                                        </div>
+                                                    </td>
+                                                    <td>{{ data.ITEM_TYPE }}</td>
+                                                    <td>{{ data.ITEM_HEAD_NAME }}</td>
+                                                    <td>{{ data.ITEM_SUB_HEAD_NAME }}</td>
+                                                    <td class="td_right">{{ data.ITEM_QTY }}</td>
+                                                    <td class="td_right"><span class="pms-amt">{{ data.ITEM_COST | inr }}</span></td>
+                                                    <td class="td_right"
+                                                        *ngFor="let data1 of data.prosanctionedbudget;let indexOfelement = index">
+                                                        <input type="amount" class="form-control" placeholder="0.00"
+                                                            pattern="\d{1,20}(\.\d{2})?" (keypress)="
+                                    (($event.charCode >= 48 && $event.charCode < 58) ||
+                                      $event.charCode == 46)
+                                  " value="{{data1.ITEM_SANC_COST_TOTAL}}" maxlength="10" style="text-align: right"
+                                                            title="Input allowed only  0-9"
+                                                            (focusout)="decimalAllContent($event);setAmountData1($event,indexOfelement)" />
+                                                    </td>
+                                                    <td class="td_right"
+                                                        *ngFor="let data1 of data.prosanctionedbudget;let indexOfelement = index">
+                                                        <input type="amount" class="form-control" placeholder="0.00"
+                                                            pattern="\d{1,20}(\.\d{2})?" (keypress)="
+                                    (($event.charCode >= 48 && $event.charCode < 58) ||
+                                      $event.charCode == 46)
+                                  " value="{{data1.ITEM_SANC_COST}}" maxlength="10" style="text-align: right"
+                                                            title="Input allowed only  0-9"
+                                                            (focusout)="decimalAllContent($event);setAmountData($event,indexOfelement)" />
+                                                    </td>
+                                                    <td class="td_right" *ngIf="tabledata">
+                                                        <input type="amount" class="form-control" placeholder="0.00"
+                                                            pattern="\d{1,20}(\.\d{2})?" (keypress)="
+                                    (($event.charCode >= 48 && $event.charCode < 58) ||
+                                      $event.charCode == 46)
+                                  " maxlength="10" style="text-align: right" title="Input allowed only  0-9"
+                                                            value="{{data.ITEM_SANC_COST_TOTAL}}"
+                                                            (focusout)="decimalAllContent($event);setAmountData1($event,indexOfelement,data.CODE);calculateamt1($event)" />
+                                                    </td>
+                                                    <td class="td_right" *ngIf="tabledata">
+                                                        <input type="amount" class="form-control" placeholder="0.00"
+                                                            pattern="\d{1,20}(\.\d{2})?" (keypress)="
+                                    (($event.charCode >= 48 && $event.charCode < 58) ||
+                                      $event.charCode == 46)
+                                  " maxlength="10" style="text-align: right" title="Input allowed only  0-9"
+                                                            value="{{data.ITEM_SANC_COST}}"
+                                                            (focusout)="decimalAllContent($event);setAmountData($event,indexOfelement,data.CODE);calculateamt($event)" />
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                            <tbody *ngIf="griddata?.length == 0">
+                                                <tr>
+                                                    <td colspan="7" class="no-data-available">
+                                                        <label style="margin-left:48% ;"><i class="fa-solid fa-hashtag lbl-ic" aria-hidden="true"></i>No data!</label>
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row frow">
+                                <div class="col-sm-1" style="margin-left: 40%">
+                                    <label for="Fintotal"><i class="fa-solid fa-calculator lbl-ic" aria-hidden="true"></i>Total &nbsp;&nbsp; <span
+                                            class="fa fas fa-rupee-sign"></span></label>
+                                </div>
+                                <div class="col-sm-2">
+                                    <div class="form-group input-group">
+                                        <span class="border-lable-flt">
+                                            <input type="amount" name="Fintotal" class="form-control" placeholder="0.00"
+                                                style="text-align: right;font-weight: bold;font-size: 14px;"
+                                                id="Fintotal" formControlName="Fintotal" disabled />
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="col-sm-2">
+                                    <label for="total"><i class="fa-solid fa-calendar lbl-ic" aria-hidden="true"></i>Year Wise Total &nbsp;&nbsp; <span
+                                            class="fa fas fa-rupee-sign"></span></label>
+                                </div>
+                                <div class="col-sm-2">
+                                    <div class="form-group input-group">
+                                        <span class="border-lable-flt">
+                                            <input type="amount" name="total" class="form-control" placeholder="0.00"
+                                                style="text-align: right;font-weight: bold;font-size: 14px;" id="total"
+                                                formControlName="total" disabled />
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+
+                            </div>
+                            <!-- <div class="row">
+                <div class="col-sm-1" style="margin-left: 70%">
+                  <label for="total">Total<sub class="required">* </sub> &nbsp;&nbsp; <span
+                      class="fa fas fa-rupee-sign"></span></label>
+                </div>
+                <div class="col-sm-2">
+                  <div class="form-group input-group">
+                    <span class="border-lable-flt">
+                      <input type="amount" name="total" class="form-control" placeholder="0.00"
+                        style="text-align: right;font-weight: bold;font-size: 14px;" id="total" formControlName="total"
+                        disabled />
+                    </span>
+                  </div>
+                </div>
+              </div> -->
+                        </div>
+                        <div class="row mt-3 frow frow-1">
+                            <div class="col-sm-2">
+                                <label for="SANCTION_REMARK"><i class="fa-solid fa-comment-dots lbl-ic" aria-hidden="true"></i>Comment</label>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="form-group input-group">
+                                    <span class="border-lable-flt">
+                                        <textarea type="text" name="SANCTION_REMARK" class="form-control"
+                                            placeholder="Enter Your Comment" style="height: 40px;margin-top: 9px"
+                                            id="SANCTION_REMARK" maxlength="2000"
+                                            formControlName="SANCTION_REMARK"></textarea>
+                                    </span>
+                                </div>
+                            </div>
+
+                        </div>
+</div></section>
+                        <div class="row form-actions-bar">
+                            <div class="col-sm">
+                                <div style="float: right">
+                                    <button class="btn btn-outline-primary btn-sm" *ngIf="showButton"
+                                        (click)="yearParam == 'second' ? submit2($event) : submit($event)">
+                                        submit</button>&nbsp;&nbsp;
+                                    <!-- <button class="btn btn-outline-primary btn-sm" *ngIf="showButton" (click)="reject()">
+                    Reject
+                  </button>&nbsp;&nbsp; -->
+                                    <button class="btn btn-outline-primary btn-sm" *ngIf="showButton" (click)="Back()">
+                                        Back
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

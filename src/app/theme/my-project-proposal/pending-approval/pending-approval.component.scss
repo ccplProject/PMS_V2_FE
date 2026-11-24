@@ -1,0 +1,64 @@
+
+// for hide No matching records found
+table.dataTable th.dt-center, table.dataTable td.dt-center, table.dataTable td.dataTables_empty {
+    text-align: center;
+    display: none !important; 
+}
+table.dataTable th.dt-center, table.dataTable td.dt-center, table.dataTable td.dataTables_empty {
+    text-align: center;
+    display: none!important;
+}
+
+// .ag-theme-alpine .ag-header-cell, .ag-theme-alpine .ag-header-group-cell {
+//     padding-left: 18px;
+//     padding-right: 18px;
+//     background-image: -webkit-linear-gradient(top, #dae7f6, #cddef3 45%, #abc7ec 46%, #abc7ec 50%, #b8cfee 51%, #cbddf3) !important;
+// }
+
+// #dtbtn{
+//     display: none;
+// }
+
+
+// .table button {
+//     margin-bottom: 0;
+//     border: none;
+//     background: none;
+// }
+
+// #editbtn{
+//     margin-bottom: 0;
+//     border: none !important;
+//     background: none !important;
+// }
+
+// // element.style {
+// //     width: 200px;
+// //     left: 0px;
+// // }
+// // .ag-theme-alpine .ag-header-cell, .ag-theme-alpine .ag-header-group-cell {
+// //     padding-left: 18px;
+// //     padding-right: 18px;
+// // }
+// // .ag-theme-alpine [class^='ag-'], .ag-theme-alpine [class^='ag-']:focus, .ag-theme-alpine [class^='ag-']:after, .ag-theme-alpine [class^='ag-']:before {
+// //     box-sizing: border-box;
+// //     outline: none;
+// // }
+// // .ag-header-cell {
+// //     display: inline-flex;
+// //     align-items: center;
+// //     position: absolute;
+// //     height: 100%;
+// //     overflow: hidden;
+// // }
+// // .ag-header-cell-sortable {
+// //     cursor: pointer;
+// // }
+// .ag-header-cell {
+//     display: inline-flex;
+//     align-items: center;
+//     position: absolute;
+//     height: 100%;
+//     overflow: hidden;
+//     background-image: -webkit-linear-gradient(top, #dae7f6, #cddef3 45%, #abc7ec 46%, #abc7ec 50%, #b8cfee 51%, #cbddf3) !important;
+// }

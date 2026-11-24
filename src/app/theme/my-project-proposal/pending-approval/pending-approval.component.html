@@ -1,0 +1,179 @@
+<!-- <div class="row">
+  <div class="col-12">
+      <div class="card shadow">
+          <div class="card-block">
+              <div class="row">
+                  <div class="col-sm">
+                      <div class="table-responsive">
+                          <table datatable [dtOptions]="dtExportButtonOptions" [dtTrigger]="dtTrigger"
+                              class="table table-striped table-bordered table-hover compact"
+                              id="NewProposalMastertable
+                              ">
+                              <tbody *ngIf="NewProposalMaster?.length != 0">
+                                  <tr *ngFor="let data of NewProposalMaster">
+                                    <td>
+                                      <span class="fa fa-fw fa-edit field-icon" id="editbutton" placement="bottom"
+                                        (click)="getPendingData(data)" *ngIf="editbtn" ngbTooltip="Edit">
+                                      </span>
+                                      &nbsp;&nbsp;
+                                      <span class="fa fa-fw fa-eye field-icon" id="viewbutton" *ngIf="viewbtn"
+                                        (click)="viewClickHandler(data)" placement="bottom" ngbTooltip="view"></span>
+                                    </td>
+                                      <td class="td_right">{{data.AC_NO}}</td>
+                                      <td class="td_right"
+                                          [ngClass]="data.AC_MEMBNO === '' ? 'td_center' : 'td_right'">
+                                          {{data.AC_MEMBNO === ''? '-' : data.AC_MEMBNO}}</td>
+                                      <td [ngClass]="data.AC_MEMBTYPE === '' ? 'td_center' : 'td_right'">
+                                          {{data.AC_MEMBTYPE === ''? '-' : data.AC_MEMBTYPE}}</td>
+
+                                      <td>{{data.AC_NAME}}</td>
+                                      <td [ngClass]="data.castMaster?.NAME === '' ? 'td_center' : 'td_left'">
+                                          {{data.AC_CAST === '' || data.AC_CAST === null ? '-' :
+                                          data.castMaster?.NAME}}
+                                      </td>
+                                      <td [ngClass]="data.occupMaster?.NAME === '' ? 'td_center' : 'td_left'">
+                                          {{data.AC_OCODE === '' || data.AC_OCODE === null ? '-' :
+                                          data.occupMaster?.NAME}}
+                                      </td>
+                                      <td [ngClass]="data.riskCategory?.NAME === '' ? 'td_center' : 'td_left'">
+                                          {{data.AC_RISKCATG === '' || data.AC_RISKCATG === null ? '-' :
+                                          data.riskCategory?.NAME}}
+                                      </td>
+                                      <td class="td_right"
+                                          [ngClass]="data.AC_ADHARNO === '' ? 'td_center' : 'td_right'">
+                                          {{data.AC_ADHARNO === ''? '-' : data.AC_ADHARNO}}</td>
+                                      <td class="td_right"
+                                          [ngClass]="data.AC_PANNO === '' ? 'td_center' : 'td_right'">
+                                          {{data.AC_PANNO === ''? '-' : data.AC_PANNO}} </td>
+                                      <td class="td_center"
+                                          [ngClass]="data.AC_BIRTH_DT === '' ? 'td_center' : 'td_center'">
+                                          {{data.AC_BIRTH_DT === ''? '-' : data.AC_BIRTH_DT}}</td>
+
+                                      <td class="td_right"
+                                          [ngClass]="data.AC_MOBILENO === '' ? 'td_center' : 'td_right'">
+                                          {{data.AC_MOBILENO === ''? '-' : data.AC_MOBILENO}}</td>
+
+                                      <td [ngClass]="data.AC_EMAILID === '' ? 'td_center' : 'td_left'">
+                                          {{data.AC_EMAILID === ''? '-' : data.AC_EMAILID}}</td>
+
+
+                                  </tr>
+                              </tbody>
+                              <tbody *ngIf="NewProposalMaster?.length == 0">
+                                  <tr>
+                                      <td colspan="6" class="no-data-available">No data!</td>
+                                  </tr>
+                              </tbody>
+                              <tfoot id="bkcolor">
+                                  <tr>
+                                      <th></th>
+                                      <th><input type="text" class="form-control" name="AC_NO"></th>
+                                      <th><input type="text" class="form-control" name="AC_MEMBNO"></th>
+                                      <th><input type="text" class="form-control" name="AC_MEMBTYPE"> </th>
+
+                                      <th><input type="text" class="form-control" name="AC_NAME"> </th>
+                                      <th><input type="text" class="form-control" name="AC_CAST"> </th>
+                                      <th><input type="text" class="form-control" name="AC_OCODE"></th>
+                                      <th><input type="text" class="form-control" name="AC_RISKCATG"></th>
+                                      <th><input type="text" class="form-control" name="AC_ADHARNO"></th>
+                                      <th><input type="text" class="form-control" name="AC_PANNO"></th>
+                                      <th><input type="text" class="form-control" name="AC_BIRTH_DT"></th>
+
+                                      <th><input type="text" class="form-control" name="AC_MOBILENO"> </th>
+
+                                      <th><input type="text" class="form-control" name="AC_EMAILID"></th>
+
+                                  </tr>
+                              </tfoot>
+                          </table>
+                      </div>
+                  </div>
+              </div>
+          </div>
+      </div>
+  </div>
+</div> -->
+
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5>Pending For Approval</h5>
+            </div>
+            <div class="card-block">
+
+                <div class="row">
+                    <div class="col-12">
+                        <div class="row">
+                            <div class="col-sm">
+                                <div class="table-responsive">
+                                    <!-- NEW: bways-grid. The old DataTables table is kept below in a comment for reference.
+<table id="NewProposalMastertable" datatable [dtOptions]="dtExportButtonOptions"
+                                        class="table table-striped table-bordered table-hover compact"
+                                        style="max-width: 100%;">
+                                        <tbody *ngIf="NewProposalMaster?.length != 0">
+                                            <tr *ngFor="let data of NewProposalMaster">
+                                                <td>
+                                                    <span class="fa fa-fw fa-edit field-icon" id="editbutton"
+                                                        placement="bottom" (click)="getPendingData(data)"
+                                                        *ngIf="editbtn" ngbTooltip="Edit">
+                                                    </span> &nbsp;&nbsp;
+                                                    <span class="fa fa-fw fa-eye field-icon" id="viewbutton"
+                                                        *ngIf="viewbtn" (click)="viewClickHandler(data)"
+                                                        placement="bottom" ngbTooltip="view"></span>
+                                                </td>
+                                                <td>{{ data.TRAN_NO }}</td>
+                                                <td>{{ data.SHORT_NAME }}</td>
+                                                <td>{{ data.department.NAME }}</td>
+                                                <td>{{ data.funAjency.NAME}}</td>
+                                                <td>{{ data.scheme.NAME }}</td>
+                                                <td>{{ data.PROJECT_NAME }}</td>
+                                                <td class="td_right">{{ data.TRAN_AMOUNT}}</td>
+                                                <td class="td_right">{{ data.PROJECT_PERIOD}}</td>
+                                                <td class="td_center">{{ data.HOD_APPROVAL == 0 ?'Inprocess' :
+                                                    data.HOD_APPROVAL == 1 ? 'Approved' : data.HOD_APPROVAL == 2 ?
+                                                    'Cancel': '-'}}</td>
+                                                <td class="td_center">{{ data.CHANNEL_APPROVAL_ALLOCATION == 0
+                                                    ?'Inprocess' : data.CHANNEL_APPROVAL_ALLOCATION == 1 ? 'Approved' :
+                                                    data.CHANNEL_APPROVAL_ALLOCATION == 2 ? 'Cancel': '-'}}</td>
+                                                <td>{{ data.STATUS_CODE == 0 ?'Inprocess' : data.STATUS_CODE == 1 ?
+                                                    'Approved' : data.STATUS_CODE == 2 ? 'Cancel': '-'}}</td>
+
+                                            </tr>
+                                        </tbody>
+                                        <tbody *ngIf="NewProposalMaster?.length == 0">
+                                            <tr>
+                                                <td colspan="10" class="no-data-available">No data!</td>
+                                            </tr>
+                                        </tbody>
+                                        <!- - <tfoot #filters class="filters">
+                      <tr class="testing">
+                        <th></th>
+                        <th><input type="text" name="SHORT_NAME"></th>
+                        <th><input type="text" name="department.NAME"></th>
+                        <th><input type="text" name="scheme.NAME"></th>
+                        <th><input type="text" name="PROJECT_NAME"></th>
+                        <th><input type="text" name="funAjency.NAME"></th>
+                        <th><input type="text" name="CHANNEL_APPROVAL_ALLOCATION"></th>
+                        <th><input type="text" name="STATUS_CODE"></th>
+                      </tr>
+                    </tfoot> - ->
+                                    </table> -->
+                                    <pms-grid [columns]="pmsColumns" [ajax]="pmsAjax" [rowsSource]="pmsRows" [actionsTemplate]="actionTpl" [pageLength]="10"></pms-grid>
+                                    <ng-template #actionTpl let-data>
+                                        <span class="fa fa-fw fa-edit field-icon" id="editbutton" placement="bottom"
+                                            (click)="getPendingData(data)" *ngIf="editbtn" ngbTooltip="Edit"></span>
+                                        &nbsp;&nbsp;
+                                        <span class="fa fa-fw fa-eye field-icon" id="viewbutton" *ngIf="viewbtn"
+                                            (click)="viewClickHandler(data)" placement="bottom" ngbTooltip="view"></span>
+                                    </ng-template>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
