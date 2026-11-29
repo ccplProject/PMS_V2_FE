@@ -127,63 +127,28 @@ export class DeptApprovalComponent implements OnInit {
                   //---------------------- For SUPERIDENT----------------------
                   if (result['employee'][0]['EmpRoleID'] == 9) {
                     console.log("Data ->>", resp.data)
-                    this.DeptApproveMaster = (resp.data.filter((o) => (o['channel'].length == 0)))
+                    this.DeptApproveMaster = resp.data.filter((o) => {
+                      const ch = Array.isArray(o['channel'])
+                        ? [...o['channel']].sort((a: any, b: any) => Number(a.CODE || 0) - Number(b.CODE || 0))
+                        : [];
+                      if (ch.length === 0) {
+                        return true;
+                      }
+                      const last = ch[ch.length - 1];
+                      return Number(last?.Priority) === 9 && Number(last?.STATUS_CODE) === 2;
+                    });
                     resp.recordsTotal = this.DeptApproveMaster.length
                   }
 
-                  else if (result['employee'][0]['EmpRoleID'] == 10) {
-                    console.log("Data ->>", resp.data)
-                    // this.DeptApproveMaster = (resp.data.filter((o) => (o.channel[o.channel.length - 1].Priority == (result.employee[0].empRole.mstDocFlowMasterRole[0].ROLE_ID - 1))))
-                    // this.DeptApproveMaster = resp.data
-                    //----------------logic written by vinayak -------
-                    this.DeptApproveMaster = resp.data.filter(
-                      (o) =>
-                        o.channel.some(
-                          (x) => x.Priority == 9 && x.STATUS_CODE == 1
-                        ) &&
-                        !o.channel.some(
-                          (x) => x.Priority > 9
-                        )
-                    );
-                    resp.recordsTotal = this.DeptApproveMaster.length
-                  } else if (result['employee'][0]['EmpRoleID'] == 11) {
-                    this.DeptApproveMaster = resp.data.filter(
-                      (o) =>
-                        o.channel.some(
-                          (x) => x.Priority == 10 && x.STATUS_CODE == 1
-                        ) &&
-                        !o.channel.some(
-                          (x) => x.Priority > 10
-                        )
-                    );
-                    resp.recordsTotal = this.DeptApproveMaster.length
-                  } else if (result['employee'][0]['EmpRoleID'] == 12) {
-
-                    this.DeptApproveMaster = resp.data.filter(
-                      (o) =>
-                        o.channel.some(
-                          (x) => x.Priority == 11 && x.STATUS_CODE == 1
-                        ) &&
-                        !o.channel.some(
-                          (x) => x.Priority > 11
-                        )
-                    );
-                    resp.recordsTotal = this.DeptApproveMaster.length
-
-                    console.log("vinayak", this.DeptApproveMaster)
-                    resp.recordsTotal = this.DeptApproveMaster.length
-                  } else if (result['employee'][0]['EmpRoleID'] == 13) {
-                    // this.DeptApproveMaster = (resp.data.filter((o) => (o.channel[o.channel.length - 1].Priority == (result.employee[0].empRole.mstDocFlowMasterRole[0].ROLE_ID - 1))))
-                    // this.DeptApproveMaster = resp.data
-                    this.DeptApproveMaster = resp.data.filter(
-                      (o) =>
-                        o.channel.some(
-                          (x) => x.Priority == 12 && x.STATUS_CODE == 1
-                        ) &&
-                        !o.channel.some(
-                          (x) => x.Priority > 12
-                        )
-                    );
+                  else if (Number(result['employee'][0]['EmpRoleID']) >= 10 && Number(result['employee'][0]['EmpRoleID']) <= 13) {
+                    const roleId = Number(result['employee'][0]['EmpRoleID']);
+                    this.DeptApproveMaster = resp.data.filter((o) => {
+                      const ch = Array.isArray(o['channel'])
+                        ? [...o['channel']].sort((a: any, b: any) => Number(a.CODE || 0) - Number(b.CODE || 0))
+                        : [];
+                      const last = ch[ch.length - 1];
+                      return Number(last?.Priority) === roleId - 1 && Number(last?.STATUS_CODE) === 1;
+                    });
                     resp.recordsTotal = this.DeptApproveMaster.length
                   }
 

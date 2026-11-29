@@ -166,6 +166,10 @@ export class ItemPurchasePermissionService {
         return this.http.get(this.url + '/item-purchase/getasactualitempurchaseAttach').pipe(catchError(this.handleError));
     }
 
+    getsanitemHead(data): Observable<any> {
+        return this.http.post(this.url + '/sanction-approval/getItemHead', data);
+    }
+
     
 }
 

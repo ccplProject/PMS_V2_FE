@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Observable, throwError } from 'rxjs';
+import { Observable, Subject, throwError } from 'rxjs';
 import { HttpClient } from '@angular/common/http';
 import { catchError, map } from 'rxjs/operators';
 import { environment } from '../environments/environment';
@@ -13,6 +13,12 @@ export class AuthService {
 
   constructor(private http: HttpClient) { }
   base_url = environment.base_url;
+  private authChangedSubject = new Subject<void>();
+  authChanged$ = this.authChangedSubject.asObservable();
+
+  notifyAuthChanged(): void {
+    this.authChangedSubject.next();
+  }
   login(article: any): Observable<any> {
     let httpHeaders = new HttpHeaders({
       'Content-Type': 'application/json',

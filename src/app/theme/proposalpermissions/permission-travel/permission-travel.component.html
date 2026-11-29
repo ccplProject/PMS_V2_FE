@@ -1,4 +1,4 @@
-﻿<div class="row">
+<div class="row">
     <div class="col-12">
         <div class="card">
             <!-- <ng-container *ngIf="router.url === '/proposalpermissions/requestTravelPermission'"> -->
@@ -335,6 +335,16 @@
                         </div>
                     </div>
 
+                    <div class="row frow" *ngIf="carryForwardAmount > 0">
+                        <div class="col-md-12 alert alert-info py-2 my-2 d-flex align-items-center">
+                            <i class="feather icon-info mr-2 font-weight-bold"></i>
+                            <span>
+                                <strong>शिल्लक रक्कम पुढे नेणे (Carry-Forward System):</strong> पहिल्या वर्षातील न वापरलेला प्रवास खर्च शिल्लक निधी
+                                <strong>₹{{ carryForwardAmount | number:'1.2-2' }}</strong> या वर्षाच्या बजेटमध्ये वापरण्यासाठी समाविष्ट केला आहे.
+                            </span>
+                        </div>
+                    </div>
+
                     <!-- <div *ngFor="let data of multitravelName;let indexOfelement = index">  -->
                     <div class="row" *ngIf="showHideBudget">
                         <div class="col-12">
@@ -566,7 +576,7 @@
                                                     <td style="align-items: center;  max-width: 5%;">
                                                         <div class="col-sm-2">
                                                             <div class="form-group input-group">
-                                                                <label class="labelCSS" for={{data.value}}>
+                                                                <label class="labelCSS" [attr.for]="'file_doc1_'+indexOfelement">
                                                                     {{data.label}}
                                                                 </label>
                                                             </div>
@@ -579,24 +589,25 @@
                                                                     <i class="fa fa-upload" aria-hidden="true"></i>
                                                                 </span>
                                                                 <input type="file" formControlName="attachletter"
-                                                                    name="uploadSynopsis" id="uploadSynopsis"
-                                                                    class="form-control" [id]="'file'+indexOfelement"
+                                                                    name="uploadSynopsis"
+                                                                    class="form-control" [id]="'file_doc1_'+indexOfelement"
                                                                     accept="application/pdf,image/x-png,image/gif,image/jpeg"
                                                                     (change)="fileChangeEvent($event, indexOfelement,data.value)" />
                                                             </div>
-
+                                                            <div *ngIf="hasExistingDoc(data.value)" class="text-success small mt-1 font-weight-bold">
+                                                                <i class="fa fa-check-circle"></i> फाईल जोडलेली आहे: <span class="text-primary">{{ getExistingDocName(data.value) }}</span>
+                                                            </div>
                                                         </div>
                                                     </td>
                                                     <td>
                                                         <div class="col-sm">
                                                             <span
-                                                                style="font-size: 20px;color: #0f459b; cursor: pointer;"
+                                                                style="font-size: 20px; cursor: pointer;"
+                                                                [ngStyle]="{'color': hasExistingDoc(data.value) ? '#28a745' : '#0f459b'}"
                                                                 (click)="modalLarge.show();viewImagePreview($event,data.value)"
-                                                                placement="right" ngbTooltip="Show Image"
+                                                                placement="right" [ngbTooltip]="hasExistingDoc(data.value) ? 'अपलोड केलेली फाईल पहा (View File)' : 'पहा'"
                                                                 class="fa fa-fw fa-eye field-icon"></span>
-
                                                         </div>
-
                                                     </td>
                                                     <td> </td>
                                                 </tr>
@@ -604,7 +615,7 @@
                                         </table>
                                         <app-modal-basic #modalLarge [dialogClass]="'modal-lg'">
                                             <div class="app-modal-header">
-                                                <h4 class="modal-title"> Document </h4>
+                                                <h4 class="modal-title"> Document Preview </h4>
                                                 <button type="button" class="close basic-close"
                                                     (click)="modalLarge.hide()">
                                                     <span aria-hidden="true">&times;</span>
@@ -612,14 +623,15 @@
                                             </div>
                                             <div class="app-modal-body">
                                                 <perfect-scrollbar>
-                                                    <div class='embed-responsive' style='padding-bottom:90%'>
-
-
-                                                        <embed [src]="urlMap" width="10px" height="50px" />
-
+                                                    <div class="text-right mb-2" *ngIf="isImgPreview && selectedImagePreview">
+                                                        <a [href]="selectedImagePreview" target="_blank" class="btn btn-sm btn-outline-primary">
+                                                            <i class="fa fa-external-link"></i> नवीन विंडोमध्ये उघडा / डाऊनलोड करा (Open in New Tab)
+                                                        </a>
                                                     </div>
-
-                                                    <p *ngIf="!isImgPreview">No File For Preview</p>
+                                                    <iframe *ngIf="isImgPreview" [src]="urlMap" width="100%" height="600px"></iframe>
+                                                    <p *ngIf="!isImgPreview" class="text-danger font-weight-bold p-3 text-center">
+                                                        <i class="fa fa-exclamation-triangle"></i> या डॉक्युमेंटसाठी कोणतीही फाईल उपलब्ध नाही किंवा निवडलेली नाही.
+                                                    </p>
                                                 </perfect-scrollbar>
                                             </div>
                                         </app-modal-basic>
@@ -955,7 +967,7 @@
                                     <tr *ngFor="let data of documentMaster2; let indexOfelement=index;">
                                         <td style="align-items: center;  max-width: 5%;">
                                             <div class="form-group input-group">
-                                                <label class="labelCSS" for={{data.value}}>
+                                                <label class="labelCSS" [attr.for]="'file_doc2_'+indexOfelement">
                                                     {{data.label}}
                                                 </label>
                                             </div>
@@ -965,8 +977,8 @@
                                                 <span class="input-group-text">
                                                     <i class="fa fa-upload" aria-hidden="true"></i>
                                                 </span>
-                                                <input type="file" name="uploadSynopsis" id="uploadSynopsis"
-                                                    class="form-control" [id]="'file'+indexOfelement"
+                                                <input type="file" name="uploadSynopsis2"
+                                                    class="form-control" [id]="'file_doc2_'+indexOfelement"
                                                     accept="application/pdf,image/x-png,image/gif,image/jpeg"
                                                     (change)="fileChangeEvent1($event, indexOfelement,data.value)" />
                                             </div>
@@ -1140,106 +1152,85 @@
                         <div>
                             <div class="row">
                                 <div class="col-sm">
+                                    <div class="table-responsive">
                                     <table class="table table-striped table-bordered table-hover compact">
                                         <thead>
-                                            <th style="max-width: 10px; text-transform: capitalize;">Name</th>
-                                            <th style="max-width: 10px; text-transform: capitalize;">Designation</th>
-                                            <th style="max-width: 10px; text-transform: capitalize;">Remark</th>
-                                            <th style="text-transform: capitalize;">Date</th>
-                                            <th style="max-width: 25px;text-transform: capitalize;" class="td_center">
+                                            <th style="min-width: 180px; text-transform: capitalize;">Name</th>
+                                            <th style="min-width: 140px; text-transform: capitalize;">Designation</th>
+                                            <th style="min-width: 180px; text-transform: capitalize;">Remark</th>
+                                            <th style="min-width: 130px; text-transform: capitalize;">Date</th>
+                                            <th style="min-width: 90px; text-transform: capitalize;" class="td_center">
                                                 Status</th>
                                         </thead>
                                         <tbody>
                                             <tr *ngFor="let data of channel">
-                                                <td>
+                                                <td style="min-width: 180px; white-space: normal;">
 
                                                     {{data.EMP_NAME}}
 
                                                 </td>
-                                                <td>
+                                                <td style="min-width: 140px; white-space: normal;">
 
                                                     {{data.EMP_ROLE_NAME}}
 
                                                 </td>
-                                                <td>
+                                                <td style="min-width: 180px; white-space: normal;">
 
                                                     {{data.CHANN_COMMENT}}
 
                                                 </td>
-                                                <td>
+                                                <td style="min-width: 130px;">
 
                                                     {{data.DATE}}
 
                                                 </td>
-                                                <td class="td_center">
+                                                <td class="td_center" style="min-width: 90px;">
 
                                                     {{data.STATUS_CODE == 1? 'Approved':'Reject'}}
 
                                                 </td>
                                             </tr>
                                             <tr *ngIf="showChannel">
-                                                <td>
-                                                    <div class="row">
-                                                        <div class="col-sm">
-                                                            <label style="margin-top: 9px">{{ChannelEmpNAME}}</label>
-                                                        </div>
+                                                <td style="min-width: 180px;">
+                                                    <label style="margin: 0; font-weight: 600; white-space: normal;">{{ChannelEmpNAME}}</label>
+                                                </td>
+                                                <td style="min-width: 140px;">
+                                                    <label style="margin: 0; white-space: normal;">{{ChannelNAME}}</label>
+                                                </td>
+                                                <td style="min-width: 180px;">
+                                                    <div class="form-group input-group mb-0">
+                                                        <span class="border-lable-flt">
+                                                            <textarea type="text" name="CHANN_COMMENT"
+                                                                class="form-control"
+                                                                placeholder="Enter Your Remark"
+                                                                style="height: 36px; min-height: 36px;"
+                                                                id="CHANN_COMMENT" maxlength="2000"
+                                                                formControlName="CHANN_COMMENT"></textarea>
+                                                        </span>
                                                     </div>
                                                 </td>
-                                                <td>
-                                                    <div class="row">
-                                                        <div class="col-sm">
-                                                            <label style="margin-top: 9px">{{ChannelNAME}}</label>
-                                                        </div>
-                                                    </div>
+                                                <td style="min-width: 130px;">
+                                                    <input type="text" placeholder="dd/mm/yyyy" name="DATE"
+                                                        id="DATE" class="form-control" #date [maxDate]="maxDate"
+                                                        [ngClass]="{ 'form-submitted': formSubmitted }"
+                                                        [(ngModel)]="ngDate" formControlName="DATE"
+                                                        [required]="datereq" style="min-width: 115px;"
+                                                        [bsConfig]="{ dateInputFormat: 'DD/MM/YYYY' }"
+                                                        bsDatepicker placement="top" />
                                                 </td>
-                                                <td>
-                                                    <div class="row">
-                                                        <div class="col-sm">
-                                                            <div class="form-group input-group">
-                                                                <span class="border-lable-flt">
-                                                                    <textarea type="text" name="CHANN_COMMENT"
-                                                                        class="form-control"
-                                                                        placeholder="Enter Your Remark"
-                                                                        style="height: 30px;margin-top: 9px"
-                                                                        id="CHANN_COMMENT" maxlength="2000"
-                                                                        formControlName="CHANN_COMMENT"></textarea>
-                                                                </span>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </td>
-                                                <td>
-                                                    <div class="row">
-                                                        <div class="col-sm">
-                                                            <input type="text" placeholder="dd/mm/yyyy" name="DATE"
-                                                                id="DATE" class="form-control" #date [maxDate]="maxDate"
-                                                                [ngClass]="{ 'form-submitted': formSubmitted }"
-                                                                [(ngModel)]="ngDate" formControlName="DATE"
-                                                                [required]="datereq" style="margin-top: 9px"
-                                                                [bsConfig]="{ dateInputFormat: 'DD/MM/YYYY' }"
-                                                                bsDatepicker placement="top" />
-                                                        </div>
-                                                    </div>
-
-                                                </td>
-                                                <td class="td_center">
-                                                    <div class="row">
-                                                        <div class="col-sm">
-                                                            <span class="fa fa-check-circle" id="editbutton"
-                                                                style="color: green" (click)="approve()" placement="top"
-                                                                ngbTooltip="Approve"></span> &nbsp;
-                                                            <span class="fa fa-times-circle-o" id="deletebutton"
-                                                                style="color: red" (click)="reject()" placement="right"
-                                                                ngbTooltip="Reject"></span>
-                                                        </div>
-                                                    </div>
-
+                                                <td class="td_center" style="min-width: 90px; white-space: nowrap;">
+                                                    <span class="fa fa-check-circle" id="editbutton"
+                                                        style="color: green" (click)="approve()" placement="top"
+                                                        ngbTooltip="Approve"></span> &nbsp;
+                                                    <span class="fa fa-times-circle-o" id="deletebutton"
+                                                        style="color: red" (click)="reject()" placement="right"
+                                                        ngbTooltip="Reject"></span>
                                                 </td>
                                             </tr>
-                                            <tr></tr>
                                         </tbody>
 
                                     </table>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -1249,113 +1240,81 @@
                         <div>
                             <div class="row">
                                 <div class="col-sm">
+                                    <div class="table-responsive">
                                     <table class="table table-striped table-bordered table-hover compact">
                                         <thead>
-                                            <th style="max-width: 10px; text-transform: capitalize;">Name
+                                            <th style="min-width: 180px; text-transform: capitalize;">Name
                                             </th>
-                                            <th style="max-width: 10px; text-transform: capitalize;">Designation
+                                            <th style="min-width: 140px; text-transform: capitalize;">Designation
                                             </th>
-                                            <th style="max-width: 10px; text-transform: capitalize;">Remark</th>
-                                            <th style="text-transform: capitalize;">Date</th>
+                                            <th style="min-width: 180px; text-transform: capitalize;">Remark</th>
+                                            <th style="min-width: 130px; text-transform: capitalize;">Date</th>
 
-                                            <th style="text-transform: capitalize;">Approval Priority</th>
+                                            <th style="min-width: 220px; text-transform: capitalize;">Approval Priority</th>
                                             <!-- <th style="text-transform: capitalize;">Document</th> -->
-                                            <th style="max-width: 25px;text-transform: capitalize;" class="td_center">
+                                            <th style="min-width: 90px; text-transform: capitalize;" class="td_center">
                                                 Status</th>
                                         </thead>
                                         <tbody>
                                             <tr>
-                                                <td>
-                                                    <div class="row">
-                                                        <div class="col-sm-2">
-                                                            <label style="margin-top: 9px">{{ChannelEmpNAME}}</label>
-                                                        </div>
+                                                <td style="min-width: 180px;">
+                                                    <label style="margin: 0; font-weight: 600; white-space: normal;">{{ChannelEmpNAME}}</label>
+                                                </td>
+                                                <td style="min-width: 140px;">
+                                                    <label style="margin: 0; white-space: normal;">{{ChannelNAME}}</label>
+                                                </td>
+                                                <td style="min-width: 180px;">
+                                                    <div class="form-group input-group mb-0">
+                                                        <span class="border-lable-flt">
+                                                            <textarea type="text" name="CHANN_COMMENT"
+                                                                class="form-control"
+                                                                placeholder="Enter Your Remark"
+                                                                style="height: 36px; min-height: 36px;"
+                                                                id="CHANN_COMMENT" maxlength="2000"
+                                                                formControlName="CHANN_COMMENT"></textarea>
+                                                        </span>
                                                     </div>
                                                 </td>
-                                                <td>
-                                                    <div class="row">
-                                                        <div class="col-sm">
-                                                            <label style="margin-top: 9px">{{ChannelNAME}}</label>
-                                                        </div>
+                                                <td style="min-width: 130px;">
+                                                    <input type="text" placeholder="dd/mm/yyyy" name="DATE"
+                                                        id="DATE" class="form-control" #date [maxDate]="maxDate"
+                                                        [ngClass]="{ 'form-submitted': formSubmitted }"
+                                                        formControlName="DATE" [required]="datereq"
+                                                        style="min-width: 115px;" [(ngModel)]="ngDate"
+                                                        [bsConfig]="{ dateInputFormat: 'DD/MM/YYYY' }"
+                                                        bsDatepicker placement="top" />
+                                                </td>
+                                                <td style="min-width: 220px;">
+                                                    <div class="form-group input-group mb-0">
+                                                        <span class="border-lable-flt" style="width: 100%;">
+                                                            <ng-select id="roleMasters"
+                                                                [items]="roleMaster"
+                                                                [(ngModel)]="ngRoleMaster"
+                                                                formControlName="roleMasters"
+                                                                [appendTo]="'body'"
+                                                                title="Compulsory Selection" bindValue="value"
+                                                                bindLabel="label"
+                                                                placeholder="Select Priority"
+                                                                style="min-width: 200px;"
+                                                                [ngClass]="{'form-submitted': formSubmitted}"
+                                                                required>
+                                                            </ng-select>
+                                                        </span>
                                                     </div>
                                                 </td>
-                                                <td>
-                                                    <div class="row">
-                                                        <div class="col-sm">
-                                                            <div class="form-group input-group">
-                                                                <span class="border-lable-flt">
-                                                                    <textarea type="text" name="CHANN_COMMENT"
-                                                                        class="form-control"
-                                                                        placeholder="Enter Your Remark"
-                                                                        style="height: 30px;margin-top: 9px"
-                                                                        id="CHANN_COMMENT" maxlength="2000"
-                                                                        formControlName="CHANN_COMMENT"></textarea>
-                                                                </span>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </td>
-                                                <td>
-                                                    <div class="row">
-                                                        <div class="col-sm">
-                                                            <input type="text" placeholder="dd/mm/yyyy" name="DATE"
-                                                                id="DATE" class="form-control" #date [maxDate]="maxDate"
-                                                                [ngClass]="{ 'form-submitted': formSubmitted }"
-                                                                formControlName="DATE" [required]="datereq"
-                                                                style="margin-top: 9px" [(ngModel)]="ngDate"
-                                                                [bsConfig]="{ dateInputFormat: 'DD/MM/YYYY' }"
-                                                                bsDatepicker placement="top" />
-                                                        </div>
-                                                    </div>
-                                                </td>
-                                                <td>
-                                                    <div class="row">
-                                                        <div class="col-sm">
-                                                            <div class="form-group input-group">
-                                                                <span class="border-lable-flt">
-                                                                    <ng-select id="roleMasters"
-                                                                        [(ngModel)]="ngRoleMaster"
-                                                                        formControlName="roleMasters"
-                                                                        title="Compulsory Selection" bindValue="value"
-                                                                        bindLabel="label" style="margin-top: 9px"
-                                                                        [ngClass]="{'form-submitted': formSubmitted}"
-                                                                        required>
-                                                                        <ng-option *ngFor="let values of roleMaster"
-                                                                            [value]="values">
-                                                                            {{values.label}}</ng-option>
-                                                                    </ng-select>
-                                                                </span>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </td>
-                                                <!-- <td>
-                                      <div class="input-group-prepend selfcss">
-                                        <span class="input-group-text">
-                                          <i class="fa fa-upload" aria-hidden="true"></i>
-                                        </span>
-                                        <input type="file" name="uploadSynopsis" id="uploadSynopsis" class="form-control"
-                                          [id]="'file'+indexOfelement" accept="application/pdf,image/x-png,image/gif,image/jpeg"
-                                          (change)="fileChangeEvent($event, indexOfelement,1)" />
-                                      </div>
-            
-                                    </td> -->
-                                                <td class="td_center">
-                                                    <div class="row">
-                                                        <div class="col-sm">
-                                                            <span class="fa fa-check-circle" id="editbutton"
-                                                                style="color: green;margin-top: 9px" (click)="approve()"
-                                                                placement="top" ngbTooltip="Approve"></span> &nbsp;
-                                                            <span class="fa fa-times-circle-o" id="deletebutton"
-                                                                style="color: red;margin-top: 9px" (click)="reject()"
-                                                                placement="right" ngbTooltip="Reject"></span>
-                                                        </div>
-                                                    </div>
+                                                <td class="td_center" style="min-width: 90px; white-space: nowrap;">
+                                                    <span class="fa fa-check-circle" id="editbutton"
+                                                        style="color: green;" (click)="approve()"
+                                                        placement="top" ngbTooltip="Approve"></span> &nbsp;
+                                                    <span class="fa fa-times-circle-o" id="deletebutton"
+                                                        style="color: red;" (click)="reject()"
+                                                        placement="right" ngbTooltip="Reject"></span>
                                                 </td>
                                             </tr>
                                         </tbody>
 
                                     </table>
+                                    </div>
                                 </div>
                             </div>
                         </div>

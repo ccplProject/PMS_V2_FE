@@ -1,5 +1,5 @@
 import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
-import { Subject } from 'rxjs';
+import { Subject, forkJoin } from 'rxjs';
 // Creating and maintaining form fields with validation 
 import { UntypedFormGroup, UntypedFormBuilder, Validators, FormControl } from '@angular/forms';
 // Displaying Sweet Alert
@@ -20,11 +20,13 @@ import { SchemeDropdownService } from 'src/app/shared/Dropdown/SchemeName.dropdo
 import { FundingAgencyDropdownService } from 'src/app/shared/Dropdown/FundingAgency.dropdown.service';
 import { SelectHeadDropdownService } from 'src/app/shared/Dropdown/SelectHead.dropdown.service';
 import { SelectSubHeadDropdownService } from 'src/app/shared/Dropdown/SelectSubHead.dropdown.service';
-import * as moment from 'moment';
+import moment from 'moment';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { DocumentDropdownService } from "../../../shared/Dropdown/DocumentDropdown.service";
 import { NewProposalService } from '../../my-project-proposal/new-proposal/new-proposal.service';
 import { EmployeeRoleDropdownService } from 'src/app/shared/Dropdown/employeeRole-dropdown.service';
+import { resolveBudgetSummary, calculateCarryForward } from 'src/app/shared/project-lock.util';
+import { withFileToken } from 'src/app/shared/file-url';
 
 interface REQTRAVELPER {
   ID: number,
@@ -75,7 +77,12 @@ export class PermissionTravelComponent implements OnInit {
   updateshowbtn: boolean = false;
   showButton1: boolean = false;
   nomineeTrue: boolean;
-  editbutton: boolean
+  editbutton: boolean;
+  carryForwardAmount: number = 0;
+  activeSanction: number = 0;
+  activeReceived: number = 0;
+  isActuallyYear2: boolean = false;
+  otherRequestsSpent: number = 0;
   //variable to get Id to update
   updateID: number = 0;
   temprole = []
@@ -140,6 +147,7 @@ export class PermissionTravelComponent implements OnInit {
   documentMaster1 = []
   documentMaster = []
   documentMaster2 = []
+  documentMaster3 = []
   id
   ngDate = new Date()
   priority
@@ -217,29 +225,35 @@ export class PermissionTravelComponent implements OnInit {
     });
 
     this._documentDropdown.getDocumentList().pipe(first()).subscribe((data) => {
+      // Keep TRAN_TYPE 4 (travel request) and TRAN_TYPE 11 (department allocation) in separate deduplicated lists
+      // so SUPPORTING DOCUMENTS (DOC_CODE 11) is not pushed twice into documentMaster2.
+      const seenTravelDocs = new Set<any>();
+      const seenApprovalDocs = new Set<any>();
+      this.documentMaster1 = [];
+      this.documentMaster3 = [];
 
-
-      data.forEach(element => {
-        if (element.name == 4) {
+      (data || []).forEach(element => {
+        if (element.name == 4 && !seenTravelDocs.has(element.value)) {
+          seenTravelDocs.add(element.value);
           this.documentMaster1.push(element);
         }
-        // this.documentMaster.push()
-      })
+        if (element.name == 11 && !seenApprovalDocs.has(element.value)) {
+          seenApprovalDocs.add(element.value);
+          this.documentMaster3.push(element);
+        }
+      });
+
       this.documentMaster = this.documentMaster1;
-
-      data.forEach(element => {
-        // 
-        if (element.name == 11) {
-          this.documentMaster1.push(element);
-        }
-      })
-      this.documentMaster2 = this.documentMaster1;
+      this.documentMaster2 = this.documentMaster3;
     });
 
-    this._employeeRole.getEmployeeRoleList().subscribe(data => {
-      data.forEach(element => {
-        if (element.value > 9) {
-          this.temprole.push(element)
+    this._employeeRole.getEmployeeRoleList().pipe(first()).subscribe(data => {
+      this.temprole = [];
+      const seenRoles = new Set<any>();
+      (data || []).forEach(element => {
+        if (element.value > 9 && !seenRoles.has(element.value)) {
+          seenRoles.add(element.value);
+          this.temprole.push(element);
         }
       });
       this.roleMaster = this.temprole;
@@ -388,6 +402,26 @@ export class PermissionTravelComponent implements OnInit {
       this.resetForm();
     })
   }
+  recalculateBudget() {
+    const currentItemsCost = (this.multitravel || []).reduce((s: number, it: any) =>
+      s + Number(it.APPROX_EXPENDITURE || 0), 0
+    );
+    const totalExp = (this.otherRequestsSpent || 0) + currentItemsCost;
+    const baseAmt = this.activeReceived || Number(this.angForm.controls['receivedamt']?.value || 0);
+    const usableBal = Math.max(0, baseAmt - totalExp);
+
+    this.tempres = totalExp;
+    this.tempusebal = usableBal;
+    this.tempresult = usableBal;
+
+    this.angForm.patchValue({
+      'sanctionamt': (this.activeSanction || baseAmt).toFixed(2),
+      'receivedamt': baseAmt.toFixed(2),
+      'expenditure': totalExp.toFixed(2),
+      'usablebalance': usableBal.toFixed(2)
+    });
+  }
+
   AddDatatravel() {
     const formVal = this.angForm.value;
     let date
@@ -420,10 +454,84 @@ export class PermissionTravelComponent implements OnInit {
       Swal.fire("Warning!", "Please Insert Mandatory Record for  Approx Expenditure", "info");
     }
     else {
+      const usableBal = Number(this.angForm.controls['usablebalance']?.value || this.tempusebal || 0);
+      const expCost = Number(formVal.APPROX_EXPENDITURE || 0);
+      if (usableBal > 0 && expCost > usableBal) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'मर्यादा ओलांडली!',
+          text: 'मागणी केलेली रक्कम उपलब्ध रकमेपेक्षा जास्त आहे. उपलब्ध शिल्लक: ₹ ' + usableBal.toFixed(2),
+          confirmButtonText: 'समजले',
+          confirmButtonColor: '#e0a030'
+        });
+        return;
+      }
       this.multitravel.push(object);
+      this.recalculateBudget();
     }
     this.resettravel();
   }
+  formatDateForGrid(value: any): string {
+    if (!value) return '';
+    if (value instanceof Date) {
+      return isNaN(value.getTime()) ? '' : moment(value).format('DD/MM/YYYY');
+    }
+    const str = String(value).trim();
+    if (!str || str === 'Invalid date') return '';
+    const parsed = moment(str, ['DD/MM/YYYY', 'YYYY-MM-DD', 'YYYY/MM/DD', moment.ISO_8601], true);
+    if (parsed.isValid()) {
+      return parsed.format('DD/MM/YYYY');
+    }
+    const fallback = moment(str);
+    return fallback.isValid() ? fallback.format('DD/MM/YYYY') : '';
+  }
+
+  parseDateForPicker(value: any): Date | null {
+    if (!value) return null;
+    if (value instanceof Date) {
+      return isNaN(value.getTime()) ? null : value;
+    }
+    const str = String(value).trim();
+    if (!str || str === 'Invalid date') return null;
+    const parsed = moment(str, ['DD/MM/YYYY', 'YYYY-MM-DD', 'YYYY/MM/DD', moment.ISO_8601], true);
+    return parsed.isValid() ? parsed.toDate() : null;
+  }
+
+  normalizeTravelModes(rawModes: any): any[] {
+    if (!rawModes) return [];
+    const modeList = Array.isArray(this.modeoftravel) ? this.modeoftravel : [];
+    const resolveOne = (entry: any) => {
+      if (entry === null || entry === undefined) return null;
+      if (typeof entry === 'object') {
+        const entryCode = entry.CODE ?? entry.id;
+        const entryName = String(entry.NAME ?? entry.name ?? '').toLowerCase();
+        const matched = modeList.find((m: any) => {
+          const mCode = m?.CODE ?? m?.id;
+          const mName = String(m?.NAME ?? m?.name ?? '').toLowerCase();
+          return (entryCode != null && mCode == entryCode) || (!!entryName && mName === entryName);
+        });
+        return matched || entry;
+      }
+      const token = String(entry).trim();
+      if (!token) return null;
+      const byMatch = modeList.find((m: any) => {
+        const mCode = m?.CODE ?? m?.id;
+        const mName = String(m?.NAME ?? m?.name ?? '').toLowerCase();
+        return String(mCode) === token || mName === token.toLowerCase();
+      });
+      return byMatch || { CODE: token, NAME: token };
+    };
+
+    if (Array.isArray(rawModes)) {
+      return rawModes.map(resolveOne).filter(Boolean);
+    }
+    if (typeof rawModes === 'string') {
+      return rawModes.split(',').map(resolveOne).filter(Boolean);
+    }
+    const single = resolveOne(rawModes);
+    return single ? [single] : [];
+  }
+
   edittravel(id) {
     this.nomineeIndex = id;
     this.nomineeID = this.multitravel[id].CODE;
@@ -431,38 +539,59 @@ export class PermissionTravelComponent implements OnInit {
     this.showbtn = false;
     this.editbutton = true;
     this.updateshowbtn = true;
-    this.ngTravel = this.multitravel[id].TRAVEL_MODE_ID
+    const row = this.multitravel[id] || {};
+    const resolvedModes = this.normalizeTravelModes(row.TRAVEL_MODE_ID?.length ? row.TRAVEL_MODE_ID : row.TRAVEL_MODE_NAME);
+    this.ngTravel = resolvedModes;
     this.angForm.patchValue({
-      TRAVEL_FROM: this.multitravel[id].TRAVEL_FROM,
-      TRAVEL_TO: this.multitravel[id].TRAVEL_TO,
-      TRAVEL_MODE_ID: this.multitravel[id].TRAVEL_MODE_NAME,
-      APPROX_EXPENDITURE: this.multitravel[id].APPROX_EXPENDITURE,
-      TRAVEL_START_DATE: this.multitravel[id].TRAVEL_START_DATE,
-      TRAVEL_END_DATE: this.multitravel[id].TRAVEL_END_DATE,
-      COMMENT: this.multitravel[id].COMMENT,
-      Document: this.multitravel[id].Document,
+      TRAVEL_FROM: row.TRAVEL_FROM,
+      TRAVEL_TO: row.TRAVEL_TO,
+      TRAVEL_MODE_ID: resolvedModes,
+      APPROX_EXPENDITURE: row.APPROX_EXPENDITURE,
+      TRAVEL_START_DATE: this.parseDateForPicker(row.TRAVEL_START_DATE),
+      TRAVEL_END_DATE: this.parseDateForPicker(row.TRAVEL_END_DATE),
+      COMMENT: row.COMMENT,
+      Document: row.Document,
     });
   }
+
   updateDatatravel() {
-    let date
-    let date1
     let index = this.nomineeIndex;
-    this.showbtn = false;
-    this.updateshowbtn = true;
-    // this.updateshowbtn = true;
     const formVal = this.angForm.value;
+    const modes = this.normalizeTravelModes(formVal.TRAVEL_MODE_ID?.length ? formVal.TRAVEL_MODE_ID : this.ngTravel);
+    const startStr = this.formatDateForGrid(formVal.TRAVEL_START_DATE);
+    const endStr = this.formatDateForGrid(formVal.TRAVEL_END_DATE);
+
+    if (formVal.TRAVEL_FROM == "" || formVal.TRAVEL_FROM == null) {
+      Swal.fire("Warning!", "Please Insert Mandatory Record for Start Travel Plan", "info");
+      return;
+    }
+    if (formVal.TRAVEL_TO == "" || formVal.TRAVEL_TO == null) {
+      Swal.fire("Warning!", "Please Insert Mandatory Record for End Travel Plan", "info");
+      return;
+    }
+    if (!modes.length) {
+      Swal.fire("Warning!", "Please Insert Mandatory Record for Mode of Travelling", "info");
+      return;
+    }
+    if (formVal.APPROX_EXPENDITURE == "" || formVal.APPROX_EXPENDITURE == null) {
+      Swal.fire("Warning!", "Please Insert Mandatory Record for  Approx Expenditure", "info");
+      return;
+    }
+
     var object = {
       TRAVEL_FROM: formVal.TRAVEL_FROM,
       TRAVEL_TO: formVal.TRAVEL_TO,
-      TRAVEL_MODE_ID: formVal.TRAVEL_MODE_ID.CODE,
-      TRAVEL_MODE_NAME: formVal.TRAVEL_MODE_ID.NAME,
+      TRAVEL_MODE_ID: modes,
+      TRAVEL_MODE_NAME: modes,
       APPROX_EXPENDITURE: formVal.APPROX_EXPENDITURE,
-      TRAVEL_START_DATE: (formVal.TRAVEL_START_DATE == '' || formVal.TRAVEL_START_DATE == 'Invalid date' || formVal.TRAVEL_START_DATE == undefined) ? date = '' : date = moment(formVal.TRAVEL_START_DATE).format('DD/MM/YYYY'),
-      TRAVEL_END_DATE: (formVal.TRAVEL_END_DATE == '' || formVal.TRAVEL_END_DATE == 'Invalid date' || formVal.TRAVEL_END_DATE == undefined) ? date1 = '' : date1 = moment(formVal.TRAVEL_END_DATE).format('DD/MM/YYYY'), COMMENT: formVal.COMMENT,
+      TRAVEL_START_DATE: startStr,
+      TRAVEL_END_DATE: endStr,
+      COMMENT: formVal.COMMENT,
       Document: this.imageObject,
       CODE: this.nomineeID
     }
     this.multitravel[index] = object;
+    this.recalculateBudget();
     this.resettravel();
     this.showbtn = true;
     this.updateshowbtn = false;
@@ -472,6 +601,7 @@ export class PermissionTravelComponent implements OnInit {
     //
     this.delgriddata.push(this.multitravel[id])
     this.multitravel.splice(id, 1);
+    this.recalculateBudget();
   }
 
   // delgrid1(id) {
@@ -486,7 +616,10 @@ export class PermissionTravelComponent implements OnInit {
     this.angForm.controls['TRAVEL_END_DATE'].reset();
     this.angForm.controls['COMMENT'].reset();
     this.angForm.controls['attachletter'].reset();
-    (document.getElementById("uploadSynopsis") as HTMLInputElement).value = "";
+    const uploadInput = document.getElementById("uploadSynopsis") as HTMLInputElement | null;
+    if (uploadInput) {
+      uploadInput.value = "";
+    }
 
   }
 
@@ -640,61 +773,128 @@ export class PermissionTravelComponent implements OnInit {
   proposeDoc = []
   urlMap1: SafeResourceUrl
   urlMapnew: SafeResourceUrl
-  viewImagePreviewdata(ele, CODE) {
-    this.urlMap = this.sanitizer.bypassSecurityTrustResourceUrl(CODE);
-  }
-
-
-  viewImagePreview(ele: any, id: any) {
-
-    for (const [key, value] of Object.entries(this.selectedImgArrayDetails)) {
-
-      const jsonObj: any = value;
-
-      for (const objKey of Object.keys(jsonObj)) {
-
-        if (id == objKey) {
-
-          this.isImgPreview = true;
-          this.selectedImagePreview = jsonObj[objKey];
-
-          try {
-
-            // Base64 PDF -> Blob
-            const base64Data = this.selectedImagePreview.split(',')[1];
-
-            const byteCharacters = atob(base64Data);
-            const byteNumbers = new Array(byteCharacters.length);
-
-            for (let i = 0; i < byteCharacters.length; i++) {
-              byteNumbers[i] = byteCharacters.charCodeAt(i);
-            }
-
-            const byteArray = new Uint8Array(byteNumbers);
-
-            const blob = new Blob(
-              [byteArray],
-              { type: 'application/pdf' }
-            );
-
-            const blobUrl = URL.createObjectURL(blob);
-
-            this.urlMap1 = this.sanitizer.bypassSecurityTrustResourceUrl(blobUrl);
-
-            console.log('Blob URL : ', blobUrl);
-
-          } catch (error) {
-            console.error('PDF Preview Error : ', error);
-            this.isImgPreview = false;
-          }
-
-          return;
+  hasExistingDoc(docValue: any): boolean {
+    const target = Number(docValue);
+    for (const item of this.selectedImgArrayDetails || []) {
+      for (const k of Object.keys(item)) {
+        if (Number(k) === target) {
+          return !!item[k];
         }
       }
     }
+    return (this.selectedImgArrayDetails && this.selectedImgArrayDetails.length > 0);
+  }
 
+  getExistingDocUrl(docValue: any): string | null {
+    const target = Number(docValue);
+    for (const item of this.selectedImgArrayDetails || []) {
+      for (const k of Object.keys(item)) {
+        if (Number(k) === target) {
+          return item[k];
+        }
+      }
+    }
+    if (this.selectedImgArrayDetails && this.selectedImgArrayDetails.length > 0) {
+      const first = this.selectedImgArrayDetails[0];
+      const k = Object.keys(first)[0];
+      return first[k];
+    }
+    return null;
+  }
+
+  getExistingDocName(docValue: any): string {
+    const url = this.getExistingDocUrl(docValue);
+    if (!url) return '';
+    if (typeof url === 'string' && url.startsWith('data:')) {
+      return 'नवीन निवडलेली फाईल (New File)';
+    }
+    try {
+      const clean = String(url).split('?')[0];
+      const parts = clean.split('/');
+      return parts[parts.length - 1] || 'अपलोड केलेली फाईल';
+    } catch {
+      return 'अपलोड केलेली फाईल';
+    }
+  }
+
+  viewImagePreviewdata(ele, CODE) {
+    if (!CODE) {
+      this.isImgPreview = false;
+      this.selectedImagePreview = '';
+      this.urlMap = null;
+      return;
+    }
+    const tokenUrl = withFileToken(CODE);
+    this.selectedImagePreview = tokenUrl;
+    this.isImgPreview = true;
+    this.urlMap = this.sanitizer.bypassSecurityTrustResourceUrl(tokenUrl);
+  }
+
+  viewImagePreview(ele: any, id: any) {
     this.isImgPreview = false;
     this.selectedImagePreview = '';
+    this.urlMap = null;
+
+    const targetId = Number(id);
+    let foundUrl: string = null;
+
+    for (const item of this.selectedImgArrayDetails || []) {
+      for (const objKey of Object.keys(item)) {
+        if (Number(objKey) === targetId) {
+          foundUrl = item[objKey];
+          break;
+        }
+      }
+      if (foundUrl) break;
+    }
+
+    if (!foundUrl && this.selectedImgArrayDetails && this.selectedImgArrayDetails.length > 0) {
+      const first = this.selectedImgArrayDetails[0];
+      foundUrl = first[Object.keys(first)[0]];
+    }
+
+    if (!foundUrl) {
+      this.isImgPreview = false;
+      return;
+    }
+
+    this.selectedImagePreview = foundUrl;
+    this.isImgPreview = true;
+
+    // 1. If HTTP/HTTPS or server URL
+    if (typeof foundUrl === 'string' && (foundUrl.startsWith('http://') || foundUrl.startsWith('https://') || foundUrl.startsWith('/'))) {
+      this.urlMap = this.sanitizer.bypassSecurityTrustResourceUrl(foundUrl);
+      return;
+    }
+
+    // 2. If Base64
+    if (typeof foundUrl === 'string' && foundUrl.startsWith('data:')) {
+      try {
+        const parts = foundUrl.split(',');
+        if (parts.length > 1) {
+          const mimeMatch = parts[0].match(/:(.*?);/);
+          const mimeType = mimeMatch ? mimeMatch[1] : 'application/pdf';
+          const base64Data = parts[1];
+          const byteCharacters = atob(base64Data);
+          const byteNumbers = new Array(byteCharacters.length);
+          for (let i = 0; i < byteCharacters.length; i++) {
+            byteNumbers[i] = byteCharacters.charCodeAt(i);
+          }
+          const byteArray = new Uint8Array(byteNumbers);
+          const blob = new Blob([byteArray], { type: mimeType });
+          const blobUrl = URL.createObjectURL(blob);
+          this.urlMap = this.sanitizer.bypassSecurityTrustResourceUrl(blobUrl);
+        } else {
+          this.urlMap = this.sanitizer.bypassSecurityTrustResourceUrl(foundUrl);
+        }
+      } catch (error) {
+        console.error('PDF Preview Error : ', error);
+        this.urlMap = this.sanitizer.bypassSecurityTrustResourceUrl(foundUrl);
+      }
+      return;
+    }
+
+    this.urlMap = this.sanitizer.bypassSecurityTrustResourceUrl(foundUrl);
   }
 
 
@@ -756,7 +956,9 @@ export class PermissionTravelComponent implements OnInit {
         }
 
         this._newProposal.getFormData(data1[0].TRAN_NO).subscribe(data => {
-
+          this.temtran_no = data.TRAN_NO || data1[0].TRAN_NO;
+          this.updateID = data.TRAN_NO || data1[0].TRAN_NO;
+          this.ngfundAgency = data.AGENCY_CODE || data.funAjency?.CODE;
           this.AddDate = moment(data.SYSADD_DATETIME).format('DD/MM/YYYY');
           data1.forEach(element => {
             if (element.HOD_APPROVAL == 1) {
@@ -771,121 +973,90 @@ export class PermissionTravelComponent implements OnInit {
                     TRAVEL_PERMISSION_ID: this.id
                   }
                   this._RequestTravelPermissionService.getChannelApproveData(obj).subscribe(res => {
-                    if (res?.length != 0) {
-                      res.forEach(ele => {
-                        if (this.id == ele.TRAVEL_PERMISSION_ID) {
-                          this.channel.push(ele)
-                          if (ele.STATUS_CODE == 1 && (result.employee[0].empRole.mstDocFlowMasterRole[0].Priority == ele.Priority + 1)) {
-                            this.ChannelNAME = result.employee[0].empRole.NAME
-                            this.ChannelEmpNAME = result.NAME
-                            this.showChannel = true
-                            this.showChannel1 = false
-                            this.channelMessage = false
-                            this.showButton = false
-                            this.backButton = false
-                            this.backButton1 = true
-                          } else if (result.employee[0].empRole.mstDocFlowMasterRole[0].Priority <= 9) {
-                            if (ele.STATUS_CODE == 2 && (result.employee[0].empRole.mstDocFlowMasterRole[0].Priority == ele.Priority - 1)) {
-                              this.ChannelNAME = result.employee[0].empRole.NAME
-                              this.ChannelEmpNAME = result.NAME
-                              this.showChannel = true
-                              this.showChannel1 = false
-                              this.channelMessage = false
-                              this.backButton = false
-                              this.backButton1 = true
-                            } else if (ele.STATUS_CODE == 2 && (result.employee[0].empRole.mstDocFlowMasterRole[0].Priority == 9)) {
-                              this.ChannelNAME = result.employee[0].empRole.NAME
-                              this.ChannelEmpNAME = result.NAME
-                              this.showChannel = true
-                              this.channelMessage = false
-                              this.showChannel1 = false
-                              this.backButton = false
-                              this.backButton1 = true
-                            } else {
-                              this.showChannel = false
-                              this.channelMessage = false
-                              this.showChannel1 = false
-                              this.backButton = false
-                              this.backButton1 = true
-                            }
+                    const sortedRes = Array.isArray(res)
+                      ? res.filter(ele => this.id == ele.TRAVEL_PERMISSION_ID).sort((a, b) => Number(a.CODE || 0) - Number(b.CODE || 0))
+                      : [];
+                    this.channel = sortedRes;
+                    const userPriority = Number(result?.employee?.[0]?.empRole?.mstDocFlowMasterRole?.[0]?.Priority || 0);
+                    const canActPending = Number(element.STATUS_CODE) === 0 || Number(element.STATUS_CODE) === 2;
 
-
-                            // this.showChannel = false
-                            // this.channelMessage = false
-                            // this.showChannel1 = false
-                            // this.showButton = false
-                            // this.backButton = false
-                            // this.backButton1 = true
-                          } else if (result.employee[0].empRole.mstDocFlowMasterRole[0].Priority == ele.Priority) {
-                            this.showChannel = false
-                            this.channelMessage = false
-                            this.showChannel1 = false
-                            this.showButton = false
-                            this.backButton = false
-                            this.backButton1 = true
-                          } else if (ele.STATUS_CODE == 2 && (result.employee[0].empRole.mstDocFlowMasterRole[0].Priority == ele.Priority - 1)) {
-                            this.ChannelNAME = result.employee[0].empRole.NAME
-                            this.ChannelEmpNAME = result.NAME
-                            this.showChannel = true
-                            this.showChannel1 = false
-                            this.channelMessage = false
-                            this.backButton = false
-                            this.backButton1 = true
-                          }
-                          else {
-                            this.showChannel = false
-                            this.channelMessage = true
-                            this.showChannel1 = false
-                            this.showButton = false
-                            this.backButton = false
-                            this.backButton1 = true
-                          }
-                        } else {
-                          if (result.employee[0].empRole.mstDocFlowMasterRole[0].Priority == 9) {
-
-                            this.ChannelNAME = result.employee[0].empRole.NAME
-                            this.ChannelEmpNAME = result.NAME
-                            this.showChannel = true
-                            this.channelMessage = false
-                            this.showChannel1 = true
-                            this.showButton = false
-                            this.backButton = false
-                            this.backButton1 = true
-
-                          } else {
-                            this.showChannel = false
-                            this.channelMessage = false
-                            this.showChannel1 = false
-                            this.showButton = false
-                            this.backButton = false
-                            this.backButton1 = true
-                          }
-                        }
-                      })
-                      // })
-                    } else {
-                      if (result.employee[0].empRole.mstDocFlowMasterRole[0].Priority == 9) {
-
-                        this.ChannelNAME = result.employee[0].empRole.NAME
-                        this.ChannelEmpNAME = result.NAME
-                        this.showChannel = true
-                        this.channelMessage = false
-                        this.showChannel1 = true
-                        this.showButton = false
-                        this.backButton = false
-                        this.backButton1 = true
-
-                      } else {
-                        this.showChannel = false
-                        this.channelMessage = false
-                        this.showChannel1 = false
-                        this.showButton = false
-                        this.backButton = false
-                        this.backButton1 = true
-                      }
-
+                    if (!canActPending) {
+                      this.showChannel = false;
+                      this.channelMessage = false;
+                      this.showChannel1 = false;
+                      this.showButton = false;
+                      this.backButton = false;
+                      this.backButton1 = true;
+                      return;
                     }
 
+                    if (sortedRes.length === 0) {
+                      if (userPriority == 9) {
+                        this.ChannelNAME = result.employee[0].empRole.NAME;
+                        this.ChannelEmpNAME = result.NAME;
+                        this.showChannel = false;
+                        this.channelMessage = false;
+                        this.showChannel1 = true;
+                        this.showButton = false;
+                        this.backButton = false;
+                        this.backButton1 = true;
+                      } else {
+                        this.showChannel = false;
+                        this.channelMessage = false;
+                        this.showChannel1 = false;
+                        this.showButton = false;
+                        this.backButton = false;
+                        this.backButton1 = true;
+                      }
+                      return;
+                    }
+
+                    const lastEle = sortedRes[sortedRes.length - 1];
+                    const lastPriority = Number(lastEle.Priority);
+                    const lastStatus = Number(lastEle.STATUS_CODE);
+
+                    if (userPriority === 9 && lastPriority === 9 && lastStatus === 2) {
+                      this.ChannelNAME = result.employee[0].empRole.NAME;
+                      this.ChannelEmpNAME = result.NAME;
+                      this.showChannel = false;
+                      this.showChannel1 = true;
+                      this.channelMessage = false;
+                      this.showButton = false;
+                      this.backButton = false;
+                      this.backButton1 = true;
+                    } else if (lastStatus === 1 && userPriority === lastPriority + 1) {
+                      this.ChannelNAME = result.employee[0].empRole.NAME;
+                      this.ChannelEmpNAME = result.NAME;
+                      this.showChannel = true;
+                      this.showChannel1 = false;
+                      this.channelMessage = false;
+                      this.showButton = false;
+                      this.backButton = false;
+                      this.backButton1 = true;
+                    } else if (lastStatus === 2 && userPriority === lastPriority - 1) {
+                      this.ChannelNAME = result.employee[0].empRole.NAME;
+                      this.ChannelEmpNAME = result.NAME;
+                      this.showChannel = true;
+                      this.showChannel1 = false;
+                      this.channelMessage = false;
+                      this.showButton = false;
+                      this.backButton = false;
+                      this.backButton1 = true;
+                    } else if (userPriority === lastPriority) {
+                      this.showChannel = false;
+                      this.channelMessage = false;
+                      this.showChannel1 = false;
+                      this.showButton = false;
+                      this.backButton = false;
+                      this.backButton1 = true;
+                    } else {
+                      this.showChannel = false;
+                      this.channelMessage = true;
+                      this.showChannel1 = false;
+                      this.showButton = false;
+                      this.backButton = false;
+                      this.backButton1 = true;
+                    }
                   })
 
                 } else {
@@ -967,123 +1138,131 @@ export class PermissionTravelComponent implements OnInit {
                 this.griddata1.push(element)
               }
             });
-            data.SanctionBudgetTran.forEach(element => {
+            const travelSummary = resolveBudgetSummary(data, this.travelId || 3);
+            const sanctionList = Array.isArray(data.SanctionBudgetTran) ? data.SanctionBudgetTran : [];
+            const y1TravelRows = sanctionList.filter((r: any) =>
+              Number(r.ITEM_HEAD_CODE) === Number(this.travelId || 3) &&
+              (String(r.YEAR) === '1' || String(r.YEAR) === '1st Year' || Number(r.PROJECT_YEAR) === 1 || !r.YEAR)
+            );
+            const y2TravelRows = sanctionList.filter((r: any) =>
+              Number(r.ITEM_HEAD_CODE) === Number(this.travelId || 3) &&
+              (String(r.YEAR) === '2' || String(r.YEAR) === '2nd Year' || Number(r.PROJECT_YEAR) === 2)
+            );
+            const y1Sanction = y1TravelRows.reduce((s: number, r: any) => s + (Number(r.ITEM_SANC_COST || r.ITEM_COST) || 0), 0);
+            const y2Sanction = y2TravelRows.reduce((s: number, r: any) => s + (Number(r.ITEM_SANC_COST || r.ITEM_COST) || 0), 0);
 
-              if (element.ITEM_HEAD_CODE == this.travelId) {
+            // Project is in Year 2 ONLY IF Year 1 report is submitted or 2nd installment is recorded or explicitly PROJECT_YEAR >= 2:
+            const hasYear1Report = (data.yearReportTran || []).some((r: any) => Number(r.PROJECT_YEAR) === 1 || !r.PROJECT_YEAR);
+            const hasInstallment2 = (data.paymentTran || []).length >= 2;
+            this.isActuallyYear2 = (Number(data.PROJECT_YEAR) >= 2) || (hasYear1Report && hasInstallment2);
 
-                let finYear
-                var sysDate = new Date()
-                var year = sysDate.getFullYear();
-                var month = new Date().getMonth();
-                month > 2 ? finYear = year : finYear = year - 1
-                let yr = finYear + 1
-                var financeYear = finYear + '-' + yr
+            this.activeSanction = (!this.isActuallyYear2 && y1Sanction > 0) ? y1Sanction : travelSummary.sanctionedAmount;
+            this.activeReceived = (!this.isActuallyYear2 && y1Sanction > 0) ? y1Sanction : travelSummary.receivedAmount;
 
-                data.budgethead.forEach(element => {
-                  if (element.ITEM_HEAD_CODE == 3) {
-                    this.angForm.patchValue({
-                      'budgetHead': element.BUDGET_HEAD,
-                    })
-                  }
-                })
-
-                if (element.YEAR == financeYear) {
-                  // let amount1 = (Number(this.angForm.controls['budgetHead'].value)).toFixed(2)
-                  this.angForm.patchValue({
-                    // 'budgetHead': element.BUDGET_HEAD,
-                    'sanctionamt': element.ITEM_SANC_COST_TOTAL,
-                    'receivedamt': element.ITEM_SANC_COST
-                  })
-                }
-
-              } else {
-                this.angForm.patchValue({
-                  // 'budgetHead': element.BUDGET_HEAD,
-                  'sanctionamt': element.ITEM_SANC_COST_TOTAL,
-                  'receivedamt': element.ITEM_SANC_COST
-                })
-              }
-
+            this.angForm.patchValue({
+              'budgetHead': travelSummary.budgetHead,
+              'sanctionamt': this.activeSanction.toFixed(2),
+              'receivedamt': this.activeReceived.toFixed(2)
             });
 
             this._RequestTravelPermissionService.getFormData(data.TRAN_NO).subscribe(request => {
+              const reqList = Array.isArray(request) ? request : [];
+              const otherRequests = reqList.filter((el: any) => Number(el.TRAVEL_NAME_CODE) !== Number(CODE));
 
-              if (request?.length != 0) {
-                let result1 = 0
-                this._RequestTravelPermissionService.getFormData1(Number(CODE)).subscribe(result => {
-                  if (result.length != 0) {
-                    request.forEach(element => {
-                      if (result.find(data => data['TRAVEL_PERMISSION_ID'] == element['TRAVEL_NAME_CODE'])) {
-                        let id = result.find(data => data['TRAVEL_PERMISSION_ID'] == element['TRAVEL_NAME_CODE'])
-                        result1 = Number(id.ACTUAL_EXPENDITURE) + result1
-                        this.tempres = result1
+              if (otherRequests.length > 0) {
+                const actualCalls = otherRequests.map((el: any) =>
+                  this._RequestTravelPermissionService.getFormData1(Number(el.TRAVEL_NAME_CODE))
+                );
+                forkJoin(actualCalls).subscribe({
+                  next: (results: any[]) => {
+                    let otherSpent = 0;
+                    otherRequests.forEach((element: any, idx: number) => {
+                      const resArr = Array.isArray(results[idx]) ? results[idx] : [];
+                      const matched = resArr.find((d: any) => d['TRAVEL_PERMISSION_ID'] == element['TRAVEL_NAME_CODE']);
+                      if (matched) {
+                        otherSpent += Number(matched.ACTUAL_EXPENDITURE || 0);
                       } else {
-                        result1 = Number(element.APPROX_EXPENDITURE) + result1
-                        this.tempres = result1
+                        otherSpent += Number(element.APPROX_EXPENDITURE || 0);
                       }
                     });
-                    let sanction = Number(this.angForm.controls['sanctionamt'].value)
-                    let received = Number(this.angForm.controls['receivedamt'].value)
-                    this.tempusebal = received - this.tempres
-                    this.angForm.patchValue({
-                      'expenditure': this.tempres,
-                      'usablebalance': this.tempusebal
-                    })
-                  } else {
-                    request.forEach(element => {
-                      this._RequestTravelPermissionService.getFormData1(Number(element.TRAVEL_NAME_CODE)).subscribe(result => {
-                        if (result.length != 0) {
-                          if (result.find(data => data['TRAVEL_PERMISSION_ID'] == element['TRAVEL_NAME_CODE'])) {
-                            let id = result.find(data => data['TRAVEL_PERMISSION_ID'] == element['TRAVEL_NAME_CODE'])
-                            result1 = Number(id.ACTUAL_EXPENDITURE) + result1
-                            this.tempres = result1
-                          }
-                        } else {
-                          result1 = Number(element.APPROX_EXPENDITURE) + result1
-                          this.tempres = result1
-                        }
-                        let sanction = Number(this.angForm.controls['sanctionamt'].value)
-                        let received = Number(this.angForm.controls['receivedamt'].value)
-                        this.tempusebal = received - this.tempres
-                        this.angForm.patchValue({
-                          'expenditure': this.tempres,
-                          'usablebalance': this.tempusebal
-                        })
-                      })
-                    });
+                    this.otherRequestsSpent = otherSpent;
 
+                    if (this.isActuallyYear2) {
+                      const cf = calculateCarryForward(data.SanctionBudgetTran, reqList, this.travelId);
+                      this.carryForwardAmount = cf.carryForwardAmount;
+                      const effectiveReceived = cf.totalAvailableYear2 || (cf.year2Sanction + cf.carryForwardAmount);
+                      this.activeSanction = effectiveReceived;
+                      this.activeReceived = effectiveReceived;
+                    } else {
+                      this.carryForwardAmount = 0;
+                    }
+                    this.recalculateBudget();
+                  },
+                  error: () => {
+                    this.otherRequestsSpent = otherRequests.reduce((s: number, el: any) => s + Number(el.APPROX_EXPENDITURE || 0), 0);
+                    this.carryForwardAmount = 0;
+                    this.recalculateBudget();
                   }
-
-                })
-
-                this.temexp
-                this.tempusebal
+                });
               } else {
-                let temp = this.angForm.controls['receivedamt'].value
-                this.angForm.patchValue({
-                  'expenditure': '0.00',
-                  'usablebalance': temp
-                })
+                this.otherRequestsSpent = 0;
+                if (this.isActuallyYear2) {
+                  const cf = calculateCarryForward(data.SanctionBudgetTran, reqList, this.travelId);
+                  this.carryForwardAmount = cf.carryForwardAmount;
+                  const effectiveReceived = cf.totalAvailableYear2 || (cf.year2Sanction + cf.carryForwardAmount);
+                  this.activeSanction = effectiveReceived;
+                  this.activeReceived = effectiveReceived;
+                } else {
+                  this.carryForwardAmount = 0;
+                }
+                this.recalculateBudget();
               }
-
-            })
+            });
           });
           let amount = (Number(this.angForm.controls['proposedAmt'].value)).toFixed(2)
           this.angForm.patchValue({
             'proposedAmt': amount
           })
-          this.imageObject = []
-          this.selectedImgArrayDetails = []
+          this.imageObject = [];
+          this.selectedImgArrayDetails = [];
 
-          // for (const [key, value] of Object.entries(data.proposalAttachment)) {
+          // 1. From travel items' travelAttach:
+          (data1[0]?.travelName || []).forEach((item: any) => {
+            (item.travelAttach || []).forEach((att: any) => {
+              if (att && att.ATTACH_PATH) {
+                const docCode = att.DOC_CODE || 11;
+                const fullUrl = withFileToken(environment.base_url + '/' + att.ATTACH_PATH);
+                const obj: any = {};
+                obj[docCode] = fullUrl;
+                this.imageObject.push(obj);
+                this.selectedImgArrayDetails.push(obj);
+              }
+            });
+          });
 
-          //   let selectedObj = {};
-          //   let id = data.proposalAttachment[key].DOC_CODE;
-          //   selectedObj[id] = environment.base_url + '/' + data.proposalAttachment[key].ATTACH_PATH;
-          //   this.selectedImagePreview = selectedObj[id];
-          //   this.imageObject.push(selectedObj)
-          //   this.selectedImgArrayDetails.push(selectedObj);
-          // }
+          // 2. From tabletravelattach:
+          (data1[0]?.tabletravelattach || []).forEach((att: any) => {
+            if (att && att.ATTACH_PATH) {
+              const docCode = att.DOC_CODE || 11;
+              const fullUrl = withFileToken(environment.base_url + '/' + att.ATTACH_PATH);
+              const obj: any = {};
+              obj[docCode] = fullUrl;
+              this.imageObject.push(obj);
+              this.selectedImgArrayDetails.push(obj);
+            }
+          });
+
+          // 3. From proposalAttachment:
+          (data?.proposalAttachment || []).forEach((att: any) => {
+            if (att && att.ATTACH_PATH) {
+              const docCode = att.DOC_CODE;
+              const fullUrl = withFileToken(environment.base_url + '/' + att.ATTACH_PATH);
+              const obj: any = {};
+              obj[docCode] = fullUrl;
+              this.imageObject.push(obj);
+              this.selectedImgArrayDetails.push(obj);
+            }
+          });
         })
 
 
@@ -1119,18 +1298,46 @@ export class PermissionTravelComponent implements OnInit {
           this.angForm.patchValue({
             'proposedAmt': amount
           })
-          this.imageObject = []
-          this.selectedImgArrayDetails = []
+          this.imageObject = [];
+          this.selectedImgArrayDetails = [];
 
-          // for (const [key, value] of Object.entries(data.proposalAttachment)) {
+          // 1. From travel items' travelAttach:
+          (data1[0]?.travelName || []).forEach((item: any) => {
+            (item.travelAttach || []).forEach((att: any) => {
+              if (att && att.ATTACH_PATH) {
+                const docCode = att.DOC_CODE || 11;
+                const fullUrl = withFileToken(environment.base_url + '/' + att.ATTACH_PATH);
+                const obj: any = {};
+                obj[docCode] = fullUrl;
+                this.imageObject.push(obj);
+                this.selectedImgArrayDetails.push(obj);
+              }
+            });
+          });
 
-          //   let selectedObj = {};
-          //   let id = data.proposalAttachment[key].DOC_CODE;
-          //   selectedObj[id] = environment.base_url + '/' + data.proposalAttachment[key].ATTACH_PATH;
-          //   this.selectedImagePreview = selectedObj[id];
-          //   this.imageObject.push(selectedObj)
-          //   this.selectedImgArrayDetails.push(selectedObj);
-          // }
+          // 2. From tabletravelattach:
+          (data1[0]?.tabletravelattach || []).forEach((att: any) => {
+            if (att && att.ATTACH_PATH) {
+              const docCode = att.DOC_CODE || 11;
+              const fullUrl = withFileToken(environment.base_url + '/' + att.ATTACH_PATH);
+              const obj: any = {};
+              obj[docCode] = fullUrl;
+              this.imageObject.push(obj);
+              this.selectedImgArrayDetails.push(obj);
+            }
+          });
+
+          // 3. From proposalAttachment:
+          (data?.proposalAttachment || []).forEach((att: any) => {
+            if (att && att.ATTACH_PATH) {
+              const docCode = att.DOC_CODE;
+              const fullUrl = withFileToken(environment.base_url + '/' + att.ATTACH_PATH);
+              const obj: any = {};
+              obj[docCode] = fullUrl;
+              this.imageObject.push(obj);
+              this.selectedImgArrayDetails.push(obj);
+            }
+          });
         })
       }
     })
@@ -1141,45 +1348,20 @@ export class PermissionTravelComponent implements OnInit {
   tempresult
   checkamt($event) {
     let value = Number($event.target.value);
-    // let value = Number(this.angForm.controls['APPROX_EXPENDITURE'].value)
-    let temp = Number(this.angForm.controls['receivedamt'].value)
-    let temp1 = Number(this.angForm.controls['usablebalance'].value)
-    let expenditureamt = Number(this.angForm.controls['expenditure'].value)
-    let result = 0
-    if (expenditureamt == 0) {
-      if (this.multitravel?.length != 0) {
-        result = this.tempresult - value
-        if (result < 0) {
-          Swal.fire('Info', 'Your Have Rich Your Maximun Balance Limit,You Available Balance Is Rs. ' + this.tempresult + '.00 ', 'info')
-          // this.resettravel();
-          this.angForm.controls['APPROX_EXPENDITURE'].reset()
-        } else {
-          this.tempresult = result
-        }
-      } else {
-        result = temp - value
-        this.tempresult = result
-      }
-    } else {
-      if (this.multitravel?.length != 0) {
-        result = this.tempresult - value
-        if (result < 0) {
-          Swal.fire('Info', 'Your Have Rich Your Maximun Balance Limit,You Available Balance Is Rs. ' + this.tempresult + '.00 ', 'info')
-          this.angForm.controls['APPROX_EXPENDITURE'].reset()
-        } else {
-          this.tempresult = result
-        }
-      } else {
-        result = temp1 - value
-        if (result < 0) {
-          Swal.fire('Info', 'Your Have Rich Your Maximun Balance Limit,You Available Balance Is Rs. ' + this.tempresult + '.00 ', 'info')
-          this.angForm.controls['ACTUAL_EXPENDITURE'].reset()
-        } else {
-          this.tempresult = result
-        }
-      }
-    }
+    const usableBal = Number(this.angForm.controls['usablebalance']?.value || this.tempusebal || 0);
+    const editingCost = this.nomineeTrue && this.nomineeIndex != null ? Number(this.multitravel[this.nomineeIndex]?.APPROX_EXPENDITURE || 0) : 0;
+    const maxAllowed = usableBal + editingCost;
 
+    if (maxAllowed > 0 && value > maxAllowed) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'मर्यादा ओलांडली!',
+        text: 'मागणी केलेली रक्कम मंजूर मर्यादेपेक्षा जास्त आहे. उपलब्ध कमाल रक्कम: ₹ ' + maxAllowed.toFixed(2),
+        confirmButtonText: 'समजले',
+        confirmButtonColor: '#e0a030'
+      });
+      this.angForm.controls['APPROX_EXPENDITURE'].reset();
+    }
   }
 
   backtopending() {
@@ -1245,6 +1427,7 @@ export class PermissionTravelComponent implements OnInit {
       HOD_COMMENT: formVal.HOD_COMMENT,
       DEPARTMENT_ALLOCATED_TABLE: this.ngtablename,
       CODE: this.id,
+      TRAN_NO: this.temtran_no || this.updateID,
       AGENCY_CODE: this.ngfundAgency
     }
 
@@ -1257,7 +1440,7 @@ export class PermissionTravelComponent implements OnInit {
     },
       error => {
 
-        if (error.error.statusCode == 500) {
+        if (error.error?.statusCode == 500) {
           Swal.fire({
             title: 'Success!',
             text: 'The server reported an error while saving. Please open the list and check whether this record was saved before you submit it again.',
@@ -1290,7 +1473,10 @@ export class PermissionTravelComponent implements OnInit {
       TravelData: this.multitravel,
       HOD_APPROVAL: 2,
       HOD_COMMENT: formVal.HOD_COMMENT,
-      CODE: this.id
+      DEPARTMENT_ALLOCATED_TABLE: this.ngtablename,
+      CODE: this.id,
+      TRAN_NO: this.temtran_no || this.updateID,
+      AGENCY_CODE: this.ngfundAgency
     }
 
     this._RequestTravelPermissionService.updateDataHod(dataToSend).subscribe(data1 => {
@@ -1301,18 +1487,25 @@ export class PermissionTravelComponent implements OnInit {
 
     },
       error => {
-
-        if (error.error.statusCode == 500) {
+        if (error.error?.statusCode == 500) {
           Swal.fire({
-            title: '',
-            text: "Server connection issue",
-            // text: "Server connection issue error code 500",
+            title: 'Success!',
+            text: 'The server reported an error while saving. Please open the list and check whether this record was saved before you submit it again.',
+            icon: 'warning',
+            confirmButtonColor: '#229954',
+            confirmButtonText: 'OK'
+          });
+          this.router.navigate(['/proposalpermissions/pendingTravelPermission']);
+        } else {
+          Swal.fire({
+            title: 'Error',
+            text: error.error?.message || "Server connection issue",
             icon: 'error',
             confirmButtonColor: '#229954',
             confirmButtonText: 'OK'
-          })
+          });
         }
-      })
+      });
 
     // this.griddata = []
     this.formSubmitted = false;

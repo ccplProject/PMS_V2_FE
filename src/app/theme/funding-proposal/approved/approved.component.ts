@@ -9,7 +9,7 @@ import { Observable } from 'rxjs';
 import { HttpClient } from '@angular/common/http';
 // API
 import { environment } from '../../../../environments/environment';
-import * as moment from 'moment';
+import moment from 'moment';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NewProposalComponent } from '../../my-project-proposal/new-proposal/new-proposal.component';
 // dropdown
@@ -66,6 +66,105 @@ export class ApprovedComponent implements OnInit {
   selectschemename: number;
   selectdepartname: number;
   griddata = [];
+  private _summaryCacheGrid: any[] = null;
+  private _summaryCacheLen = -1;
+  private _summaryRows: any[] = [];
+  year1Total = 0;
+  year2Total = 0;
+  grandTotal = 0;
+
+  /** Strip trailing year tags like "(1st Year)" / "(2nd Year)" when displaying Sub Head labels. */
+  cleanName(name: string): string {
+    if (!name) return '';
+    return String(name)
+      .replace(/\s*(\(|\[)(?:1st|2nd|3rd|\d+th|Year[- ]?\d+|Y\d+)[^\]\)]*(\)|\])/gi, '')
+      .trim();
+  }
+
+  private resolveBudgetYear(item: any, seenSubHeads?: Map<string, number>): number {
+    const rawName = (item?.ITEM_SUB_HEAD_NAME || item?.ITEM_HEAD_NAME || '').toString();
+    let yr = 1;
+
+    if (item?.PROJECT_YEAR) {
+      yr = Number(item.PROJECT_YEAR) || 1;
+    } else if (item?.YEAR != null && String(item.YEAR).trim() !== '') {
+      const yearStr = String(item.YEAR).trim();
+      yr = (Number(yearStr) === 2 || /2nd|second|year[- ]?2|\by2\b/i.test(yearStr)) ? 2 : 1;
+    } else if (/2nd Year|Year[- ]?2|Y2/i.test(rawName)) {
+      yr = 2;
+    } else if (/1st Year|Year[- ]?1|Y1/i.test(rawName)) {
+      yr = 1;
+    } else if (/3rd Year|Year[- ]?3|Y3/i.test(rawName)) {
+      yr = 3;
+    } else if (seenSubHeads) {
+      const key = `${item?.ITEM_TYPE}_${item?.ITEM_SUB_HEAD_CODE || this.cleanName(rawName)}`;
+      yr = (seenSubHeads.get(key) || 0) + 1;
+      seenSubHeads.set(key, yr);
+    }
+
+    return yr;
+  }
+
+  private syncBudgetSummary(): void {
+    const list = Array.isArray(this.griddata) ? this.griddata : [];
+    if (this._summaryCacheGrid === list && this._summaryCacheLen === list.length) {
+      return;
+    }
+    this._summaryCacheGrid = list;
+    this._summaryCacheLen = list.length;
+
+    const map = new Map<string, { name: string; type: string; year1: number; year2: number; total: number }>();
+    let y1Sum = 0;
+    let y2Sum = 0;
+    let totalSum = 0;
+
+    for (const item of list) {
+      const cleanSubName = this.cleanName(item.ITEM_SUB_HEAD_NAME || item.ITEM_HEAD_NAME || item.ITEM_TYPE);
+      const key = `${item.ITEM_TYPE}_${item.ITEM_SUB_HEAD_CODE || cleanSubName}`;
+      const cost = Number(item.ITEM_COST) || 0;
+      const yr = this.resolveBudgetYear(item);
+
+      if (!map.has(key)) {
+        map.set(key, {
+          name: cleanSubName,
+          type: item.ITEM_TYPE,
+          year1: 0,
+          year2: 0,
+          total: 0
+        });
+      }
+      const entry = map.get(key);
+      if (yr === 1) {
+        entry.year1 += cost;
+        y1Sum += cost;
+      } else if (yr === 2) {
+        entry.year2 += cost;
+        y2Sum += cost;
+      }
+      entry.total += cost;
+      totalSum += cost;
+    }
+
+    this._summaryRows = Array.from(map.values());
+    this.year1Total = y1Sum;
+    this.year2Total = y2Sum;
+    this.grandTotal = totalSum;
+  }
+
+  get combinedSummary(): any[] {
+    this.syncBudgetSummary();
+    return this._summaryRows;
+  }
+
+  getYearTotal(year: number): number {
+    this.syncBudgetSummary();
+    return year === 1 ? this.year1Total : year === 2 ? this.year2Total : 0;
+  }
+
+  getGrandTotal(): number {
+    this.syncBudgetSummary();
+    return this.grandTotal;
+  }
   selectedDuration: number;
   ngDate = new Date()
   showbtn: boolean = true;
@@ -378,6 +477,9 @@ export class ApprovedComponent implements OnInit {
   Back() {
     this.router.navigate(['/MyProjectProposal/pendingApproval']);
   }
+  BackRejectHod() {
+    this.router.navigate(['/MyProjectProposal/rejectByHOD']);
+  }
   // for navigate form to pending approval
   Back1() {
     this.router.navigate(['/MyProjectProposal/deptReject']);
@@ -385,6 +487,10 @@ export class ApprovedComponent implements OnInit {
 
   BackChannel() {
     this.router.navigate(['MyProjectProposal/deptApproval']);
+  }
+
+  BackChannelReject() {
+    this.router.navigate(['/MyProjectProposal/rejectProposalChannel']);
   }
 
   // Method to submit 
@@ -728,6 +834,14 @@ export class ApprovedComponent implements OnInit {
   AddDate
   employee_code
   hodButton: boolean = false
+  hodRejectedBack: boolean = false
+  tableRejectedBack: boolean = false
+  channelRejectedBack: boolean = false
+  isClerkRejected: boolean = false
+  isChannelRejected: boolean = false
+  isSupReturnedToClerk: boolean = false
+  isChannelReturnedToOfficer: boolean = false
+  returnedByRoleName: string = ''
   ShowReject: boolean = false
   ShowReject1: boolean = false
   TableButton: boolean = false
@@ -758,28 +872,90 @@ export class ApprovedComponent implements OnInit {
       console.log("result - >>>", data);
 
       this.employee_code = data.EMP_CODE
+      this.hodRejectedBack = false
+      this.tableRejectedBack = false
+      this.channelRejectedBack = false
+      this.isClerkRejected = false
+      this.isChannelRejected = false
+      this.isSupReturnedToClerk = false
+      this.isChannelReturnedToOfficer = false
+      this.returnedByRoleName = ''
       if (data.DEPARTMENT_TABLE_ALLOCATION_STATUS == 1) {
 
       }
       if (data.HOD_APPROVAL == 1) {
-        debugger
         this.hod_status = data.HOD_APPROVAL
         this.Showstatus = true
 
         this.hodButton = false
-        if (this.priority == 6 && data.CHANNEL_APPROVAL_ALLOCATION == 0 || data.CHANNEL_APPROVAL_ALLOCATION == 2) {
-          debugger
-          this.TableButton = true
+        const empRoleCode = Number(result?.employee?.[0]?.empRole?.CODE || 0);
+        const isClerk = empRoleCode === 6 || Number(this.priority) === 6;
+        const isSupReturnedToClerk = Number(data.STATUS_CODE) === 2 && Number(data.CHANNEL_APPROVAL_ALLOCATION) === 2;
 
+        if (isClerk && (Number(data.CHANNEL_APPROVAL_ALLOCATION) === 0 || Number(data.CHANNEL_APPROVAL_ALLOCATION) === 2)) {
+          this.TableButton = true
         } else {
           this.TableButton = false
-
         }
         this.showButton = false
         this.RejectButton1 = false
         this.hodButton = false
 
-        if (data.CHANNEL_APPROVAL_ALLOCATION == 1) {
+        if (data.STATUS_CODE == 2) {
+          this.statustable = true
+          this.tableName = data.TABLE_NAME
+          this.showButton = false
+          this.showButton1 = false
+          this.RejectButton = false
+          this.RejectButton1 = false
+          this.hodButton = false
+          this.showChannel = false
+          this.showChannel1 = false
+          this.channelMessage = false
+          this.backButton = false
+          this.ShowReject = true
+          if (isClerk && isSupReturnedToClerk) {
+            this.TableButton = true
+            this.isSupReturnedToClerk = true
+            this.isChannelRejected = false
+            this.channelRejectedBack = false
+          } else {
+            this.TableButton = false
+            this.isSupReturnedToClerk = false
+            this.isChannelRejected = true
+            this.channelRejectedBack = true
+          }
+          this.channel = []
+          this._approved.getChannelApproveData(TRAN_NO).subscribe(res => {
+            if (Array.isArray(res) && res.length) {
+              this.channel = res
+                .filter(ele => this.id == ele.TRAN_NO)
+                .sort((a, b) => Number(a.CODE || 0) - Number(b.CODE || 0));
+              const rejRows = this.channel.filter(element => element.STATUS_CODE == 2);
+              const rejRow = rejRows[rejRows.length - 1] || this.channel[this.channel.length - 1];
+              if (rejRow) {
+                this.ngrejectdatadept = rejRow.CHANN_COMMENT;
+              }
+              const lastEle = this.channel[this.channel.length - 1];
+              const lastPriority = Number(lastEle?.Priority || 0);
+              const lastStatus = Number(lastEle?.STATUS_CODE || 0);
+              const approvAccess = Number(result?.employee?.[0]?.empRole?.APPROV_ACCESS || 0);
+              const userPriority = Number(result?.employee?.[0]?.empRole?.mstDocFlowMasterRole?.[0]?.Priority ?? empRoleCode ?? 0);
+
+              // When a higher channel officer (e.g. AR=10) rejects, send action back to the previous channel officer (e.g. Superintendent=9)
+              if (approvAccess === 1 && lastStatus === 2 && userPriority > 0 && userPriority === lastPriority - 1) {
+                this.ChannelNAME = result.employee[0].empRole.NAME
+                this.ChannelEmpNAME = result.NAME
+                this.showChannel = true
+                this.showChannel1 = false
+                this.channelMessage = false
+                this.isChannelRejected = false
+                this.isChannelReturnedToOfficer = true
+                this.returnedByRoleName = lastEle?.EMP_ROLE_NAME || 'Higher Authority'
+              }
+            }
+          });
+        } else if (data.CHANNEL_APPROVAL_ALLOCATION == 1) {
           this.statustable = true
           this.tableName = data.TABLE_NAME
           this.TableButton = false
@@ -790,55 +966,24 @@ export class ApprovedComponent implements OnInit {
           this.backButton = true
           this.hodButton = false
           if (result.employee[0].empRole.APPROV_ACCESS == 1) {
+            this.channel = []
             this._approved.getChannelApproveData(TRAN_NO).subscribe(res => {
-              if (res?.length != 0) {
-                res.forEach(ele => {
-                  if (this.id == ele.TRAN_NO) {
-                    this.channel.push(ele)
-                    if (ele.STATUS_CODE == 1 && (result.employee[0].empRole.mstDocFlowMasterRole[0].Priority == ele.Priority + 1)) {
-                      this.ChannelNAME = result.employee[0].empRole.NAME
-                      this.ChannelEmpNAME = result.NAME
-                      this.showChannel = true
-                      this.showChannel1 = false
-                      this.channelMessage = false
-                    } else if (result.employee[0].empRole.mstDocFlowMasterRole[0].Priority <= 9) {
-                      if (ele.STATUS_CODE == 2 && (result.employee[0].empRole.mstDocFlowMasterRole[0].Priority == ele.Priority - 1)) {
-                        this.ChannelNAME = result.employee[0].empRole.NAME
-                        this.ChannelEmpNAME = result.NAME
-                        this.showChannel = true
-                        this.showChannel1 = false
-                        this.channelMessage = false
-                      } else if (ele.STATUS_CODE == 2 && (result.employee[0].empRole.mstDocFlowMasterRole[0].Priority == 9)) {
-                        this.ChannelNAME = result.employee[0].empRole.NAME
-                        this.ChannelEmpNAME = result.NAME
-                        this.showChannel = true
-                        this.channelMessage = false
-                        this.showChannel1 = false
-                      } else {
-                        this.showChannel = false
-                        this.channelMessage = false
-                        this.showChannel1 = false
-                      }
-                    } else if (result.employee[0].empRole.mstDocFlowMasterRole[0].Priority == ele.Priority) {
-                      this.showChannel = false
-                      this.channelMessage = false
-                      this.showChannel1 = false
-                    } else if (ele.STATUS_CODE == 2 && (result.employee[0].empRole.mstDocFlowMasterRole[0].Priority == ele.Priority - 1)) {
-                      this.ChannelNAME = result.employee[0].empRole.NAME
-                      this.ChannelEmpNAME = result.NAME
-                      this.showChannel = true
-                      this.showChannel1 = false
-                      this.channelMessage = false
-                    }
-                    else {
-                      this.showChannel = false
-                      this.channelMessage = true
-                      this.showChannel1 = false
-                    }
-                  }
-                })
-              } else {
-                if (result.employee[0].empRole.mstDocFlowMasterRole[0].Priority == 9) {
+              const sortedRes = Array.isArray(res)
+                ? res.filter(ele => this.id == ele.TRAN_NO).sort((a, b) => Number(a.CODE || 0) - Number(b.CODE || 0))
+                : [];
+              this.channel = sortedRes;
+              const userPriority = Number(result.employee[0].empRole.mstDocFlowMasterRole?.[0]?.Priority || 0);
+              const canActPending = Number(data.STATUS_CODE) === 0;
+
+              if (!canActPending) {
+                this.showChannel = false
+                this.channelMessage = false
+                this.showChannel1 = false
+                return;
+              }
+
+              if (sortedRes.length === 0) {
+                if (userPriority == 9) {
                   this.ChannelNAME = result.employee[0].empRole.NAME
                   this.ChannelEmpNAME = result.NAME
                   this.showChannel = true
@@ -849,6 +994,39 @@ export class ApprovedComponent implements OnInit {
                   this.channelMessage = false
                   this.showChannel1 = false
                 }
+                return;
+              }
+
+              const lastEle = sortedRes[sortedRes.length - 1];
+              const lastPriority = Number(lastEle.Priority);
+              const lastStatus = Number(lastEle.STATUS_CODE);
+
+              if (userPriority === 9 && lastPriority === 9 && lastStatus === 2) {
+                this.ChannelNAME = result.employee[0].empRole.NAME
+                this.ChannelEmpNAME = result.NAME
+                this.showChannel = false
+                this.showChannel1 = true
+                this.channelMessage = false
+              } else if (lastStatus === 1 && userPriority === lastPriority + 1) {
+                this.ChannelNAME = result.employee[0].empRole.NAME
+                this.ChannelEmpNAME = result.NAME
+                this.showChannel = true
+                this.showChannel1 = false
+                this.channelMessage = false
+              } else if (lastStatus === 2 && userPriority === lastPriority - 1) {
+                this.ChannelNAME = result.employee[0].empRole.NAME
+                this.ChannelEmpNAME = result.NAME
+                this.showChannel = true
+                this.showChannel1 = false
+                this.channelMessage = false
+              } else if (userPriority === lastPriority) {
+                this.showChannel = false
+                this.channelMessage = false
+                this.showChannel1 = false
+              } else {
+                this.showChannel = false
+                this.channelMessage = true
+                this.showChannel1 = false
               }
             })
           } else {
@@ -913,7 +1091,10 @@ export class ApprovedComponent implements OnInit {
 
       } else {
         this.hod_status = data.HOD_APPROVAL
-        if (this.priority == 7) {
+        const isHodRejected = data.HOD_APPROVAL == 2;
+        const isClerkRejected = data.CHANNEL_APPROVAL_ALLOCATION == 2;
+        this.isClerkRejected = isClerkRejected;
+        if (this.priority == 7 && !isHodRejected) {
           this.Showstatus = false
 
         } else {
@@ -924,8 +1105,10 @@ export class ApprovedComponent implements OnInit {
         let result = JSON.parse(data1);
         this.showButton1 = false
         this.showButton = false
-        if (result.employee[0].empRole.CODE == 7) {
-          if (data.CHANNEL_APPROVAL_ALLOCATION == 2) {
+        this.hodRejectedBack = isHodRejected;
+        // Show Forward/Reject buttons to HOD only while proposal is pending at HOD (HOD_APPROVAL == 0).
+        if (result.employee[0].empRole.CODE == 7 && data.HOD_APPROVAL == 0) {
+          if (isClerkRejected) {
             this.ngrejectdataHOD = data.TABLE_COMMENT
             this.ShowReject1 = true
           }
@@ -934,21 +1117,39 @@ export class ApprovedComponent implements OnInit {
           this.RejectButton1 = false
 
 
+        } else {
+          this.hodButton = false
+          this.RejectButton1 = false
+          if (isClerkRejected) {
+            this.ngrejectdatadept = data.TABLE_COMMENT
+            this.ShowReject = true
+            this.tableRejectedBack = result.employee[0].empRole.CODE == 6
+          }
         }
       }
 
       this.updateID = data.TRAN_NO;
       this.AddDate = moment(data.SYSADD_DATETIME).format('DD/MM/YYYY');
-      data.proposedBudget.forEach(element => {
+      this.griddata = [];
+      const seenSubHeads = new Map<string, number>();
+      const budgetItems = Array.isArray(data?.proposedBudget) ? data.proposedBudget : [];
+      const taggedItems = budgetItems.map(element => {
+        const yr = this.resolveBudgetYear(element, seenSubHeads);
+        element.YEAR = yr;
+        element.PROJECT_YEAR = yr;
+        return element;
+      });
+      taggedItems.forEach(element => {
         if (element.ITEM_TYPE == 'Non Recurring') {
-          this.griddata.push(element)
+          this.griddata.push(element);
         }
       });
-      data.proposedBudget.forEach(element => {
+      taggedItems.forEach(element => {
         if (element.ITEM_TYPE == 'Recurring') {
-          this.griddata.push(element)
+          this.griddata.push(element);
         }
       });
+      this.syncBudgetSummary();
       this.proposeDoc = data.proposalAttachment
       console.log("proposalAttachment", this.proposeDoc)
       this.tableattach = data.tableattach
@@ -1095,7 +1296,7 @@ export class ApprovedComponent implements OnInit {
         DATE: (formVal.DATE == '' || formVal.DATE == 'Invalid date' || formVal.DATE == undefined) ? date = '' : date = moment(formVal.DATE).format('DD/MM/YYYY'),
         USER_NAME: result.USERNAME,
         CHANN_COMMENT: formVal.CHANN_COMMENT,
-        APPROVED_LAST_PRIORITY: this.ngRoleMaster,
+        APPROVED_LAST_PRIORITY: this.ngRoleMaster != null ? this.ngRoleMaster : this.approvedLastPriority,
         TRAN_TYPE_CODE: 1,
         SENDER_EMAIL: result.EMAIL,
       }
@@ -1157,7 +1358,7 @@ export class ApprovedComponent implements OnInit {
               console.log(error)
             }
           })
-      } else if (dataToSend.Priority >= 9) {
+      } else if (dataToSend.Priority > 9) {
         this._approved.approve(dataToSend).subscribe(data1 => {
           Swal.fire('Success!', 'Proposal Approved Successfully !', 'success');
           this.router.navigateByUrl("/MyProjectProposal/deptApproval");

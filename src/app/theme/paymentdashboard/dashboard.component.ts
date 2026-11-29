@@ -12,7 +12,7 @@ import { SchemeDropdownService } from 'src/app/shared/Dropdown/SchemeName.dropdo
 import Swal from 'sweetalert2';
 import * as XLSX from 'xlsx';
 import { PmsGridColumn } from 'src/app/shared/pms-grid/pms-grid.component';
-import { getCurrentDeskInfo } from 'src/app/shared/desk-tracker.util';
+import { ALL_APPROVAL_STAGES, getCurrentDeskInfo, getTrackingStagesForProposal } from 'src/app/shared/desk-tracker.util';
 class DataTableResponse {
   data: any[];
   draw: number;
@@ -235,7 +235,7 @@ export class DashboardComponent implements OnInit, OnDestroy, AfterViewInit {
       }))
     } else if (result.employee[0].empRole.CODE == 7) {
       obj = {
-        "value": result.department.CODE
+        "value": result.department?.CODE ?? result.DPT_CODE
       }
       this.mySubscription = timer(0, 60000)  /* OLD: interval(1000) = one DB-heavy request per second per open dashboard */.subscribe((x => {
 
@@ -482,15 +482,7 @@ export class DashboardComponent implements OnInit, OnDestroy, AfterViewInit {
   get canViewMIS() { return this.isAdminView || this.priority == 6 || this.priority == 7; }
 
   piActiveProposals: any[] = [];
-  trackingStages = [
-    { step: 1, title: 'HOD', marathi: 'विभागप्रमुख' },
-    { step: 2, title: 'Clerk', marathi: 'लिपीक' },
-    { step: 3, title: 'Superintendent', marathi: 'अधीक्षक' },
-    { step: 4, title: 'AR', marathi: 'सहाय्यक कुलसचिव' },
-    { step: 5, title: 'DR', marathi: 'उपकुलसचिव' },
-    { step: 6, title: 'PVC', marathi: 'मा. प्र-कुलगुरू' },
-    { step: 7, title: 'VC', marathi: 'मा. कुलगुरू' },
-  ];
+  trackingStages = ALL_APPROVAL_STAGES;
   academicYears: string[] = ['सर्व (All Years)', '2026-2027', '2025-2026', '2024-2025', '2023-2024'];
   selectedAcademicYear: string = 'सर्व (All Years)';
 
@@ -502,12 +494,14 @@ export class DashboardComponent implements OnInit, OnDestroy, AfterViewInit {
       start: 0,
       length: 15,
       columns: [],
-      filterData: empCode
+      filterData: empCode,
+      includeAll: true
     }).subscribe(resp => {
       if (resp && resp.data) {
         this.piActiveProposals = (resp.data || []).map((p: any) => ({
           ...p,
-          deskInfo: getCurrentDeskInfo(p)
+          deskInfo: getCurrentDeskInfo(p),
+          approvalStages: getTrackingStagesForProposal(p)
         }));
       }
     }, () => {});
@@ -589,26 +583,28 @@ export class DashboardComponent implements OnInit, OnDestroy, AfterViewInit {
     if (this.isUserView) {
       const isClerk = this.priority == 6 || this.priority == 7;
       const rej = this.priority == 4 ? 'rejHod' : isClerk ? 'rejClerk' : 'rejSup';
-      const rejT = this.priority == 4 ? 'rejectHodTravel' : isClerk ? 'rejectClerkTravel' : 'rejectSupTravel';
-      const rejE = this.priority == 4 ? 'rejectHodequipment' : isClerk ? 'rejectClerkequipment' : 'rejectSupequipment';
+      const rejT = this.priority == 4 ? 'rejectHodTravel' : this.priority == 7 ? (g.rejectedTravel !== undefined ? 'rejectedTravel' : 'rejectClerkTravel') : isClerk ? 'rejectClerkTravel' : 'rejectSupTravel';
+      const rejE = this.priority == 4 ? 'rejectHodequipment' : this.priority == 7 ? (g.rejectedequipment !== undefined ? 'rejectedequipment' : 'rejectClerkequipment') : isClerk ? 'rejectClerkequipment' : 'rejectSupequipment';
       const rl = this.priority == 4 ? 'HOD' : isClerk ? 'Clerk' : 'Superintendent';
       this.kpis = [
         { label: 'Total Projects', value: v('total'), icon: 'fa-folder-open', tone: 'blue' },
         { label: 'Pending Proposals', value: v('pending'), icon: 'fa-hourglass-half', tone: 'saffron', link: (this.priority == 4 || isClerk) ? '/MyProjectProposal/pendingApproval' : '/MyProjectProposal/deptApproval' },
         { label: 'Approved Proposals', value: v('approve'), icon: 'fa-circle-check', tone: 'green', link: '/MyProjectProposal/approvedProposal' },
-        { label: 'Rejected Proposals', value: v('rejected'), icon: 'fa-circle-xmark', tone: 'red' },
-        { label: 'Rejected by ' + rl, value: v(rej), icon: 'fa-rotate-left', tone: 'red', link: this.priority == 4 ? '/MyProjectProposal/rejectByHOD' : null },
+        { label: 'Rejected Proposals', value: v('rejected'), icon: 'fa-circle-xmark', tone: 'red', link: this.priority == 7 ? '/MyProjectProposal/rejectByHOD' : this.priority == 6 ? '/MyProjectProposal/deptReject' : null },
+        { label: 'Rejected by ' + rl, value: v(rej), icon: 'fa-rotate-left', tone: 'red', link: this.priority == 4 ? '/MyProjectProposal/rejectByHOD' : (this.priority == 7 || this.priority == 6) ? '/MyProjectProposal/deptReject' : null },
+        ...(this.priority == 6 && g.rejFromSup !== undefined ? [{ label: 'Returned by Superintendent', value: v('rejFromSup'), icon: 'fa-rotate-left', tone: 'red', link: '/MyProjectProposal/rejectProposalChannel' }] : []),
         { label: 'Pending Travel Permission', value: v('pendingTravel'), icon: 'fa-plane-departure', tone: 'saffron', link: this.priority == 4 ? '/proposalpermissions/pendingTravelPermission' : '/proposalpermissions/travelPermissionRequests' },
         { label: 'Pending Equipment Permission', value: v('pendingequipment'), icon: 'fa-microscope', tone: 'saffron', link: this.priority == 4 ? '/proposalpermissions/pendingItemPermission' : '/proposalpermissions/pendingItemPurchasePermissionRequests' },
       ];
       this.actions = [
         { label: 'Proposals waiting for approval', value: v('pending'), link: this.kpis[1].link },
-        { label: 'Travel permissions pending', value: v('pendingTravel'), link: this.kpis[5].link },
-        { label: 'Equipment purchase permissions pending', value: v('pendingequipment'), link: this.kpis[6].link },
+        ...(this.priority == 6 && g.rejFromSup !== undefined ? [{ label: 'Returned by Superintendent - needs Clerk review', value: v('rejFromSup'), link: '/MyProjectProposal/pendingApproval' }] : []),
+        { label: 'Travel permissions pending', value: v('pendingTravel'), link: this.priority == 4 ? '/proposalpermissions/pendingTravelPermission' : '/proposalpermissions/travelPermissionRequests' },
+        { label: 'Equipment purchase permissions pending', value: v('pendingequipment'), link: this.priority == 4 ? '/proposalpermissions/pendingItemPermission' : '/proposalpermissions/pendingItemPurchasePermissionRequests' },
         { label: 'Rejected by ' + rl + ' - needs correction', value: v(rej), link: this.kpis[4].link },
       ].filter(a => a.value > 0);
       this.chartStatus = { color: [palette.saffron, palette.green, palette.red], tooltip: { trigger: 'item' }, legend: { bottom: 0, textStyle: { color: '#33445c' } },
-        series: [{ type: 'pie', radius: ['48%', '72%'], center: ['50%', '45%'], label: { show: true, position: 'inside', formatter: '{c}', color: '#fff', fontWeight: 700 }, data: (v('pending') + v('approve') + v('rejected')) ? [{ name: 'Pending', value: v('pending') }, { name: 'Approved', value: v('approve') }, { name: 'Rejected', value: v('rejected') }] : [{ name: 'No data yet', value: 1, itemStyle: { color: '#e3e9f3' }, label: { show: false } }] }] };
+        series: [{ type: 'pie', radius: ['48%', '72%'], center: ['50%', '45%'], label: { show: true, position: 'inside', formatter: (p: any) => (p.value ? String(p.value) : ''), color: '#fff', fontWeight: 700 }, data: (v('pending') + v('approve') + v('rejected')) ? [{ name: 'Pending', value: v('pending') }, { name: 'Approved', value: v('approve') }, { name: 'Rejected', value: v('rejected') }] : [{ name: 'No data yet', value: 1, itemStyle: { color: '#e3e9f3' }, label: { show: false } }] }] };
       this.chartTravelEquip = { ...base, xAxis: { type: 'category', data: ['Travel Permission', 'Equipment Purchase'], ...ax, axisLabel: { color: '#33445c', interval: 0 } }, yAxis: { type: 'value', minInterval: 1, ...ax },
         series: [bar('Pending', [v('pendingTravel'), v('pendingequipment')], palette.saffron), bar('Approved', [v('approveTravel'), v('approveequipment')], palette.green), bar('Rejected', [v(rejT), v(rejE)], palette.red)] };
     } else if (this.isAdminView) {
@@ -653,6 +649,7 @@ export class DashboardComponent implements OnInit, OnDestroy, AfterViewInit {
         ...(hasStage ? [{ label: 'Waiting at HOD', value: v('pendingAtHod'), icon: 'fa-user-clock', tone: 'saffron', hint: 'not yet approved by HOD' + (v('rejectedByHod') ? ' (+' + v('rejectedByHod') + ' rejected by HOD)' : '') }] : []),
         { label: 'Pending at Channel', value: chStage, icon: 'fa-hourglass-half', tone: 'saffron', link: '/MyProjectProposal/deptApproval', hint: this.channelHint || (hasStage ? 'HOD approved, waiting for channel' : null) },
         { label: 'Approved by Channel', value: aOk, icon: 'fa-circle-check', tone: 'green' },
+        ...(g.rejectedByChannel !== undefined ? [{ label: 'Rejected by Channel', value: v('rejectedByChannel'), icon: 'fa-circle-xmark', tone: 'red', link: '/MyProjectProposal/rejectProposalChannel' }] : []),
         { label: 'To forward to Funding Agency', value: hasStage ? v('agencyToForward') : v('pendingfundingAgency'), icon: 'fa-paper-plane', tone: 'saffron', link: '/fundingproposal/ForwaredToFundingAgency', hint: hasStage ? 'approved, not yet sent to agency' : null },
         ...(hasStage ? [{ label: 'Awaiting Funding Agency decision', value: v('agencyAwaiting'), icon: 'fa-building-columns', tone: 'saffron', link: '/fundingproposal/approvedProposal', hint: 'sent to agency, sanction letter awaited' }] : []),
         { label: 'Approved by Funding Agency', value: v('approvefundingAgency'), icon: 'fa-handshake', tone: 'green' },

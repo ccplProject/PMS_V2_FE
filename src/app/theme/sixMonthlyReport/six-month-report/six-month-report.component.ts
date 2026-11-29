@@ -19,7 +19,7 @@ import { FundingAgencyDropdownService } from 'src/app/shared/Dropdown/FundingAge
 import { SelectSubHeadDropdownService } from 'src/app/shared/Dropdown/SelectSubHead.dropdown.service';
 import { SelectHeadDropdownService } from 'src/app/shared/Dropdown/SelectHead.dropdown.service';
 import { SixMonthReportService } from './six-month-report.service'
-import * as moment from 'moment';
+import moment from 'moment';
 import { NgSelectConfig } from '@ng-select/ng-select';
 import { NewProposalService } from '../../my-project-proposal/new-proposal/new-proposal.service';
 import { first } from 'rxjs/operators';

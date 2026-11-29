@@ -62,6 +62,9 @@ export class BasicRegComponent implements OnInit {
   selectedRole: any;
   departmentname: any[];
   ROLE: any[];
+  showCreatePassword: boolean = false;
+  showConfirmPassword: boolean = false;
+  isSubmitting: boolean = false;
 
   constructor(private fb: UntypedFormBuilder, private _basicreg: BasicRegService, private config: NgSelectConfig,
     private http: HttpClient, private router: Router,
@@ -96,14 +99,14 @@ export class BasicRegComponent implements OnInit {
   createForm() {
     this.angForm = this.fb.group({
       Type: new UntypedFormControl('Student'),
-      Create_Password: ["", [Validators.required, Validators.pattern]],
-      Confirm_Password: ["", [Validators.required, Validators.pattern]],
-      NAME: ["", [Validators.pattern, Validators.required]],
-      DPT_CODE: ["", [Validators.required]],
-      EMP_ROLE_CODE: ["", [Validators.required]],
-      EMAIL: ["", [Validators.required, Validators.pattern]],
-      CONTACT: ["", [Validators.required, Validators.pattern]],
-      USERNAME: ["", [Validators.required, Validators.pattern]],
+      Create_Password: ["", [Validators.required, Validators.pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#$%^&*_=+\-.]).{8,15}$/)]],
+      Confirm_Password: ["", [Validators.required]],
+      NAME: ["", [Validators.required, Validators.pattern(/^[A-Za-z.\s/-]+$/), Validators.maxLength(60)]],
+      DPT_CODE: [null, [Validators.required]],
+      EMP_ROLE_CODE: [[4]],
+      EMAIL: ["", [Validators.required, Validators.pattern(/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,15}$/i)]],
+      CONTACT: ["", [Validators.required, Validators.pattern(/^0?[6-9][0-9]{9}$/)]],
+      USERNAME: ["", [Validators.required, Validators.pattern(/^[A-Za-z0-9]{4,20}$/), Validators.minLength(4), Validators.maxLength(20)]],
     });
   }
 
@@ -116,35 +119,75 @@ export class BasicRegComponent implements OnInit {
     this.inputValue = event.target.value;
   }
 
+  get passwordsMismatch(): boolean {
+    const p1 = this.angForm?.get('Create_Password')?.value || '';
+    const p2 = this.angForm?.get('Confirm_Password')?.value || '';
+    return Boolean(p2 && p1 !== p2);
+  }
+
+  togglePasswordVisibility(field: 'create' | 'confirm') {
+    if (field === 'create') {
+      this.showCreatePassword = !this.showCreatePassword;
+    } else {
+      this.showConfirmPassword = !this.showConfirmPassword;
+    }
+  }
+
   submit() {
-    debugger
-      const formVal = this.angForm.value;
-   
-      const dataToSend = {
-        NAME: formVal.NAME,
-        DPT_CODE: this.ngDepartment,
-        EMP_ROLE_CODE: [4],
-        EMAIL: formVal.EMAIL,
-        CONTACT: formVal.CONTACT,
-        USERNAME: formVal.USERNAME,
-        STATUS_CODE: 1,
-        PASSWORD: formVal.Confirm_Password,
+    if (this.isSubmitting) return;
+    this.angForm.markAllAsTouched();
+    const formVal = this.angForm.value;
+
+    if (formVal.Create_Password !== formVal.Confirm_Password) {
+      Swal.fire('Warning!', 'Create Password आणि Confirm Password समान असणे आवश्यक आहे.', 'warning');
+      return;
+    }
+
+    if (this.angForm.invalid) {
+      Swal.fire('Warning!', 'कृपया सर्व आवश्यक रकाने योग्य माहितीसह भरा.', 'warning');
+      return;
+    }
+
+    const dptCode = typeof formVal.DPT_CODE === 'object' ? formVal.DPT_CODE?.value : formVal.DPT_CODE;
+    const dataToSend = {
+      NAME: String(formVal.NAME || '').trim(),
+      DPT_CODE: Number(dptCode),
+      EMP_ROLE_CODE: [4],
+      EMAIL: String(formVal.EMAIL || '').trim(),
+      CONTACT: String(formVal.CONTACT || '').trim(),
+      USERNAME: String(formVal.USERNAME || '').trim(),
+      STATUS_CODE: 1,
+      PASSWORD: formVal.Confirm_Password,
+    };
+
+    this.isSubmitting = true;
+    this._basicreg.register(dataToSend).subscribe({
+      next: () => {
+        this.isSubmitting = false;
+        this.resetForm();
+        Swal.fire({
+          icon: 'success',
+          title: 'नोंदणी यशस्वी (Registration Successful)!',
+          text: `तुमचे खाते (${dataToSend.USERNAME}) तयार झाले आहे. आता तुम्ही लॉगिन करू शकता.`,
+          confirmButtonText: 'Sign in करा'
+        }).then(() => {
+          this.router.navigate(['/auth/login/simple']);
+        });
+      },
+      error: (err: any) => {
+        this.isSubmitting = false;
+        const msg = err?.error?.message || 'नोंदणी करताना अडचण आली. कृपया माहिती तपासून पुन्हा प्रयत्न करा.';
+        Swal.fire('Registration Failed', Array.isArray(msg) ? msg.join(', ') : String(msg), 'error');
       }
-      this.userdefinationservice.postData(dataToSend).subscribe({
-        next:(res:any)=>{
-          console.log(res)
-        }
-      })
-      //To clear form
-      this.resetForm();
-  
+    });
   }
 
   // Reset Function
   resetForm() {
     this.createForm();
-    this.selectedCode = null
-    this.selectstudent()
+    this.selectedCode = null;
+    this.ngDepartment = null;
+    this.selectstudent();
   }
 
   defaultOptions = {
@@ -159,9 +202,9 @@ export class BasicRegComponent implements OnInit {
     rules: {
       password: {
         type: "range",
-        length: 12,
+        length: 15,
         min: 8,
-        max: 12,
+        max: 15,
       },
       "include-symbol": true,
       "include-number": true,

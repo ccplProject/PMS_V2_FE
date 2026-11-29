@@ -12,6 +12,10 @@ const routes: Routes = [
     }
   },
   {
+    path: 'piHistory',
+    loadChildren: () => import('../my-project-proposal/pi-all-history/pi-all-history.module').then(m => m.PiAllHistoryModule)
+  },
+  {
     path: ':tab',
     component: MisReportsComponent,
     data: {

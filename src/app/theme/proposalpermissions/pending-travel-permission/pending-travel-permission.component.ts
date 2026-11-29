@@ -38,19 +38,18 @@ interface NewProposalMaster {
 export class PendingTravelPermissionComponent implements OnInit {
   // ---- bways-grid (replaces angular-datatables on this screen) ----
   pmsColumns: PmsGridColumn[] = [
-    { title: "Action", actions: true, width: 100 },
-    { title: "Permission Id", data: "travelNameTran.TRAN_NO" },
-    { title: " Name", data: "travelNameTran.SHORT_NAME" },
+    { title: "Action", actions: true, width: 110 },
+    { title: "Req Id", data: "CODE", width: 80 },
+    { title: "Travel Plan Name", data: "TRAVEL_PLAN_NAME" },
+    { title: "Name", data: "travelNameTran.SHORT_NAME" },
     { title: "Department", data: "travelNameTran.department.NAME" },
     { title: "Scheme name", data: "travelNameTran.scheme.NAME" },
     { title: "Project Title", data: "travelNameTran.PROJECT_NAME" },
     { title: "Funding Agency", data: "travelNameTran.funAjency.NAME" },
     { title: "Duration", data: "travelNameTran.PROJECT_PERIOD" },
     { title: "Cost", data: "travelNameTran.TRAN_AMOUNT" },
-    { title: "Project Year", data: "PROJECT_YEAR", render: data => (data.travelNameTran.PROJECT_YEAR == 1 ? 'First' :'Second') },
-    { title: "Channel Allocation Status", data: "CHANNEL_APPROVAL_ALLOCATION", render: data => (data.CHANNEL_APPROVAL_ALLOCATION == 0 ?'Inprocess' :
-                                                    data.CHANNEL_APPROVAL_ALLOCATION == 1 ? 'Approved' :
-                                                    data.CHANNEL_APPROVAL_ALLOCATION == 2 ? 'Cancel': '-') },
+    { title: "Project Year", data: "PROJECT_YEAR", render: data => (data.travelNameTran?.PROJECT_YEAR == 1 ? 'First' :'Second') },
+    { title: "Approval Stage", render: data => this.getApprovalStage(data) },
     { title: "Status", data: "STATUS_CODE", render: data => (data.STATUS_CODE == 0 ?'Inprocess' : data.STATUS_CODE == 1 ?
                                                     'Approved' : data.STATUS_CODE == 2 ? 'Cancel': '-') }
   ];
@@ -395,5 +394,80 @@ export class PendingTravelPermissionComponent implements OnInit {
     // this.getPendingData(data)
   }
 
+  showTrackModal: boolean = false;
+  selectedTrackItem: any = null;
+
+  openTrackModal(data: any) {
+    this.selectedTrackItem = data;
+    this.showTrackModal = true;
+  }
+
+  closeTrackModal() {
+    this.showTrackModal = false;
+    this.selectedTrackItem = null;
+  }
+
+  getApprovalStage(data: any): string {
+    if (!data) return '-';
+    if (Number(data.HOD_APPROVAL) === 2) {
+      return 'Rejected by HOD (विभागप्रमुख नाकारले)';
+    }
+    if (Number(data.CHANNEL_APPROVAL_ALLOCATION) === 2 || Number(data.STATUS_CODE) === 2) {
+      return 'Rejected by Channel (चॅनल नाकारले)';
+    }
+    if (Number(data.STATUS_CODE) === 1) {
+      return 'Fully Approved (पूर्ण मंजूर)';
+    }
+    if (data.HOD_APPROVAL === null || data.HOD_APPROVAL === undefined || Number(data.HOD_APPROVAL) === 0) {
+      return 'Pending at HOD (विभागप्रमुख प्रलंबित)';
+    }
+    if (Number(data.HOD_APPROVAL) === 1) {
+      if (Number(data.DEPARTMENT_TABLE_ALLOCATION_STATUS) === 0 || !data.DEPARTMENT_TABLE_ALLOCATION_STATUS) {
+        return 'HOD Approved → Pending Desk Allocation';
+      }
+      if (Number(data.CHANNEL_APPROVAL_ALLOCATION) === 0 || !data.CHANNEL_APPROVAL_ALLOCATION) {
+        const desk = data.DEPARTMENT_ALLOCATED_TABLE ? ` (${data.DEPARTMENT_ALLOCATED_TABLE})` : '';
+        return `Pending at Channel${desk}`;
+      }
+      if (Number(data.CHANNEL_APPROVAL_ALLOCATION) === 1) {
+        return 'Channel Approved → Pending Final Sanction';
+      }
+    }
+    return 'Inprocess (प्रक्रियेत)';
+  }
+
+  getStageBadgeClass(data: any): string {
+    if (!data) return 'badge-secondary';
+    if (Number(data.HOD_APPROVAL) === 2 || Number(data.CHANNEL_APPROVAL_ALLOCATION) === 2 || Number(data.STATUS_CODE) === 2) {
+      return 'badge-danger';
+    }
+    if (Number(data.STATUS_CODE) === 1) {
+      return 'badge-success';
+    }
+    if (data.HOD_APPROVAL === null || data.HOD_APPROVAL === undefined || Number(data.HOD_APPROVAL) === 0) {
+      return 'badge-warning text-dark';
+    }
+    if (Number(data.HOD_APPROVAL) === 1) {
+      return 'badge-info text-white';
+    }
+    return 'badge-secondary';
+  }
+
+  getStageIcon(data: any): string {
+    if (!data) return 'fa fa-clock';
+    if (Number(data.HOD_APPROVAL) === 2 || Number(data.CHANNEL_APPROVAL_ALLOCATION) === 2 || Number(data.STATUS_CODE) === 2) {
+      return 'fa fa-times-circle';
+    }
+    if (Number(data.STATUS_CODE) === 1) {
+      return 'fa fa-check-circle';
+    }
+    if (data.HOD_APPROVAL === null || data.HOD_APPROVAL === undefined || Number(data.HOD_APPROVAL) === 0) {
+      return 'fa fa-user-clock';
+    }
+    if (Number(data.HOD_APPROVAL) === 1) {
+      return 'fa fa-building-columns';
+    }
+    return 'fa fa-clock';
+  }
 
 }

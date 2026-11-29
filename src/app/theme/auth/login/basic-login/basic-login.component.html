@@ -39,9 +39,9 @@
                 <div class="form-group input-group">
                     <span class="border-lable-flt">
                         <i class="fa-regular fa-user field-lead"></i>
-                        <input type="text" name="User_Name" pattern="^[A-Za-z\s .]+$"
+                        <input type="text" name="User_Name" pattern="^[A-Za-z0-9\s .]+$"
                             title="Please Enter User Name" [(ngModel)]="username"
-                            class="form-control" maxlength="10" minlength="3" id="User_Name"
+                            class="form-control" maxlength="20" minlength="3" id="User_Name"
                             placeholder="Enter your user name" autocomplete="username" required>
                     </span>
                 </div>
@@ -52,8 +52,8 @@
                         <i class="fa-solid fa-lock field-lead"></i>
                         <input [type]="passType" name="password" class="form-control"
                             placeholder="Enter your password" id="password" required
-                            pattern="(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{15,}" maxlength="15"
-                            [(ngModel)]="password" title="Input allowed only A-Z" autocomplete="current-password">
+                            maxlength="20"
+                            [(ngModel)]="password" title="Enter your password" autocomplete="current-password">
                         <div>
                             <span toggle="#password-field"
                                 class="fa fa-fw fa-eye field-icon toggle-password errspan"
@@ -73,9 +73,7 @@
                     <b>Sign in</b>
                 </button>
 
-                <!-- New user registration link is switched off (uncomment to enable again):
                 <div class="login-register">New Registration? <a [routerLink]="['/auth/registration/simple']"><b>Click here to register</b></a></div>
-                -->
 
                 <hr />
                 <div class="login-copy"><label class="text-center m-b-0"> &copy; Compserv Consultant Pvt. Ltd. </label></div>

@@ -31,7 +31,7 @@ import { SelectHeadDropdownService } from "../../../shared/Dropdown/SelectHead.d
 import { SelectSubHeadDropdownService } from "../../../shared/Dropdown/SelectSubHead.dropdown.service";
 import { DocumentDropdownService } from "../../../shared/Dropdown/DocumentDropdown.service";
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import * as moment from "moment";
+import moment from "moment";
 import { isYearOneLocked, checkProjectYearLock } from 'src/app/shared/project-lock.util';
 
 import { withFileToken } from 'src/app/shared/file-url';
@@ -407,9 +407,15 @@ export class NewProposalComponent implements OnInit {
         this.ngDepartment = result.department.CODE;
       }
     }
-    this.showButton = true;
-    this.updateShow = false;
-    this.newbtnShow = false;
+    if (this.id !== undefined && this.id !== null) {
+      this.showButton = false;
+      this.updateShow = true;
+      this.newbtnShow = true;
+    } else {
+      this.showButton = true;
+      this.updateShow = false;
+      this.newbtnShow = false;
+    }
     this.createForm();
 
     this._DepartmentDropdown.getdepartmentList().pipe(first()).subscribe((data) => {
@@ -702,13 +708,39 @@ export class NewProposalComponent implements OnInit {
       this.imageObject = []
       this.selectedImgArrayDetails = []
 
-      for (const [key, value] of Object.entries(data.proposalAttachment)) {
-        let selectedObj = {};
-        let id = data.proposalAttachment[key].DOC_CODE;
-        selectedObj[id] = withFileToken(environment.base_url + '/' + data.proposalAttachment[key].ATTACH_PATH);
-        this.selectedImagePreview = selectedObj[id];
-        this.imageObject.push(selectedObj)
-        this.selectedImgArrayDetails.push(selectedObj);
+      if (data.proposalAttachment) {
+        for (const [key, value] of Object.entries(data.proposalAttachment)) {
+          let selectedObj = {};
+          let id = data.proposalAttachment[key].DOC_CODE;
+          selectedObj[id] = withFileToken(environment.base_url + '/' + data.proposalAttachment[key].ATTACH_PATH);
+          this.selectedImagePreview = selectedObj[id];
+          this.imageObject.push(selectedObj)
+          this.selectedImgArrayDetails.push(selectedObj);
+        }
+      }
+
+      if (data.fundingAgencyAttach && Array.isArray(data.fundingAgencyAttach)) {
+        for (const item of data.fundingAgencyAttach) {
+          if (item && item.ATTACH_PATH) {
+            let selectedObj = {};
+            let id = item.DOC_CODE || 12;
+            selectedObj[id] = withFileToken(environment.base_url + '/' + item.ATTACH_PATH);
+            this.imageObject.push(selectedObj);
+            this.selectedImgArrayDetails.push(selectedObj);
+          }
+        }
+      }
+
+      if (data.tableattach && Array.isArray(data.tableattach)) {
+        for (const item of data.tableattach) {
+          if (item && item.ATTACH_PATH) {
+            let selectedObj = {};
+            let id = item.DOC_CODE || 12;
+            selectedObj[id] = withFileToken(environment.base_url + '/' + item.ATTACH_PATH);
+            this.imageObject.push(selectedObj);
+            this.selectedImgArrayDetails.push(selectedObj);
+          }
+        }
       }
     })
   }
@@ -1135,57 +1167,107 @@ export class NewProposalComponent implements OnInit {
     }
 
   }
-  urlMap: SafeResourceUrl
-  viewImagePreview(ele: any, id: any) {
-
-    for (const [key, value] of Object.entries(this.selectedImgArrayDetails)) {
-
-      const jsonObj: any = value;
-
-      for (const objKey of Object.keys(jsonObj)) {
-
-        if (id == objKey || (id == 12 && objKey == '10') || (id == 10 && objKey == '12')) {
-
-          this.isImgPreview = true;
-          this.selectedImagePreview = jsonObj[objKey];
-
-          try {
-
-            // Base64 PDF -> Blob
-            const base64Data = this.selectedImagePreview.split(',')[1];
-
-            const byteCharacters = atob(base64Data);
-            const byteNumbers = new Array(byteCharacters.length);
-
-            for (let i = 0; i < byteCharacters.length; i++) {
-              byteNumbers[i] = byteCharacters.charCodeAt(i);
-            }
-
-            const byteArray = new Uint8Array(byteNumbers);
-
-            const blob = new Blob(
-              [byteArray],
-              { type: 'application/pdf' }
-            );
-
-            const blobUrl = URL.createObjectURL(blob);
-
-            this.urlMap = this.sanitizer.bypassSecurityTrustResourceUrl(blobUrl);
-
-            console.log('Blob URL : ', blobUrl);
-
-          } catch (error) {
-            console.error('PDF Preview Error : ', error);
-            this.isImgPreview = false;
-          }
-
-          return;
+  hasExistingDoc(docValue: any): boolean {
+    const target = Number(docValue);
+    for (const item of this.selectedImgArrayDetails || []) {
+      for (const k of Object.keys(item)) {
+        const numK = Number(k);
+        if (numK === target || (target === 12 && numK === 10) || (target === 10 && numK === 12)) {
+          return !!item[k];
         }
       }
     }
+    return false;
+  }
 
+  getExistingDocName(docValue: any): string {
+    const target = Number(docValue);
+    for (const item of this.selectedImgArrayDetails || []) {
+      for (const k of Object.keys(item)) {
+        const numK = Number(k);
+        if (numK === target || (target === 12 && numK === 10) || (target === 10 && numK === 12)) {
+          const val = item[k];
+          if (!val) return '';
+          if (typeof val === 'string' && val.startsWith('data:')) {
+            return 'नवीन निवडलेली फाईल (New File)';
+          }
+          try {
+            const clean = String(val).split('?')[0];
+            const parts = clean.split('/');
+            return parts[parts.length - 1] || 'अपलोड केलेली फाईल';
+          } catch {
+            return 'अपलोड केलेली फाईल';
+          }
+        }
+      }
+    }
+    return '';
+  }
+
+  urlMap: SafeResourceUrl
+  viewImagePreview(ele: any, id: any) {
     this.isImgPreview = false;
     this.selectedImagePreview = '';
+    this.urlMap = null;
+
+    const targetId = Number(id);
+    let foundUrl: string = null;
+
+    for (const [key, value] of Object.entries(this.selectedImgArrayDetails)) {
+      const jsonObj: any = value;
+
+      for (const objKey of Object.keys(jsonObj)) {
+        const numKey = Number(objKey);
+        if (numKey === targetId || (targetId === 12 && numKey === 10) || (targetId === 10 && numKey === 12)) {
+          foundUrl = jsonObj[objKey];
+          break;
+        }
+      }
+      if (foundUrl) break;
+    }
+
+    if (!foundUrl) {
+      this.isImgPreview = false;
+      return;
+    }
+
+    this.selectedImagePreview = foundUrl;
+    this.isImgPreview = true;
+
+    // 1. If it is already a server HTTP URL (from backend with withFileToken)
+    if (typeof foundUrl === 'string' && (foundUrl.startsWith('http://') || foundUrl.startsWith('https://') || foundUrl.startsWith('/'))) {
+      this.urlMap = this.sanitizer.bypassSecurityTrustResourceUrl(foundUrl);
+      return;
+    }
+
+    // 2. If it is a Base64 data URL
+    if (typeof foundUrl === 'string' && foundUrl.startsWith('data:')) {
+      try {
+        const parts = foundUrl.split(',');
+        if (parts.length > 1) {
+          const mimeMatch = parts[0].match(/:(.*?);/);
+          const mimeType = mimeMatch ? mimeMatch[1] : 'application/pdf';
+          const base64Data = parts[1];
+          const byteCharacters = atob(base64Data);
+          const byteNumbers = new Array(byteCharacters.length);
+          for (let i = 0; i < byteCharacters.length; i++) {
+            byteNumbers[i] = byteCharacters.charCodeAt(i);
+          }
+          const byteArray = new Uint8Array(byteNumbers);
+          const blob = new Blob([byteArray], { type: mimeType });
+          const blobUrl = URL.createObjectURL(blob);
+          this.urlMap = this.sanitizer.bypassSecurityTrustResourceUrl(blobUrl);
+        } else {
+          this.urlMap = this.sanitizer.bypassSecurityTrustResourceUrl(foundUrl);
+        }
+      } catch (error) {
+        console.error('PDF Preview Error : ', error);
+        this.urlMap = this.sanitizer.bypassSecurityTrustResourceUrl(foundUrl);
+      }
+      return;
+    }
+
+    this.urlMap = this.sanitizer.bypassSecurityTrustResourceUrl(foundUrl);
   }
 
   // downloadFile() {

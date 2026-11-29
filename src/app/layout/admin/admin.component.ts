@@ -1,10 +1,14 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { animate, AUTO_STYLE, state, style, transition, trigger } from '@angular/animations';
+import { NavigationEnd, Router } from '@angular/router';
 import { MenuItems } from '../../shared/menu-items/menu-items';
 import { AuthService } from '../../theme/auth/auth.service';
+import { AuthService as AppAuthService } from '../../auth.service';
 import { environment } from 'src/environments/environment';
-import { interval } from 'rxjs';  
+import { Subscription } from 'rxjs';
+import { filter } from 'rxjs/operators';
 import { AdminService } from './admin.service';
+import { clearDropdownCache } from 'src/app/shared/Dropdown/dropdown-cache';
 
 import { withFileToken } from 'src/app/shared/file-url';
 @Component({
@@ -150,11 +154,19 @@ export class AdminComponent implements OnInit, OnDestroy {
   public config: any;
   public searchInterval: any;
 
-  public meunItemList: any[];
-  public menuItem: any;
-  public menuListData: any;
+  public meunItemList: any[] = [];
+  public menuItem: any[] = [];
+  public menuSections: any[] = [];
+  public menuListData: any[] = [];
 
-  public userData: any;
+  public userData: any = {};
+  private lastUserRaw: string = null;
+  private subs: Subscription = new Subscription();
+  private onStorageChange = (ev: StorageEvent) => {
+    if (!ev || ev.key === 'user') {
+      this.loadUserAndMenus();
+    }
+  };
 
   public barnchName: any;
   public bankName: any;
@@ -182,7 +194,13 @@ export class AdminComponent implements OnInit, OnDestroy {
     }
   };
 
-  constructor(public menuItems: MenuItems, private _authService: AuthService, private _service: AdminService) {
+  constructor(
+    public menuItems: MenuItems,
+    private _authService: AuthService,
+    private _appAuthService: AppAuthService,
+    private _service: AdminService,
+    private router: Router
+  ) {
 
     this.animateSidebar = '';
     this.navType = 'st2';
@@ -241,93 +259,86 @@ export class AdminComponent implements OnInit, OnDestroy {
     this.setMenuAttributes(this.windowWidth);
     this.setHeaderAttributes(this.windowWidth);
 
- 
+    this.loadUserAndMenus();
+  }
 
-    let data: any = localStorage.getItem('user');
-    let result = JSON.parse(data);
-    this.userData = result;
+  private readStoredUser(): any {
+    try {
+      const raw = localStorage.getItem('user');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
 
-    this.profilePath = withFileToken(environment.base_url + '/' + result.PROFILE_PATH);
+  private loadUserAndMenus(): void {
+    const raw = localStorage.getItem('user');
+    this.lastUserRaw = raw;
+    const result = this.readStoredUser();
 
-    let menuData: string = '';
-    result.employee.forEach(ele => {
-      if (menuData == '') {
-        menuData = ele.empRole.rolepermission[0].Menus
-      } else {
-        menuData = menuData + ',' + ele.empRole.rolepermission[0].Menus
-      }
-      console.log("menuData", menuData)
-    })
-    let resultArray = result.employee[0].empRole.rolepermission[0].Menus;
-
-    let arrayList1 = menuData.split(',');
-    var arrayList = arrayList1.map(function (x) {
-      return parseInt(x, 10);
-    });
-    arrayList.sort(function (a, b) { return b - a });
-
-
-    let menuItemList = this.menuItems.getAll();
-
-    this.meunItemList = menuItemList[0].main;
-    var meunItemList = menuItemList[0].main;
-    this.meunItemList.forEach(function (element, index) {
-      if (arrayList.includes(element.id) || (element as any).alwaysVisible) {
-
-        if (element.children != undefined) {
-          element.children.forEach(function (ele, index1) {
-            if (arrayList.includes(ele.id) || (ele as any).alwaysVisible || (element as any).alwaysVisible) {
-              if (ele.children != undefined) {
-                ele.children.forEach(function (ele1, index2) {
-                  if (arrayList.includes(ele1.id) || (ele1 as any).alwaysVisible || (element as any).alwaysVisible) {
-                  } else {
-                    delete meunItemList[index].children[index1].children[index2];
-                  }
-                });
-              }
-            } else {
-              delete meunItemList[index].children[index1];
-            }
-          });
-        }
-      } else {
-        delete meunItemList[index];
-      }
-    });
-    this.menuItem = menuItemList;
-
-
-    var first = this.menuItem[0].main.findIndex(
-      function (el) {
-        return (el !== null);
-      }
-    );
-
-    for (let i = 0; i < this.menuItem[0].main.length; i++) {
-
+    if (!result) {
+      this.userData = {};
+      this.profilePath = 'assets/images/user.png';
+      this.menuSections = [];
+      this.menuItem = [];
+      this.meunItemList = [];
+      this.menuListData = [];
+      return;
     }
 
-    var arrSor = [];
+    this.userData = result;
+    this.profilePath = result.PROFILE_PATH
+      ? withFileToken(environment.base_url + '/' + result.PROFILE_PATH)
+      : 'assets/images/user.png';
 
-    this.menuItem[0].main.forEach(function (el) {
-      if (el === null) {
-        arrSor.push(el);
-      } else {
-        arrSor.unshift(el);
-      }
+    const allowedIds = new Set<number>();
+    (result.employee || []).forEach((ele: any) => {
+      const perms = ele?.empRole?.rolepermission || [];
+      perms.forEach((perm: any) => {
+        String(perm?.Menus || '')
+          .split(',')
+          .map(x => parseInt(x.trim(), 10))
+          .filter(n => Number.isFinite(n))
+          .forEach(n => allowedIds.add(n));
+      });
     });
-    this.menuListData = arrSor.reverse();
 
+    const filteredMenus = this.menuItems.getFilteredMenus(allowedIds);
+    this.menuSections = filteredMenus;
+    this.menuItem = filteredMenus;
+    this.meunItemList = filteredMenus[0]?.main || [];
+    this.menuListData = this.meunItemList;
   }
 
 
   ngOnInit() {
     this.initAccessibility();
 
-    let user  = JSON.parse(localStorage.getItem('user'));
+    // Keep sidebar role menus synced if user logs in / switches roles without a hard browser refresh.
+    this.subs.add(
+      this._authService.authChanged$.subscribe(() => {
+        this.loadUserAndMenus();
+      })
+    );
+    this.subs.add(
+      this._appAuthService.authChanged$.subscribe(() => {
+        this.loadUserAndMenus();
+      })
+    );
+    this.subs.add(
+      this.router.events.pipe(filter(ev => ev instanceof NavigationEnd)).subscribe(() => {
+        const currentRaw = localStorage.getItem('user');
+        if (currentRaw !== this.lastUserRaw) {
+          this.loadUserAndMenus();
+        }
+      })
+    );
+    window.addEventListener('storage', this.onStorageChange);
+
+    this.loadUserAndMenus();
 
     this.setBackgroundPattern('theme1');
-    
+
   }
 
   onResize(event) {
@@ -377,7 +388,7 @@ export class AdminComponent implements OnInit, OnDestroy {
       this.headerFixedMargin = '56px';
     }
 
-  
+
   }
 
 
@@ -469,6 +480,8 @@ export class AdminComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    this.subs.unsubscribe();
+    window.removeEventListener('storage', this.onStorageChange);
     if (this.searchInterval) {
       clearInterval(this.searchInterval);
     }
@@ -687,16 +700,22 @@ export class AdminComponent implements OnInit, OnDestroy {
   }
 
   logout() {
-    let user = JSON.parse(localStorage.getItem('user'));
+    const user = this.readStoredUser();
 
-    this._authService.logout(user.id).subscribe(data => {
-
-    })
+    if (user?.id) {
+      this._authService.logout(user.id).subscribe(() => { }, () => { });
+    }
+    clearDropdownCache();
     localStorage.removeItem('token');
     localStorage.removeItem('user');
-
-
-
+    this.lastUserRaw = null;
+    this.userData = {};
+    this.menuSections = [];
+    this.menuItem = [];
+    this.meunItemList = [];
+    this.menuListData = [];
+    this._authService.notifyAuthChanged();
+    this._appAuthService.notifyAuthChanged();
   }
 
 }

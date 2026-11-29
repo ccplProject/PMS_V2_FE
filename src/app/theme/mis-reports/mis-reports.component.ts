@@ -14,7 +14,7 @@ import { getCurrentDeskInfo } from '../../shared/desk-tracker.util';
 })
 export class MisReportsComponent implements OnInit {
   url = environment.base_url;
-  activeTab: 'piwise' | 'itemwise' | 'budgetwise' | 'subjectwise' | 'deptwise' | 'yearwise' | 'schemewise' = 'piwise';
+  activeTab: 'piwise' | 'itemwise' | 'budgetwise' | 'subjectwise' | 'deptwise' | 'yearwise' | 'schemewise' | 'loginwise' = 'piwise';
 
   academicYears: string[] = ['2026-2027', '2025-2026', '2024-2025', '2023-2024'];
   selectedAcademicYear: string = '2026-2027';
@@ -25,7 +25,7 @@ export class MisReportsComponent implements OnInit {
   allProjects: any[] = [];
   allProposals: any[] = [];
 
-  // Filtered lists for the 5 MoM Reports + Year & Scheme
+  // Filtered lists for the 5 MoM Reports + Year & Scheme + Login-wise
   piRows: any[] = [];
   itemRows: any[] = [];
   budgetRows: any[] = [];
@@ -33,6 +33,11 @@ export class MisReportsComponent implements OnInit {
   deptRows: any[] = [];
   yearwiseProposals: any[] = [];
   schemeCards: any[] = [];
+  loginRowsRaw: any[] = [];
+  loginRows: any[] = [];
+  loginReportLoading: boolean = false;
+  loginExpandedKey: string | null = null;
+  loginRoleFilter: string = 'ALL';
 
   yearSummary = {
     totalProposals: 0,
@@ -82,6 +87,8 @@ export class MisReportsComponent implements OnInit {
       return { sanction: this.deptTotalSanction, spent: this.deptTotalSpent };
     } else if (this.activeTab === 'schemewise') {
       return { sanction: this.schemeTotalSanction, spent: this.schemeTotalBills };
+    } else if (this.activeTab === 'loginwise') {
+      return { sanction: this.loginTotalApproveActions, spent: this.loginTotalRejectActions };
     } else {
       const activeCard = this.allYearCards.find(c => c.year === this.normalizedYear);
       if (activeCard) {
@@ -178,6 +185,8 @@ export class MisReportsComponent implements OnInit {
       return 'DEPARTMENT-WISE PROJECT SANCTION & PERFORMANCE REPORT (विभागनिहाय अहवाल)';
     } else if (this.activeTab === 'yearwise') {
       return 'YEAR-WISE PROJECT PROPOSALS & SANCTION MIS REPORT (वर्षनिहाय अहवाल)';
+    } else if (this.activeTab === 'loginwise') {
+      return 'LOGIN-WISE APPROVAL & REJECTION PERFORMANCE REPORT (लॉगिन निहाय मंजूर / नाकारलेले अहवाल)';
     } else {
       return 'SCHEME-WISE GRANT ALLOCATION & EXPENDITURE REPORT (योजनानिहाय अहवाल)';
     }
@@ -229,6 +238,24 @@ export class MisReportsComponent implements OnInit {
   get deptTotalSanction(): number { return (this.deptRows || []).reduce((a, r) => a + (r.totalSanction || 0), 0); }
   get deptTotalSpent(): number { return (this.deptRows || []).reduce((a, r) => a + (r.totalSpent || 0), 0); }
   get deptTotalBalance(): number { return (this.deptRows || []).reduce((a, r) => a + (r.balance || 0), 0); }
+
+  get loginAvailableRoles(): { roleId: number; roleName: string }[] {
+    const map = new Map<number, string>();
+    (this.loginRowsRaw || []).forEach(r => {
+      if (r?.roleId && !map.has(Number(r.roleId))) {
+        map.set(Number(r.roleId), r.roleName || `Role ${r.roleId}`);
+      }
+    });
+    return Array.from(map.entries())
+      .map(([roleId, roleName]) => ({ roleId, roleName }))
+      .sort((a, b) => a.roleId - b.roleId);
+  }
+  get loginTotalUsers(): number { return (this.loginRows || []).length; }
+  get loginTotalApprovedProjects(): number { return (this.loginRows || []).reduce((a, r) => a + (r.approvedProjects || 0), 0); }
+  get loginTotalRejectedProjects(): number { return (this.loginRows || []).reduce((a, r) => a + (r.rejectedProjects || 0), 0); }
+  get loginTotalApproveActions(): number { return (this.loginRows || []).reduce((a, r) => a + (r.approveActions || 0), 0); }
+  get loginTotalRejectActions(): number { return (this.loginRows || []).reduce((a, r) => a + (r.rejectActions || 0), 0); }
+  get loginTotalPending(): number { return (this.loginRows || []).reduce((a, r) => a + (r.pendingCount || 0), 0); }
 
   showPdfModal: boolean = false;
   isGeneratingPdf: boolean = false;
@@ -359,8 +386,9 @@ export class MisReportsComponent implements OnInit {
     this.route.params.subscribe(params => {
       if (params['tab']) {
         const t = params['tab'].toLowerCase();
-        if (t === 'schemewise' || t === 'piwise' || t === 'yearwise') {
-          this.activeTab = t;
+        const validTabs = ['piwise', 'itemwise', 'budgetwise', 'subjectwise', 'deptwise', 'yearwise', 'schemewise', 'loginwise'];
+        if (validTabs.includes(t)) {
+          this.activeTab = t as any;
         }
       }
     });
@@ -368,14 +396,18 @@ export class MisReportsComponent implements OnInit {
     this.loadData();
   }
 
-  setTab(tab: 'piwise' | 'itemwise' | 'budgetwise' | 'subjectwise' | 'deptwise' | 'yearwise' | 'schemewise') {
+  setTab(tab: 'piwise' | 'itemwise' | 'budgetwise' | 'subjectwise' | 'deptwise' | 'yearwise' | 'schemewise' | 'loginwise') {
     this.activeTab = tab;
     this.searchQuery = '';
+    if (tab === 'loginwise' && !this.loginRowsRaw.length && !this.loginReportLoading) {
+      this.loadLoginReport();
+    }
     this.applyFilters();
   }
 
   loadData() {
     this.loading = true;
+    this.loadLoginReport();
 
     // Load full projects with budget, expenses, PI, scheme
     this.http.get<any[]>(this.url + '/dashboard/Project1').subscribe({
@@ -389,6 +421,22 @@ export class MisReportsComponent implements OnInit {
     });
   }
 
+  loadLoginReport() {
+    this.loginReportLoading = true;
+    this.http.get<any[]>(this.url + '/dashboard/loginApprovalReport').subscribe({
+      next: (rows) => {
+        this.loginRowsRaw = Array.isArray(rows) ? rows : [];
+        this.loginReportLoading = false;
+        this.buildLoginRows();
+      },
+      error: () => {
+        this.loginRowsRaw = [];
+        this.loginRows = [];
+        this.loginReportLoading = false;
+      }
+    });
+  }
+
   loadProposals() {
     this.http.post<any>(this.url + '/proposal/loadtabledataApprove', {
       minNumber: 1,
@@ -396,7 +444,7 @@ export class MisReportsComponent implements OnInit {
       start: 0,
       length: 1000,
       columns: [],
-      filterData: ''
+      filterData: null
     }).subscribe({
       next: (resp) => {
         if (resp && resp.data && resp.data.length) {
@@ -745,13 +793,88 @@ export class MisReportsComponent implements OnInit {
     this.yearSummary.totalProposedAmt = this.yearwiseProposals.reduce((sum, p) => sum + (p.computedProposedAmt || 0), 0);
     this.yearSummary.totalSanctionedAmt = this.yearwiseProposals.reduce((sum, p) => sum + (p.computedSancAmt || 0), 0);
 
-    // 2. Build All 5 MoM Reports + Schemes based on activeProjects
+    // 2. Build All 5 MoM Reports + Schemes + Login-wise based on activeProjects / API data
     this.buildSchemeSummaries(activeProjects);
     this.buildPiRows(activeProjects);
     this.buildItemRows(activeProjects);
     this.buildBudgetRows(activeProjects);
     this.buildSubjectRows(activeProjects);
     this.buildDeptRows(activeProjects);
+    this.buildLoginRows();
+  }
+
+  buildLoginRows() {
+    const yr = this.normalizedYear;
+    const q = (this.searchQuery || '').trim().toLowerCase();
+    const roleFilter = String(this.loginRoleFilter || 'ALL');
+
+    const rows = (this.loginRowsRaw || [])
+      .filter(entry => roleFilter === 'ALL' || String(entry.roleId) === roleFilter)
+      .map(entry => {
+        const allActions: any[] = Array.isArray(entry.actions) ? entry.actions : [];
+        const yearActions = yr ? allActions.filter(a => (a.academicYear || '2026-2027') === yr) : allActions;
+        const approvedSet = new Set<number>();
+        const rejectedSet = new Set<number>();
+        let approveActions = 0;
+        let rejectActions = 0;
+
+        yearActions.forEach(a => {
+          if (Number(a.actionStatusCode) === 1) {
+            approveActions++;
+            approvedSet.add(Number(a.tranNo));
+          } else if (Number(a.actionStatusCode) === 2) {
+            rejectActions++;
+            rejectedSet.add(Number(a.tranNo));
+          }
+        });
+
+        return {
+          ...entry,
+          actions: yearActions,
+          approvedProjects: approvedSet.size,
+          rejectedProjects: rejectedSet.size,
+          approveActions,
+          rejectActions,
+          totalActions: approveActions + rejectActions
+        };
+      })
+      .filter(entry => {
+        if (!q) return true;
+        const basicMatch =
+          String(entry.username || '').toLowerCase().includes(q) ||
+          String(entry.name || '').toLowerCase().includes(q) ||
+          String(entry.roleName || '').toLowerCase().includes(q) ||
+          String(entry.deptName || '').toLowerCase().includes(q);
+        if (basicMatch) return true;
+        return (entry.actions || []).some((a: any) =>
+          String(a.projectTitle || '').toLowerCase().includes(q) ||
+          String(a.piName || '').toLowerCase().includes(q) ||
+          String(a.tranNo || '').includes(q)
+        );
+      });
+
+    rows.sort((a, b) =>
+      (b.totalActions - a.totalActions) ||
+      (b.pendingCount - a.pendingCount) ||
+      (a.roleId - b.roleId) ||
+      String(a.username || '').localeCompare(String(b.username || ''))
+    );
+    this.loginRows = rows;
+  }
+
+  loginRowKey(r: any): string {
+    return `${r?.empCode ?? ''}_${r?.roleId ?? ''}`;
+  }
+
+  toggleLoginExpand(r: any) {
+    const key = this.loginRowKey(r);
+    this.loginExpandedKey = this.loginExpandedKey === key ? null : key;
+  }
+
+  viewProposal(tranNo: any) {
+    if (tranNo) {
+      this.router.navigateByUrl('/fundingproposal/approved/' + tranNo);
+    }
   }
 
   buildItemRows(activeProjects: any[]) {
@@ -828,8 +951,8 @@ export class MisReportsComponent implements OnInit {
       const piName = p.NAME || p.EMP_NAME || p.PI_NAME || 'प्राध्यापक / संशोधक';
       const dept = p.DEPARTMENT || (p.department && p.department.DEPT_NAME) || '-';
       const scheme = p.SCHEME || (p.scheme && p.scheme.NAME) || 'RSS';
-      const recurringCode = 'A2P51';
-      const nonRecurringCode = 'B2P106';
+      const recurringCode = 'A.2.P.51';
+      const nonRecurringCode = 'B.2.P.106';
 
       const sanction = this.getProjectSanction(p);
       const firstYear = Math.round(sanction * 0.6);
@@ -1040,6 +1163,7 @@ export class MisReportsComponent implements OnInit {
       const balance = Math.max(0, sanction - bills);
 
       return {
+        empCode: p.EMP_CODE || null,
         piName,
         dept,
         title,
@@ -1056,6 +1180,12 @@ export class MisReportsComponent implements OnInit {
         r.dept.toLowerCase().includes(q) ||
         r.title.toLowerCase().includes(q) ||
         r.scheme.toLowerCase().includes(q);
+    });
+  }
+
+  openPiHistory(row: any) {
+    this.router.navigate(['/misReports/piHistory'], {
+      queryParams: row?.empCode ? { empCode: row.empCode, piName: row.piName } : { piName: row.piName }
     });
   }
 
@@ -1137,6 +1267,20 @@ export class MisReportsComponent implements OnInit {
         'खर्च रक्कम (Spent ₹)': r.totalSpent,
         'शिल्लक निधी (Balance ₹)': r.balance,
         'वापर % (Util %)': r.utilPct + '%'
+      }));
+    } else if (this.activeTab === 'loginwise') {
+      filename = `Loginwise_Approval_Rejection_Report_${this.selectedAcademicYear.replace(/\s+/g, '_')}`;
+      data = this.loginRows.map((r, i) => ({
+        'क्र. (Sr)': i + 1,
+        'लॉगिन आयडी (Username)': r.username,
+        'अधिकारी नाव (Name)': r.name,
+        'भूमिका (Role)': r.roleName,
+        'विभाग (Department)': r.deptName,
+        'मंजूर प्रकल्प (Approved Projects)': r.approvedProjects,
+        'मंजुरी क्रिया (Approve Actions)': r.approveActions,
+        'नाकारलेले प्रकल्प (Rejected Projects)': r.rejectedProjects,
+        'नकार क्रिया (Reject Actions)': r.rejectActions,
+        'प्रलंबित (Pending)': r.pendingCount
       }));
     } else {
       filename = `Teacher_PI_wise_Report_${this.selectedAcademicYear.replace(/\s+/g, '_')}`;

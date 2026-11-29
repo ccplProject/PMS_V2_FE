@@ -24,7 +24,7 @@ export class ItemService {
     }
 
     postData1(data: any): Observable<any> {
-        return this.http.post(this.url + '/item-purchase/insert1', data).pipe(map((res) => res),
+        return this.http.post(this.url + '/item-purchase/insert', data).pipe(map((res) => res),
             catchError((error) => {
                 return throwError(error);
             })

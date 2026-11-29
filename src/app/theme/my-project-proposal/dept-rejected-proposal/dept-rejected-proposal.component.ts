@@ -154,13 +154,18 @@ export class DeptRejectedProposalComponent implements OnInit {
                 data: []
               });
             });
-        } else if (result.employee[0].empRole.CODE == 2 || result.employee[0].empRole.CODE == 1 || result.employee[0].empRole.CODE == 7) {
+        } else if (result.employee[0].empRole.CODE == 2 || result.employee[0].empRole.CODE == 1 || result.employee[0].empRole.CODE == 6 || result.employee[0].empRole.CODE == 7) {
           dataTableParameters['filterData'] = result.EMP_CODE;
           let deptCode = result.DPT_CODE || (result.department ? (result.department.CODE || result.department) : null);
           if (result.employee[0].empRole.CODE == 7) {
             dataTableParameters['DeptCode'] = deptCode;
+            dataTableParameters['TableCode'] = null;
+          } else if (result.employee[0].empRole.CODE == 6) {
+            dataTableParameters['DeptCode'] = null;
+            dataTableParameters['TableCode'] = result.EMP_CODE;
           } else {
             dataTableParameters['DeptCode'] = null;
+            dataTableParameters['TableCode'] = null;
           }
           this.http
             .post<DataTableResponse>(
@@ -256,7 +261,7 @@ export class DeptRejectedProposalComponent implements OnInit {
     let data1: any = localStorage.getItem('user');
     let result = JSON.parse(data1);
 
-    if (result.employee[0].empRole.CODE == 1 || result.employee[0].empRole.CODE == 2 || result.employee[0].empRole.CODE == 7) {
+    if (result.employee[0].empRole.CODE == 1 || result.employee[0].empRole.CODE == 2 || result.employee[0].empRole.CODE == 6 || result.employee[0].empRole.CODE == 7) {
 
       this._newProposal.getFormData(data.TRAN_NO).subscribe(data => {
         if (data.CHANNEL_APPROVAL_ALLOCATION == 1) {

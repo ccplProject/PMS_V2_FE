@@ -36,7 +36,7 @@ export class TravelExpenseApprovalAccountsComponent implements OnInit {
     { title: " Funding Agency", data: "travelNameTran.funAjency.NAME" },
     { title: "Cost", data: "travelNameTran.TRAN_AMOUNT" },
     { title: "Duration", data: "travelNameTran.PROJECT_PERIOD" },
-    { title: "Project Year", data: "PROJECT_YEAR", render: data => (data.travelNameTran.PROJECT_YEAR == 1 ? 'First' : 'Second') },
+    { title: "Project Year", data: "PROJECT_YEAR", render: data => (data?.travelNameTran?.PROJECT_YEAR == 1 || data == 1 ? 'First' : 'Second') },
     { title: "Status", data: "STATUS_CODE", render: data => (data.STATUS_CODE == 0 ?'Inprocess' : data.STATUS_CODE == 1 ?
                                                     'Approved' : data.STATUS_CODE == 2 ? 'Cancel': '-') }
   ];

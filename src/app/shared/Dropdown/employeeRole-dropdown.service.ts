@@ -12,56 +12,60 @@ export class EmployeeRoleDropdownService {
 
     constructor(private http: HttpClient) { }
     public getEmployeeRoleList() {
-        this.employeeRoleObject = [];
         // OLD: return this.http.get<any>(this.url + '/role-master/allRole')
         return cachedGet<any>(this.http, this.url + '/role-master/allRole')
             .pipe(map(ele => {
-                ele.forEach(element => {
+                // Return a fresh local array per emission so concurrent subscribers do not append duplicates.
+                const list = [];
+                (ele || []).forEach(element => {
                     let obj = { label: element.NAME, value: element.CODE };
-                    this.employeeRoleObject.push(obj)
+                    list.push(obj);
                 });
-                return this.employeeRoleObject;
+                this.employeeRoleObject = list;
+                return list;
             }));
     }
 
     public getEmployeeSubRoleList(code) {
-        this.employeeRoleObject2 = [];
         // OLD: return this.http.get<any>(this.url + '/role-master/subRole/' + code)
         return cachedGet<any>(this.http, this.url + '/role-master/subRole/' + code)
             .pipe(map(ele => {
-                ele.forEach(element => {
+                const list = [];
+                (ele || []).forEach(element => {
                     let obj = { label: element.NAME, value: element.CODE };
-                    this.employeeRoleObject2.push(obj)
+                    list.push(obj);
                 });
-                return this.employeeRoleObject2;
+                this.employeeRoleObject2 = list;
+                return list;
             }));
     }
 
 
     public getEmployeeAccessRoleList() {
-        this.employeeRoleObject = [];
         // OLD: return this.http.get<any>(this.url + '/role-master/allAccessRole')
         return cachedGet<any>(this.http, this.url + '/role-master/allAccessRole')
             .pipe(map(ele => {
-                ele.forEach(element => {
+                const list = [];
+                (ele || []).forEach(element => {
                     let obj = { label: element.NAME, value: element.CODE, name: element.APPROV_ACCESS };
-                    this.employeeRoleObject.push(obj)
+                    list.push(obj);
                 });
-                return this.employeeRoleObject;
+                this.employeeRoleObject = list;
+                return list;
             }));
     }
 
     public getEmployeeAccessTableRoleList() {
-        this.employeeRoleObject1 = [];
         // OLD: return this.http.get<any>(this.url + '/user-defination/allTableRole')
         return cachedGet<any>(this.http, this.url + '/user-defination/allTableRole')
             .pipe(map(ele => {
-                ele.forEach(element => {
+                const list = [];
+                (ele || []).forEach(element => {
                     let obj = { label: element.employeeid.NAME, value: element.employeeid.EMP_CODE };
-                    this.employeeRoleObject1.push(obj)
+                    list.push(obj);
                 });
-
-                return this.employeeRoleObject1;
+                this.employeeRoleObject1 = list;
+                return list;
             }));
     }
 

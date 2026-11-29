@@ -25,7 +25,7 @@ import { SchemeDropdownService } from 'src/app/shared/Dropdown/SchemeName.dropdo
 import { FundingAgencyDropdownService } from 'src/app/shared/Dropdown/FundingAgency.dropdown.service';
 import { SelectSubHeadDropdownService } from 'src/app/shared/Dropdown/SelectSubHead.dropdown.service';
 import { SelectHeadDropdownService } from 'src/app/shared/Dropdown/SelectHead.dropdown.service';
-import * as moment from 'moment';
+import moment from 'moment';
 import { withFileToken } from 'src/app/shared/file-url';
 // datatable Properties for datatable response
 class DataTableResponse {

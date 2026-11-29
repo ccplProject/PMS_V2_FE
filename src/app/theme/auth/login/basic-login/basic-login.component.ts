@@ -2,7 +2,8 @@ import { Component, OnInit } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import Swal from 'sweetalert2';
 import { AuthService } from '../../../../auth.service';
-import * as moment from 'moment';
+import { clearDropdownCache } from 'src/app/shared/Dropdown/dropdown-cache';
+import moment from 'moment';
 
 @Component({
   selector: 'app-basic-login',
@@ -44,8 +45,10 @@ export class BasicLoginComponent implements OnInit {
         if (this.rememberMe && this.username) { localStorage.setItem(this.REMEMBER_KEY, this.username); }
         else { localStorage.removeItem(this.REMEMBER_KEY); }
       } catch { }
+      clearDropdownCache();
       localStorage.setItem('token', data.access_token);
       localStorage.setItem('user', JSON.stringify(data.user));
+      this._authService.notifyAuthChanged();
       if (data.user) {
         this.router.navigate(['/dashboard']);
       }

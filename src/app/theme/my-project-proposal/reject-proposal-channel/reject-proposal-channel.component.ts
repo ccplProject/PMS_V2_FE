@@ -129,6 +129,11 @@ export class RejectProposalChannelComponent implements OnInit {
             });
 
         } else {
+          if (result.employee[0].empRole.CODE == 6) {
+            dataTableParameters['TableCode'] = result.EMP_CODE;
+          } else {
+            dataTableParameters['TableCode'] = null;
+          }
           this.http
             .post<DataTableResponse>(
               this.url + '/proposal/channelReject',

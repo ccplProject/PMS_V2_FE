@@ -251,6 +251,26 @@
                             </div>
                         </div>
                     </div>
+                    <div class="row frow">
+                        <div class="col-sm-2">
+                            <label for="projectYear"><i class="fa-solid fa-layer-group lbl-ic" aria-hidden="true"></i>Project Year (प्रकल्प वर्ष)</label>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="form-group input-group">
+                                <span class="border-lable-flt">
+                                    <ng-select id="projectYear" [items]="projectYears" bindLabel="name" bindValue="id"
+                                        [(ngModel)]="selectedProjectYear" formControlName="projectYear"
+                                        [clearable]="false" placeholder="Select Project Year">
+                                    </ng-select>
+                                </span>
+                            </div>
+                        </div>
+                        <div class="col-sm-6 d-flex align-items-center" *ngIf="existingYearlyReports?.length > 0">
+                            <span class="badge badge-info px-3 py-2" style="font-size: 12px;">
+                                आधी सादर केलेले वार्षिक अहवाल: {{ existingYearlyReports.length }}
+                            </span>
+                        </div>
+                    </div>
                     <div class="row">
                         <div class="col-sm">
                             <!-- [routerLink]="['/utility/sectionLetter']" -->

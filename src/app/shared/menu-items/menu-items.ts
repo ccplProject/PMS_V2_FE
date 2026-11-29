@@ -88,6 +88,20 @@ const MENUITEMS = [
 
           },
           {
+            state: 'piAllHistory',
+            short_label: 'H',
+            name: 'PI All History (संपूर्ण इतिहास)',
+            id: 704,
+            alwaysVisible: true
+          },
+          {
+            state: 'projectProgress',
+            short_label: 'P',
+            name: 'Detailed Progress & Cash (सविस्तर प्रगती)',
+            id: 706,
+            alwaysVisible: true
+          },
+          {
             state: 'deptApproval',
             short_label: 'D',
             name: 'Proposal Pending For Approval',
@@ -491,6 +505,20 @@ const MENUITEMS = [
             name: 'Teacher-wise Report (शिक्षकनिहाय)',
             id: 703,
             alwaysVisible: true
+          },
+          {
+            state: 'piHistory',
+            short_label: 'H',
+            name: 'PI All History (संपूर्ण इतिहास)',
+            id: 704,
+            alwaysVisible: true
+          },
+          {
+            state: 'loginwise',
+            short_label: 'L',
+            name: 'Login-wise Report (लॉगिन निहाय)',
+            id: 705,
+            alwaysVisible: true
           }
         ]
       },
@@ -603,5 +631,30 @@ const MENUITEMS = [
 export class MenuItems {
   getAll(): Menu[] {
     return MENUITEMS;
+  }
+
+  /**
+   * Returns a fresh, role-filtered copy of MENUITEMS without mutating the shared source definition,
+   * so switching roles/users within the SPA never inherits stale or deleted menu items.
+   */
+  getFilteredMenus(allowedIds: Set<number> | number[]): Menu[] {
+    const allowed = allowedIds instanceof Set ? allowedIds : new Set<number>(allowedIds || []);
+    const isAllowed = (item: any, parentAlways = false) =>
+      parentAlways || !!item?.alwaysVisible || (item?.id != null && allowed.has(Number(item.id)));
+
+    const filterNodes = (nodes: any[], parentAlways = false): any[] =>
+      (nodes || [])
+        .filter(node => isAllowed(node, parentAlways))
+        .map(node => {
+          const nodeAlways = parentAlways || !!node?.alwaysVisible;
+          return Array.isArray(node.children)
+            ? { ...node, children: filterNodes(node.children, nodeAlways) }
+            : { ...node };
+        });
+
+    return (MENUITEMS as unknown as Menu[]).map(section => ({
+      ...section,
+      main: filterNodes(section.main)
+    }));
   }
 }

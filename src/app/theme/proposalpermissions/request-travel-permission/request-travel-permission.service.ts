@@ -33,6 +33,9 @@ export class RequestTravelPermissionService {
     )
   }
   // For append data
+  checkPending(id: any): Observable<any> {
+    return this.http.get(this.url + '/travel/checkPending/' + id).pipe(catchError(this.handleError));
+  }
   getFormData(id: any): Observable<any> {
     return this.http.get(this.url + '/travel/edit/' + id).pipe(catchError(this.handleError));
   }

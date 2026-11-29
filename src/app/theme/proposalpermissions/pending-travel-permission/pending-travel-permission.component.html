@@ -51,21 +51,171 @@
 
                                     </table>
 -->
-<pms-grid [columns]="pmsColumns" [ajax]="pmsAjax" [rowsSource]="pmsRows" [cellTemplates]="[pc0, null, null, null, null, null, null, null, null, null, null, null]" [pageLength]="10"></pms-grid>
+<pms-grid [columns]="pmsColumns" [ajax]="pmsAjax" [rowsSource]="pmsRows" [cellTemplates]="[pc0, null, null, null, null, null, null, null, null, null, null, pcStage, null]" [pageLength]="10"></pms-grid>
 <ng-template #pc0 let-data>
-                                                    <span class="fa fa-fw fa-edit field-icon" id="editbutton"
-                                                        placement="bottom" (click)="getPendingData(data)"
-                                                        *ngIf="editbtn" ngbTooltip="Edit">
-                                                    </span> &nbsp;&nbsp;
-                                                    <span class="fa fa-fw fa-eye field-icon" id="viewbutton"
-                                                        *ngIf="viewbtn" (click)="getPendingData(data)"
-                                                        placement="bottom" ngbTooltip="view"></span>
-                                                </ng-template>
+    <span class="fa fa-fw fa-edit field-icon text-warning mr-2" id="editbutton"
+        placement="bottom" (click)="getPendingData(data)"
+        *ngIf="editbtn" ngbTooltip="Edit / तपशील पहा" style="cursor: pointer;">
+    </span>
+    <span class="fa fa-fw fa-eye field-icon text-info mr-2" id="viewbutton"
+        *ngIf="viewbtn" (click)="getPendingData(data)"
+        placement="bottom" ngbTooltip="View" style="cursor: pointer;">
+    </span>
+    <span class="fa fa-fw fa-route field-icon text-success" id="trackbutton"
+        placement="bottom" (click)="openTrackModal(data)"
+        ngbTooltip="मंजुरी स्थिती तपासा (Track Status)" style="cursor: pointer;">
+    </span>
+</ng-template>
+
+<ng-template #pcStage let-data>
+    <span class="badge" [ngClass]="getStageBadgeClass(data)" style="font-size: 11px; padding: 5px 8px; font-weight: 600; cursor: pointer; white-space: normal;" (click)="openTrackModal(data)" title="क्लिक करून सविस्तर माहिती पाहा">
+        <i [ngClass]="getStageIcon(data)" class="mr-1"></i> {{ getApprovalStage(data) }}
+    </span>
+</ng-template>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Travel Permission Approval Tracker Modal -->
+<div class="modal fade show" tabindex="-1" role="dialog" style="display: block; background: rgba(0,0,0,0.55);" *ngIf="showTrackModal">
+    <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+        <div class="modal-content shadow-lg border-0" style="border-radius: 8px; overflow: hidden;">
+            <div class="modal-header bg-primary text-white py-2 px-3 d-flex align-items-center justify-content-between">
+                <h5 class="modal-title font-weight-bold mb-0" style="font-size: 16px;">
+                    <i class="fa fa-route mr-2"></i> प्रवास परवानगी मंजुरी ट्रॅकर (Travel Permission Approval Tracker)
+                </h5>
+                <button type="button" class="close text-white" (click)="closeTrackModal()" aria-label="Close" style="opacity: 1; outline: none; border: none; background: transparent; font-size: 22px;">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body p-4" style="background: #f8f9fa;">
+                <!-- Summary Card -->
+                <div class="card mb-4 border-0 shadow-sm" style="border-left: 4px solid #4680ff !important; border-radius: 6px;">
+                    <div class="card-body py-2 px-3">
+                        <div class="row">
+                            <div class="col-md-6 mb-1">
+                                <small class="text-muted d-block font-weight-bold">प्रकल्प (Project Title):</small>
+                                <strong class="text-dark">{{ selectedTrackItem?.travelNameTran?.PROJECT_NAME || '-' }}</strong>
+                            </div>
+                            <div class="col-md-6 mb-1">
+                                <small class="text-muted d-block font-weight-bold">प्रवास योजना (Travel Plan Name):</small>
+                                <strong class="text-primary">{{ selectedTrackItem?.TRAVEL_PLAN_NAME || ('Travel Req #' + selectedTrackItem?.CODE) }}</strong>
+                            </div>
+                            <div class="col-md-4 mt-2">
+                                <small class="text-muted d-block font-weight-bold">संशोधक (PI Name):</small>
+                                <strong>{{ selectedTrackItem?.travelNameTran?.SHORT_NAME || '-' }}</strong>
+                            </div>
+                            <div class="col-md-4 mt-2">
+                                <small class="text-muted d-block font-weight-bold">विभाग (Department):</small>
+                                <strong>{{ selectedTrackItem?.travelNameTran?.department?.NAME || '-' }}</strong>
+                            </div>
+                            <div class="col-md-4 mt-2">
+                                <small class="text-muted d-block font-weight-bold">अर्ज दाखल तारीख (Submitted On):</small>
+                                <strong>{{ (selectedTrackItem?.SYSADD_DATETIME | date:'dd/MM/yyyy hh:mm a') || '-' }}</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step-by-Step Approval Timeline -->
+                <h6 class="font-weight-bold text-secondary mb-3">
+                    <i class="fa fa-list-check mr-1"></i> मंजुरी प्रक्रियेचे टप्पे (Approval Stages):
+                </h6>
+
+                <div class="timeline-steps">
+                    <!-- Step 1: Submission -->
+                    <div class="timeline-step completed">
+                        <div class="timeline-icon bg-success text-white">
+                            <i class="fa fa-check"></i>
+                        </div>
+                        <div class="timeline-content">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h6 class="font-weight-bold mb-0 text-success">टप्पा १: प्रवास परवानगी अर्ज दाखल (PI Request Submitted)</h6>
+                                <span class="badge badge-success">पूर्ण (Completed)</span>
+                            </div>
+                            <small class="text-muted">
+                                अर्ज दाखल तारीख: {{ (selectedTrackItem?.SYSADD_DATETIME | date:'dd/MM/yyyy') || 'दाखल' }} | सादरकर्ता: {{ selectedTrackItem?.travelNameTran?.SHORT_NAME }}
+                            </small>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: HOD Review -->
+                    <div class="timeline-step" [ngClass]="{'completed': selectedTrackItem?.HOD_APPROVAL == 1, 'rejected': selectedTrackItem?.HOD_APPROVAL == 2, 'active': !selectedTrackItem?.HOD_APPROVAL || selectedTrackItem?.HOD_APPROVAL == 0}">
+                        <div class="timeline-icon" [ngClass]="{'bg-success text-white': selectedTrackItem?.HOD_APPROVAL == 1, 'bg-danger text-white': selectedTrackItem?.HOD_APPROVAL == 2, 'bg-warning text-dark': !selectedTrackItem?.HOD_APPROVAL || selectedTrackItem?.HOD_APPROVAL == 0}">
+                            <i class="fa" [ngClass]="{'fa-check': selectedTrackItem?.HOD_APPROVAL == 1, 'fa-times': selectedTrackItem?.HOD_APPROVAL == 2, 'fa-clock': !selectedTrackItem?.HOD_APPROVAL || selectedTrackItem?.HOD_APPROVAL == 0}"></i>
+                        </div>
+                        <div class="timeline-content">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h6 class="font-weight-bold mb-0" [ngClass]="{'text-success': selectedTrackItem?.HOD_APPROVAL == 1, 'text-danger': selectedTrackItem?.HOD_APPROVAL == 2, 'text-warning font-weight-bolder': !selectedTrackItem?.HOD_APPROVAL || selectedTrackItem?.HOD_APPROVAL == 0}">
+                                    टप्पा २: विभागप्रमुख मंजुरी व शिफारस (HOD Approval)
+                                </h6>
+                                <span class="badge" [ngClass]="{'badge-success': selectedTrackItem?.HOD_APPROVAL == 1, 'badge-danger': selectedTrackItem?.HOD_APPROVAL == 2, 'badge-warning': !selectedTrackItem?.HOD_APPROVAL || selectedTrackItem?.HOD_APPROVAL == 0}">
+                                    {{ selectedTrackItem?.HOD_APPROVAL == 1 ? 'मंजूर (Approved)' : selectedTrackItem?.HOD_APPROVAL == 2 ? 'परत पाठवले (Rejected)' : 'सध्या येथे प्रलंबित (Pending)' }}
+                                </span>
+                            </div>
+                            <div *ngIf="!selectedTrackItem?.HOD_APPROVAL || selectedTrackItem?.HOD_APPROVAL == 0" class="alert alert-warning py-1 px-2 my-1" style="font-size: 13px;">
+                                <i class="fa fa-info-circle mr-1"></i> हा अर्ज सध्या आपल्या विभागाच्या विभागप्रमुख (Head of Department) यांच्या मंजुरीसाठी प्रलंबित आहे.
+                            </div>
+                            <div *ngIf="selectedTrackItem?.HOD_APPROVAL == 1" class="text-muted" style="font-size: 13px;">
+                                <span>तारीख: {{ (selectedTrackItem?.HOD_APPROVAL_DATE | date:'dd/MM/yyyy') || '-' }}</span>
+                                <span *ngIf="selectedTrackItem?.HOD_COMMENT" class="ml-2">| शेरा: <em>"{{ selectedTrackItem?.HOD_COMMENT }}"</em></span>
+                            </div>
+                            <div *ngIf="selectedTrackItem?.HOD_APPROVAL == 2" class="text-danger" style="font-size: 13px;">
+                                <span>शेरा: <em>"{{ selectedTrackItem?.HOD_COMMENT || 'नाकारले' }}"</em></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Desk / Channel -->
+                    <div class="timeline-step" [ngClass]="{'completed': selectedTrackItem?.CHANNEL_APPROVAL_ALLOCATION == 1, 'rejected': selectedTrackItem?.CHANNEL_APPROVAL_ALLOCATION == 2, 'active': selectedTrackItem?.HOD_APPROVAL == 1 && (!selectedTrackItem?.CHANNEL_APPROVAL_ALLOCATION || selectedTrackItem?.CHANNEL_APPROVAL_ALLOCATION == 0), 'pending': !selectedTrackItem?.HOD_APPROVAL || selectedTrackItem?.HOD_APPROVAL == 0}">
+                        <div class="timeline-icon" [ngClass]="{'bg-success text-white': selectedTrackItem?.CHANNEL_APPROVAL_ALLOCATION == 1, 'bg-danger text-white': selectedTrackItem?.CHANNEL_APPROVAL_ALLOCATION == 2, 'bg-warning text-dark': selectedTrackItem?.HOD_APPROVAL == 1 && (!selectedTrackItem?.CHANNEL_APPROVAL_ALLOCATION || selectedTrackItem?.CHANNEL_APPROVAL_ALLOCATION == 0), 'bg-secondary text-white': !selectedTrackItem?.HOD_APPROVAL || selectedTrackItem?.HOD_APPROVAL == 0}">
+                            <i class="fa" [ngClass]="{'fa-check': selectedTrackItem?.CHANNEL_APPROVAL_ALLOCATION == 1, 'fa-times': selectedTrackItem?.CHANNEL_APPROVAL_ALLOCATION == 2, 'fa-clock': selectedTrackItem?.HOD_APPROVAL == 1 && (!selectedTrackItem?.CHANNEL_APPROVAL_ALLOCATION || selectedTrackItem?.CHANNEL_APPROVAL_ALLOCATION == 0), 'fa-hourglass': !selectedTrackItem?.HOD_APPROVAL || selectedTrackItem?.HOD_APPROVAL == 0}"></i>
+                        </div>
+                        <div class="timeline-content">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h6 class="font-weight-bold mb-0">टप्पा ३: प्रशासकीय / वित्त डेस्क वाटप व मंजुरी (Channel / Desk Allocation)</h6>
+                                <span class="badge" [ngClass]="{'badge-success': selectedTrackItem?.CHANNEL_APPROVAL_ALLOCATION == 1, 'badge-danger': selectedTrackItem?.CHANNEL_APPROVAL_ALLOCATION == 2, 'badge-warning': selectedTrackItem?.HOD_APPROVAL == 1 && (!selectedTrackItem?.CHANNEL_APPROVAL_ALLOCATION || selectedTrackItem?.CHANNEL_APPROVAL_ALLOCATION == 0), 'badge-secondary': !selectedTrackItem?.HOD_APPROVAL || selectedTrackItem?.HOD_APPROVAL == 0}">
+                                    {{ selectedTrackItem?.CHANNEL_APPROVAL_ALLOCATION == 1 ? 'मंजूर (Approved)' : selectedTrackItem?.CHANNEL_APPROVAL_ALLOCATION == 2 ? 'नाकारले (Rejected)' : (selectedTrackItem?.HOD_APPROVAL == 1 ? 'प्रलंबित (Pending)' : 'प्रतीक्षेत (Waiting)') }}
+                                </span>
+                            </div>
+                            <small class="text-muted d-block">
+                                {{ selectedTrackItem?.HOD_APPROVAL == 1 ? (selectedTrackItem?.DEPARTMENT_ALLOCATED_TABLE ? ('नियुक्त डेस्क: ' + selectedTrackItem?.DEPARTMENT_ALLOCATED_TABLE) : 'विभागप्रमुखांकडून मंजूर झाले आहे, प्रशासकीय/वित्त डेस्क वाटप प्रलंबित') : 'विभागप्रमुख मंजुरीनंतर हा टप्पा सुरू होईल.' }}
+                            </small>
+                        </div>
+                    </div>
+
+                    <!-- Step 4: Final Sanction -->
+                    <div class="timeline-step" [ngClass]="{'completed': selectedTrackItem?.STATUS_CODE == 1, 'rejected': selectedTrackItem?.STATUS_CODE == 2, 'pending': selectedTrackItem?.STATUS_CODE == 0}">
+                        <div class="timeline-icon" [ngClass]="{'bg-success text-white': selectedTrackItem?.STATUS_CODE == 1, 'bg-danger text-white': selectedTrackItem?.STATUS_CODE == 2, 'bg-secondary text-white': selectedTrackItem?.STATUS_CODE == 0}">
+                            <i class="fa" [ngClass]="{'fa-check': selectedTrackItem?.STATUS_CODE == 1, 'fa-times': selectedTrackItem?.STATUS_CODE == 2, 'fa-stamp': selectedTrackItem?.STATUS_CODE == 0}"></i>
+                        </div>
+                        <div class="timeline-content">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h6 class="font-weight-bold mb-0">टप्पा ४: अंतिम प्रवास मंजुरी आदेश (Final Sanction Order)</h6>
+                                <span class="badge" [ngClass]="{'badge-success': selectedTrackItem?.STATUS_CODE == 1, 'badge-danger': selectedTrackItem?.STATUS_CODE == 2, 'badge-secondary': selectedTrackItem?.STATUS_CODE == 0}">
+                                    {{ selectedTrackItem?.STATUS_CODE == 1 ? 'पूर्ण मंजूर (Fully Approved)' : selectedTrackItem?.STATUS_CODE == 2 ? 'रद्द (Cancelled)' : 'अंतिम मंजुरी प्रतीक्षेत' }}
+                                </span>
+                            </div>
+                            <small class="text-muted d-block">
+                                {{ selectedTrackItem?.STATUS_CODE == 1 ? 'प्रवास परवानगी यशस्वीरीत्या मंजूर झाली आहे.' : 'सर्व संबंधित अधिकाऱ्यांच्या मंजुरीनंतर अधिकृत मंजुरी आदेश जारी केला जाईल.' }}
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer py-2 px-3 bg-light d-flex justify-content-between">
+                <span class="text-muted" style="font-size: 13px;">
+                    <i class="fa fa-info-circle text-primary mr-1"></i> आवश्यक असल्यास आपल्या विभागप्रमुख अथवा प्रशासकीय कार्यालयाशी संपर्क साधावा.
+                </span>
+                <button type="button" class="btn btn-primary btn-sm px-3" (click)="closeTrackModal()">
+                    <i class="fa fa-times mr-1"></i> बंद करा (Close)
+                </button>
             </div>
         </div>
     </div>

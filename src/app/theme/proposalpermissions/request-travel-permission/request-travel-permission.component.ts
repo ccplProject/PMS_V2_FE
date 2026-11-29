@@ -303,9 +303,22 @@ export class RequestTravelPermissionComponent implements OnInit {
     if (proposal && checkProjectYearLock(proposal)) {
       return;
     }
-    let result = JSON.parse(TRAN_NO);
-    this._RequestTravelPermissionService.gettraveldata(TRAN_NO).subscribe(data => {
-      this.router.navigateByUrl("/proposalpermissions/travel/" + TRAN_NO);
+    this._RequestTravelPermissionService.checkPending(TRAN_NO).subscribe({
+      next: (res: any) => {
+        if (res && res.hasPending) {
+          Swal.fire('सूचना (Notice)', 'या प्रस्तावासाठी आधीच प्रवास परवानगी प्रक्रिया प्रलंबित आहे (Pending Travel Permission Request already exists).', 'warning');
+          this.router.navigateByUrl("/proposalpermissions/pendingTravelPermission");
+          return;
+        }
+        this._RequestTravelPermissionService.gettraveldata(TRAN_NO).subscribe(data => {
+          this.router.navigateByUrl("/proposalpermissions/travel/" + TRAN_NO);
+        });
+      },
+      error: () => {
+        this._RequestTravelPermissionService.gettraveldata(TRAN_NO).subscribe(data => {
+          this.router.navigateByUrl("/proposalpermissions/travel/" + TRAN_NO);
+        });
+      }
     });
   }
 
@@ -314,10 +327,22 @@ export class RequestTravelPermissionComponent implements OnInit {
     if (proposal && checkProjectYearLock(proposal)) {
       return;
     }
-    let data1: any = localStorage.getItem('user');
-    let result = JSON.parse(data1);
-    this._RequestTravelPermissionService.gettraveldata(TRAN_NO).subscribe(data => {
-      this.router.navigateByUrl("/proposalpermissions/travel/" + TRAN_NO);
+    this._RequestTravelPermissionService.checkPending(TRAN_NO).subscribe({
+      next: (res: any) => {
+        if (res && res.hasPending) {
+          Swal.fire('सूचना (Notice)', 'या प्रस्तावासाठी आधीच प्रवास परवानगी प्रक्रिया प्रलंबित आहे (Pending Travel Permission Request already exists).', 'warning');
+          this.router.navigateByUrl("/proposalpermissions/pendingTravelPermission");
+          return;
+        }
+        this._RequestTravelPermissionService.gettraveldata(TRAN_NO).subscribe(data => {
+          this.router.navigateByUrl("/proposalpermissions/travel/" + TRAN_NO);
+        });
+      },
+      error: () => {
+        this._RequestTravelPermissionService.gettraveldata(TRAN_NO).subscribe(data => {
+          this.router.navigateByUrl("/proposalpermissions/travel/" + TRAN_NO);
+        });
+      }
     });
   }
 }

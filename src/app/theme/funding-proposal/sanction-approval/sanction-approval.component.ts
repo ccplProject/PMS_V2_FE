@@ -24,7 +24,7 @@ import { FundingAgencyDropdownService } from 'src/app/shared/Dropdown/FundingAge
 import { NewProposalService } from '../../my-project-proposal/new-proposal/new-proposal.service';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { EmployeeDropdownService } from "../../../shared/Dropdown/Employeedropdown.service";
-import * as moment from 'moment';
+import moment from 'moment';
 import { DocumentDropdownService } from 'src/app/shared/Dropdown/DocumentDropdown.service';
 
 import { withFileToken } from 'src/app/shared/file-url';

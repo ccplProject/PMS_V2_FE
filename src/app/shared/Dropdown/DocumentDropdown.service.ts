@@ -11,30 +11,32 @@ export class DocumentDropdownService {
 
     constructor(private http: HttpClient) { }
     public getDocumentList() {
-        this.allocateProjectInchargeObject = [];
         // OLD: return this.http.get<any>(this.url + '/page-mapping/getData/')
         return cachedGet<any>(this.http, this.url + '/page-mapping/getData/')
             .pipe(map(ele => {
-                console
-                ele.forEach(element => {
+                // Use a fresh local array per emission so concurrent/cached subscribers never duplicate items.
+                const list = [];
+                (ele || []).forEach(element => {
                     let docName = element.document && element.document.NAME ? element.document.NAME.trim() : '';
                     let obj = { label: docName, value: element.document.CODE, name: element.TRAN_TYPE };
-                    this.allocateProjectInchargeObject.push(obj)
+                    list.push(obj);
                 });
-                return this.allocateProjectInchargeObject;
+                this.allocateProjectInchargeObject = list;
+                return list;
             }));
     }
 
     public getDocList() {
-        this.documentObject = [];
         // OLD: return this.http.get<any>(this.url + '/document/allDocument')
         return cachedGet<any>(this.http, this.url + '/document/allDocument')
             .pipe(map(ele => {
-                ele.forEach(element => {
+                const list = [];
+                (ele || []).forEach(element => {
                     let obj = { label: element.NAME, value: element.CODE };
-                    this.documentObject.push(obj)
+                    list.push(obj);
                 });
-                return this.documentObject;
+                this.documentObject = list;
+                return list;
             }));
     }
 

@@ -41,7 +41,11 @@
     <div class="dash-card">
       <div class="dash-card-h d-flex justify-content-between align-items-center">
         <span><i class="fa-solid fa-route text-primary mr-2"></i>माझे चालू संशोधन प्रस्ताव व थेट टेबल स्थिती (Live Proposal Desk Tracking)</span>
-        <a routerLink="/fundingproposal/pendingproposal" class="btn btn-sm btn-outline-primary"><i class="fa fa-list"></i> सर्व प्रस्ताव पहा</a>
+        <div>
+          <a routerLink="/MyProjectProposal/projectProgress" class="btn btn-sm btn-success mr-2"><i class="fa-solid fa-bars-progress mr-1"></i> सविस्तर व कॅश प्रगती (Detailed Progress)</a>
+          <a routerLink="/MyProjectProposal/piAllHistory" class="btn btn-sm btn-primary mr-2"><i class="fa-solid fa-clock-rotate-left mr-1"></i> संपूर्ण इतिहास (PI All History)</a>
+          <a routerLink="/fundingproposal/pendingproposal" class="btn btn-sm btn-outline-primary"><i class="fa fa-list"></i> सर्व प्रस्ताव पहा</a>
+        </div>
       </div>
       <div class="desk-trackers">
         <div class="tracker-item card mb-3 p-3 shadow-sm border" *ngFor="let p of piActiveProposals">
@@ -56,14 +60,14 @@
             </div>
             <div class="col-lg-5 col-md-12 my-2 my-lg-0">
               <div class="stepper-horizontal">
-                <div class="step-point" *ngFor="let s of trackingStages"
+                <div class="step-point" *ngFor="let s of (p.approvalStages || trackingStages)"
                      [ngClass]="{
-                       'active': p.deskInfo?.stageNumber === s.step,
-                       'completed': p.deskInfo?.stageNumber > s.step,
+                       'active': p.deskInfo?.statusTone !== 'green' && p.deskInfo?.statusTone !== 'red' && p.deskInfo?.stageNumber === s.step,
+                       'completed': p.deskInfo?.statusTone === 'green' || p.deskInfo?.stageNumber > s.step,
                        'rejected': p.deskInfo?.statusTone === 'red' && p.deskInfo?.stageNumber === s.step
                      }">
                   <div class="step-circle">
-                    <i class="fa" [ngClass]="p.deskInfo?.stageNumber > s.step ? 'fa-check' : (p.deskInfo?.statusTone === 'red' && p.deskInfo?.stageNumber === s.step ? 'fa-times' : 'fa-circle')"></i>
+                    <i class="fa" [ngClass]="(p.deskInfo?.statusTone === 'green' || p.deskInfo?.stageNumber > s.step) ? 'fa-check' : (p.deskInfo?.statusTone === 'red' && p.deskInfo?.stageNumber === s.step ? 'fa-times' : 'fa-circle')"></i>
                   </div>
                   <div class="step-label" [title]="s.marathi">{{s.title}}</div>
                 </div>
@@ -89,6 +93,9 @@
               <div class="contact-info mt-1 text-muted small" *ngIf="p.deskInfo?.contactPerson">
                 <i class="fa fa-phone mr-1"></i>{{p.deskInfo?.contactPerson}} : {{p.deskInfo?.contactPhone}}
               </div>
+              <a [routerLink]="['/MyProjectProposal/projectProgress']" [queryParams]="{ tranNo: p.TRAN_NO }" class="small text-primary font-weight-bold d-inline-block mt-1">
+                सविस्तर प्रगती पहा <i class="fa fa-arrow-right ml-1"></i>
+              </a>
             </div>
           </div>
         </div>
@@ -112,7 +119,7 @@
   </div>
   <div class="col-lg-4 col-md-6" *ngIf="chartStatus">
     <div class="dash-card">
-      <div class="dash-card-h">{{isAdminView ? 'Channel approval status' : 'My proposals by status'}}</div>
+      <div class="dash-card-h">{{isAdminView ? 'Channel approval status' : priority == 7 ? 'Department proposals by status' : 'My proposals by status'}}</div>
       <pms-chart [option]="chartStatus" height="250px"></pms-chart>
       <div class="channel-hint-badge" *ngIf="isAdminView && channelHint">
         <i class="fa fa-circle-info"></i> {{channelHint}}

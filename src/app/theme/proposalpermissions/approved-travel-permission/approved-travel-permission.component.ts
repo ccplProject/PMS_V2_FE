@@ -20,12 +20,13 @@ import { SchemeDropdownService } from 'src/app/shared/Dropdown/SchemeName.dropdo
 import { FundingAgencyDropdownService } from 'src/app/shared/Dropdown/FundingAgency.dropdown.service';
 import { SelectHeadDropdownService } from 'src/app/shared/Dropdown/SelectHead.dropdown.service';
 import { SelectSubHeadDropdownService } from 'src/app/shared/Dropdown/SelectSubHead.dropdown.service';
-import * as moment from 'moment';
+import moment from 'moment';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { DocumentDropdownService } from "../../../shared/Dropdown/DocumentDropdown.service";
 import { NewProposalService } from '../../my-project-proposal/new-proposal/new-proposal.service';
 import { RequestTravelPermissionService } from '../request-travel-permission/request-travel-permission.service';
 import { withFileToken } from 'src/app/shared/file-url';
+import { resolveBudgetSummary } from 'src/app/shared/project-lock.util';
 // For fetching values from backend
 interface ENDORSENTRANSFER {
   ID: number,
@@ -796,39 +797,11 @@ asactualTravel: any;
               this.travelId = element.value
             }
           });
-          data.SanctionBudgetTran.forEach(element => {
-
-            if (element.ITEM_HEAD_CODE == this.travelId) {
-              let finYear
-              var sysDate = new Date()
-              var year = sysDate.getFullYear();
-              var month = new Date().getMonth();
-              month > 2 ? finYear = year : finYear = year - 1
-              let yr = finYear + 1
-              var financeYear = finYear + '-' + yr
-
-              if (element.YEAR == financeYear) {
-                // let amount1 = (Number(this.angForm.controls['budgetHead'].value)).toFixed(2)
-                this.angForm.patchValue({
-                  'budgetHead': element.BUDGET_HEAD,
-                  'sanctionamt': element.ITEM_COST,
-                  'receivedamt': element.ITEM_SANC_COST
-                })
-              } else {
-                this.angForm.patchValue({
-                  'budgetHead': element.BUDGET_HEAD,
-                  'sanctionamt': element.ITEM_COST,
-                  'receivedamt': element.ITEM_SANC_COST
-                })
-              }
-            } else {
-              this.angForm.patchValue({
-                'budgetHead': element.BUDGET_HEAD,
-                'sanctionamt': element.ITEM_COST,
-                'receivedamt': element.ITEM_SANC_COST
-              })
-            }
-
+          const travelSummary = resolveBudgetSummary(data, this.travelId || 3);
+          this.angForm.patchValue({
+            'budgetHead': travelSummary.budgetHead,
+            'sanctionamt': travelSummary.sanctionedAmount.toFixed(2),
+            'receivedamt': travelSummary.receivedAmount.toFixed(2)
           });
 
           this._RequestTravelPermissionService.getFormData(data.TRAN_NO).subscribe(request => {

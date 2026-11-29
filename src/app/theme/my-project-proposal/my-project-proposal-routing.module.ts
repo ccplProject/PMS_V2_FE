@@ -17,6 +17,14 @@ const routes: Routes = [
         loadChildren: () => import('./approved-proposal/approved-proposal.module').then(m => m.ApprovedProposalModule)
       },
       {
+        path: 'piAllHistory',
+        loadChildren: () => import('./pi-all-history/pi-all-history.module').then(m => m.PiAllHistoryModule)
+      },
+      {
+        path: 'projectProgress',
+        loadChildren: () => import('./project-progress/project-progress.module').then(m => m.ProjectProgressModule)
+      },
+      {
         path: 'newProposal',
         loadChildren: () => import('./new-proposal/new-proposal.module').then(m => m.NewProposalModule)
       },

@@ -23,7 +23,7 @@ import { FundingAgencyDropdownService } from 'src/app/shared/Dropdown/FundingAge
 import { NewProposalService } from '../../my-project-proposal/new-proposal/new-proposal.service';
 import { DocumentDropdownService } from 'src/app/shared/Dropdown/DocumentDropdown.service';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import * as moment from 'moment';
+import moment from 'moment';
 
 import { withFileToken } from 'src/app/shared/file-url';
 // For fetching values from backend

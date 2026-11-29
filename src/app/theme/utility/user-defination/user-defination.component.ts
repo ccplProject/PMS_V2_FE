@@ -17,7 +17,7 @@ import { Subscription } from 'rxjs';
 import { first } from 'rxjs/operators';
 import { environment } from '../../../../environments/environment';
 import { RoledataDropdown } from '../../../shared/Dropdown/roledataDropdown.service';
-import * as moment from 'moment';
+import moment from 'moment';
 
 // ag-grid
 import { ColDef } from 'ag-grid-community';

@@ -101,6 +101,12 @@ export class YearlyProgressReportComponent implements OnInit {
   ngfundAgency: any = null
   ngselectHead: any = null
   ngselectSubHead: any = null
+  projectYears = [
+    { id: 1, name: '1st Year (१ ले वर्ष)' },
+    { id: 2, name: '2nd Year (२ रे वर्ष)' }
+  ];
+  selectedProjectYear: number = 1;
+  existingYearlyReports: any[] = [];
   constructor(
     private http: HttpClient,
     private _YearlyProgressReportService: YearlyProgressReportService,
@@ -128,15 +134,16 @@ export class YearlyProgressReportComponent implements OnInit {
     this.route.params.subscribe(params => {
       this.id = params['data'];
     })
-    this.editClickHandler(this.id)
-
-    if (this.childMessage != undefined) {
-      this.editClickHandler(this.childMessage);
-      this.resetForm();
-    }
   }
   ngOnInit(): void {
     this.createForm();
+
+    if (this.id !== undefined) {
+      this.editClickHandler(this.id);
+    } else if (this.childMessage != undefined) {
+      this.editClickHandler(this.childMessage);
+      this.resetForm();
+    }
 
     this._allowanceDropdown.getallowanceList().pipe(first()).subscribe((data) => {
       this.allowance = data;
@@ -197,7 +204,8 @@ export class YearlyProgressReportComponent implements OnInit {
       statexpenditure: [""],
       progrepo: [""],
       expenditureamt: [""],
-      finanaceYear: [this.financeYear]
+      finanaceYear: [this.financeYear],
+      projectYear: [this.selectedProjectYear || 1]
     });
   }
 
@@ -213,11 +221,12 @@ export class YearlyProgressReportComponent implements OnInit {
     const data: any = localStorage.getItem('user');
     const result = JSON.parse(data);
     if (this.angForm.valid) {
-      const formVal = this.angForm.value;
+      const formVal = this.angForm.getRawValue();
       const dataToSend = {
         TRAN_NO: this.updateID,
-        FINANCIAL_YEAR: formVal.FINANCIAL_YEAR,
-        USER: result.USERNAME,
+        FINANCIAL_YEAR: formVal.finanaceYear || this.financeYear,
+        PROJECT_YEAR: Number(formVal.projectYear || this.selectedProjectYear || 1),
+        USER: result?.USERNAME || 'USER',
         Document: this.imageObject
       };
 
@@ -252,16 +261,18 @@ export class YearlyProgressReportComponent implements OnInit {
     this.updateShow = true;
     this.newbtnShow = true;
     this._newProposal.getFormData(TRAN_NO).subscribe(data => {
-      console.log("data ->>>", data)
+      if (!data) return;
       this.showButton = true;
       this.backButton = true;
       if (data.CHANNEL_APPROVAL_ALLOCATION == 1) {
         this.UpdateButton = false;
-
       } else {
         this.UpdateButton = true;
       }
       this.updateID = data.TRAN_NO;
+      this.existingYearlyReports = data.yearReportTran || [];
+      const suggestedYear = this.existingYearlyReports.length >= 1 && Number(data.PROJECT_PERIOD || 12) > 12 ? 2 : 1;
+      this.selectedProjectYear = suggestedYear;
       this.angForm.patchValue({
         'name': data.SHORT_NAME,
         'department': data.DEPT_CODE,
@@ -270,6 +281,7 @@ export class YearlyProgressReportComponent implements OnInit {
         'fundAgency': data.AGENCY_CODE,
         'duration': data.PROJECT_PERIOD,
         'proposedAmt': data.TRAN_AMOUNT,
+        'projectYear': suggestedYear,
       })
       let amount = (Number(this.angForm.controls['proposedAmt'].value)).toFixed(2)
       this.angForm.patchValue({
@@ -277,16 +289,6 @@ export class YearlyProgressReportComponent implements OnInit {
       })
       this.imageObject = []
       this.selectedImgArrayDetails = []
-
-      for (const [key, value] of Object.entries(data.proposalAttachment)) {
-
-        let selectedObj = {};
-        let id = data.proposalAttachment[key].DOC_CODE;
-        selectedObj[id] = withFileToken(environment.base_url + '/' + data.fellowTran[0].ATTACH_PATH);
-        this.selectedImagePreview = selectedObj[id];
-        this.imageObject.push(selectedObj)
-        this.selectedImgArrayDetails.push(selectedObj);
-      }
     })
   }
   addNewData() {
@@ -316,7 +318,14 @@ export class YearlyProgressReportComponent implements OnInit {
     let me = this;
     let obj = {};
     let selectedObj = {};
-    let file = (event.target as HTMLInputElement).files[0];
+    const inputEl = event.target as HTMLInputElement;
+    let file = inputEl?.files?.[0];
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      Swal.fire('फाइल मर्यादा ओलांडली!', 'निवडलेली फाइल १० MB पेक्षा मोठी आहे. कृपया १० MB पर्यंतची फाइल निवडा.', 'warning');
+      inputEl.value = '';
+      return;
+    }
     let reader = new FileReader();
     reader.readAsDataURL(file);
     reader.onload = async function (ele: any) {

@@ -22,7 +22,7 @@ speed-measure-plugin*.json
 *.launch
 .settings/
 *.sublime-workspace
-.zip
+*.zip
 
 # IDE - VSCode
 .vscode/*

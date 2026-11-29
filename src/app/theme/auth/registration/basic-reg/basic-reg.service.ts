@@ -13,10 +13,9 @@ export class BasicRegService {
 
     constructor(private http: HttpClient) { }
 
-
-
-
-
+    register(data: any): Observable<any> {
+        return this.http.post<any>(this.url + '/user-defination/insert', data);
+    }
 
 }
 

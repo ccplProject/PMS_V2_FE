@@ -6,7 +6,7 @@
         <i class="fa-solid fa-chart-pie mr-2"></i>प्रकल्प व्यवस्थापन MIS अहवाल (MIS Analytical Reports)
       </h4>
       <p class="text-muted mb-0 small">
-        शिवाजी विद्यापीठ, कोल्हापूर &bull; संशोधन प्रकल्प सर्वंकष वित्तीय व प्रशासकीय अहवाल (वर्षनिहाय, योजनानिहाय, शिक्षकनिहाय, खर्च बाब, अर्थसंकल्प, विषय, विभाग)
+        शिवाजी विद्यापीठ, कोल्हापूर &bull; संशोधन प्रकल्प सर्वंकष वित्तीय व प्रशासकीय अहवाल (वर्षनिहाय, योजनानिहाय, शिक्षकनिहाय, खर्च बाब, अर्थसंकल्प, विषय, विभाग, लॉगिन निहाय)
       </p>
     </div>
     <div class="d-flex align-items-center mt-2 mt-md-0">
@@ -32,9 +32,9 @@
         </div>
         <div class="col-md-3 col-sm-6 mb-2 mb-md-0">
           <label class="small text-muted font-weight-bold mb-1"><i class="fa-solid fa-magnifying-glass mr-1 text-primary"></i>शोध (Search Records)</label>
-          <input type="text" class="form-control form-control-sm" placeholder="शिक्षक, विभाग, शीर्षक किंवा विषय..." [(ngModel)]="searchTerm" (keyup)="applySearch()">
+          <input type="text" class="form-control form-control-sm" placeholder="शिक्षक, विभाग, शीर्षक, लॉगिन..." [(ngModel)]="searchTerm" (keyup)="applySearch()">
         </div>
-        <div class="col-md-6 col-sm-12 text-md-right pt-2 pt-md-3">
+        <div class="col-md-6 col-sm-12 text-md-right pt-2 pt-md-3" *ngIf="activeTab !== 'loginwise'">
           <span class="badge badge-primary px-3 py-2 mr-2" style="font-size: 13px;">
             एकूण मंजूर निधी: {{money(summaryTotals.sanction)}}
           </span>
@@ -42,11 +42,22 @@
             एकूण खर्च: {{money(summaryTotals.spent)}}
           </span>
         </div>
+        <div class="col-md-6 col-sm-12 text-md-right pt-2 pt-md-3" *ngIf="activeTab === 'loginwise'">
+          <span class="badge badge-success px-3 py-2 mr-2" style="font-size: 13px;">
+            एकूण मंजूर क्रिया (Approved): {{loginTotalApproveActions}}
+          </span>
+          <span class="badge badge-danger px-3 py-2 mr-2" style="font-size: 13px;">
+            एकूण नाकारलेले (Rejected): {{loginTotalRejectActions}}
+          </span>
+          <span class="badge badge-warning px-3 py-2 text-dark" style="font-size: 13px;">
+            प्रलंबित (Pending): {{loginTotalPending}}
+          </span>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- Navigation Tabs (7 Reports) -->
+  <!-- Navigation Tabs (8 Reports) -->
   <ul class="nav nav-pills pms-report-tabs mb-3 shadow-sm">
     <li class="nav-item">
       <a class="nav-link" [class.active]="activeTab === 'yearwise'" (click)="setTab('yearwise')">
@@ -81,6 +92,11 @@
     <li class="nav-item">
       <a class="nav-link" [class.active]="activeTab === 'deptwise'" (click)="setTab('deptwise')">
         <i class="fa-solid fa-building-columns mr-1"></i> विभागनिहाय (Dept-wise)
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link" [class.active]="activeTab === 'loginwise'" (click)="setTab('loginwise')">
+        <i class="fa-solid fa-user-check mr-1"></i> लॉगिन निहाय (Login-wise)
       </a>
     </li>
   </ul>
@@ -278,11 +294,14 @@
               <th class="text-right">वितरित निधी</th>
               <th class="text-right">शिल्लक रक्कम</th>
               <th class="text-center">स्थिती</th>
+              <th class="text-center">संपूर्ण इतिहास</th>
             </tr>
           </thead>
           <tbody>
             <tr *ngFor="let r of piRows">
-              <td class="font-weight-bold text-dark">{{r.piName}}</td>
+              <td class="font-weight-bold text-dark">
+                <a href="javascript:void(0)" (click)="openPiHistory(r)" class="text-primary" title="संशोधकाचा संपूर्ण इतिहास पहा">{{r.piName}}</a>
+              </td>
               <td>{{r.dept}}</td>
               <td class="proj-title" [title]="r.title">{{r.title}}</td>
               <td><span class="badge badge-secondary">{{r.scheme}}</span></td>
@@ -291,9 +310,14 @@
               <td class="text-right text-success">{{money(r.disbursed)}}</td>
               <td class="text-right font-weight-bold text-primary">{{money(r.balance)}}</td>
               <td class="text-center"><span class="badge badge-success">{{r.status}}</span></td>
+              <td class="text-center">
+                <button class="btn btn-xs btn-outline-primary py-0 px-2" (click)="openPiHistory(r)" title="Proposal History & Past Sanctions पहा">
+                  <i class="fa-solid fa-clock-rotate-left mr-1"></i>इतिहास
+                </button>
+              </td>
             </tr>
             <tr *ngIf="!piRows.length">
-              <td colspan="9" class="text-center text-muted py-4">कोणतीही शिक्षक / PI नोंद आढळली नाही.</td>
+              <td colspan="10" class="text-center text-muted py-4">कोणतीही शिक्षक / PI नोंद आढळली नाही.</td>
             </tr>
           </tbody>
           <tfoot>
@@ -303,7 +327,7 @@
               <td class="text-right text-danger">{{money(piTotalBills)}}</td>
               <td class="text-right text-success">{{money(piTotalDisbursed)}}</td>
               <td class="text-right text-primary">{{money(piTotalBalance)}}</td>
-              <td class="text-center">{{piRows.length}} शिक्षक</td>
+              <td colspan="2" class="text-center">{{piRows.length}} शिक्षक</td>
             </tr>
           </tfoot>
         </table>
@@ -397,7 +421,7 @@
   <div *ngIf="!loading && activeTab === 'budgetwise'" class="tab-content-area">
     <div class="alert alert-info py-2 mb-3 d-flex align-items-center">
       <i class="fa-solid fa-circle-info mr-2" style="font-size: 18px;"></i>
-      <span><b>अर्थसंकल्पीय हेड मॅपिंग:</b> आवर्ती खर्च (Recurring) = <code>A2P51 Recurring</code>, अनावर्ती / उपकरणे (Non-recurring / Equipment) = <code>B2P106 Non-rec - equipment</code>.</span>
+      <span><b>अर्थसंकल्पीय हेड मॅपिंग:</b> आवर्ती खर्च (Recurring) = <code>A.2.P.51 Recurring</code>, अनावर्ती / उपकरणे (Non-recurring / Equipment) = <code>B.2.P.106 Non-rec - equipment</code>.</span>
     </div>
 
     <div class="card pms-table-card shadow-sm">
@@ -568,6 +592,176 @@
     </div>
   </div>
 
+  <!-- TAB 8: LOGIN-WISE APPROVAL & REJECTION REPORT (लॉगिन निहाय) -->
+  <div *ngIf="!loading && activeTab === 'loginwise'" class="tab-content-area">
+    <div class="row">
+      <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card pms-stat-card border-left-primary shadow-sm h-100">
+          <div class="card-body">
+            <span class="text-xs font-weight-bold text-primary text-uppercase">एकूण मंजुरी लॉगिन (Total Logins)</span>
+            <h4 class="font-weight-bold text-dark mt-2 mb-0">{{loginTotalUsers}}</h4>
+            <small class="text-muted">HOD, लिपिक, अधीक्षक, AR, DR, PVC, VC</small>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card pms-stat-card border-left-success shadow-sm h-100">
+          <div class="card-body">
+            <span class="text-xs font-weight-bold text-success text-uppercase">एकूण मंजूर (Total Approved)</span>
+            <h4 class="font-weight-bold text-success mt-2 mb-0">{{loginTotalApprovedProjects}} <small class="text-muted" style="font-size: 12px;">({{loginTotalApproveActions}} क्रिया)</small></h4>
+            <small class="text-muted">सर्व लॉगिनद्वारे मंजूर केलेले प्रकल्प</small>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card pms-stat-card border-left-danger shadow-sm h-100">
+          <div class="card-body">
+            <span class="text-xs font-weight-bold text-danger text-uppercase">एकूण नाकारलेले (Total Rejected)</span>
+            <h4 class="font-weight-bold text-danger mt-2 mb-0">{{loginTotalRejectedProjects}} <small class="text-muted" style="font-size: 12px;">({{loginTotalRejectActions}} क्रिया)</small></h4>
+            <small class="text-muted">सर्व लॉगिनद्वारे नाकारलेले प्रकल्प</small>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card pms-stat-card border-left-info shadow-sm h-100">
+          <div class="card-body">
+            <span class="text-xs font-weight-bold text-info text-uppercase">सध्या प्रलंबित (Pending at Desks)</span>
+            <h4 class="font-weight-bold text-info mt-2 mb-0">{{loginTotalPending}}</h4>
+            <small class="text-muted">विविध टेबलावर निर्णय प्रलंबित</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card pms-table-card shadow-sm">
+      <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center">
+        <h6 class="mb-0 font-weight-bold text-dark">
+          <i class="fa-solid fa-user-check mr-2 text-primary"></i>प्रत्येक लॉगिननिहाय प्रकल्प मंजुरी व नकार अहवाल (Login-wise Approval &amp; Rejection)
+        </h6>
+        <div class="d-flex align-items-center mt-2 mt-md-0">
+          <label class="small text-muted font-weight-bold mb-0 mr-2">भूमिका (Role):</label>
+          <select class="form-control form-control-sm mr-2" style="width: auto; min-width: 170px;" [(ngModel)]="loginRoleFilter" (ngModelChange)="buildLoginRows()">
+            <option value="ALL">-- सर्व भूमिका (All Roles) --</option>
+            <option *ngFor="let rl of loginAvailableRoles" [value]="rl.roleId">{{rl.roleName}}</option>
+          </select>
+          <button class="btn btn-sm btn-outline-primary mr-2" (click)="loadLoginReport()" [disabled]="loginReportLoading" title="रिफ्रेश करा">
+            <i class="fa-solid fa-rotate" [class.fa-spin]="loginReportLoading"></i>
+          </button>
+          <span class="badge badge-primary">{{loginRows.length}} लॉगिन</span>
+        </div>
+      </div>
+
+      <div *ngIf="loginReportLoading" class="text-center py-4">
+        <div class="spinner-border spinner-border-sm text-primary mr-2" role="status"></div>
+        <span class="text-muted small">लॉगिन निहाय माहिती लोड होत आहे...</span>
+      </div>
+
+      <div class="table-responsive" *ngIf="!loginReportLoading">
+        <table class="table table-hover table-striped pms-table mb-0">
+          <thead>
+            <tr>
+              <th>क्र.</th>
+              <th>लॉगिन आयडी (Username)</th>
+              <th>अधिकारी / प्राध्यापक नाव</th>
+              <th>भूमिका (Role)</th>
+              <th>विभाग (Department)</th>
+              <th class="text-center">मंजूर प्रकल्प (Approved)</th>
+              <th class="text-center">नाकारलेले प्रकल्प (Rejected)</th>
+              <th class="text-center">प्रलंबित (Pending)</th>
+              <th class="text-center">तपशील (Details)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <ng-container *ngFor="let r of loginRows; let i = index">
+              <tr>
+                <td>{{i + 1}}</td>
+                <td class="font-weight-bold text-primary"><code>{{r.username}}</code></td>
+                <td class="font-weight-bold text-dark">{{r.name}}</td>
+                <td><span class="badge badge-secondary">{{r.roleName}}</span></td>
+                <td>{{r.deptName}}</td>
+                <td class="text-center">
+                  <span class="badge badge-success px-2 py-1" style="font-size: 12px;">
+                    {{r.approvedProjects}} प्रकल्प
+                  </span>
+                  <small class="text-muted d-block" *ngIf="r.approveActions !== r.approvedProjects">({{r.approveActions}} वेळा)</small>
+                </td>
+                <td class="text-center">
+                  <span class="badge px-2 py-1" [ngClass]="r.rejectedProjects > 0 ? 'badge-danger' : 'badge-light text-muted'" style="font-size: 12px;">
+                    {{r.rejectedProjects}} प्रकल्प
+                  </span>
+                  <small class="text-muted d-block" *ngIf="r.rejectActions !== r.rejectedProjects">({{r.rejectActions}} वेळा)</small>
+                </td>
+                <td class="text-center">
+                  <span class="badge px-2 py-1" [ngClass]="r.pendingCount > 0 ? 'badge-warning text-dark' : 'badge-light text-muted'" style="font-size: 12px;">
+                    {{r.pendingCount}}
+                  </span>
+                </td>
+                <td class="text-center">
+                  <button *ngIf="r.actions?.length" class="btn btn-xs btn-outline-primary py-0 px-2" (click)="toggleLoginExpand(r)">
+                    <i class="fa-solid mr-1" [ngClass]="loginExpandedKey === loginRowKey(r) ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+                    {{loginExpandedKey === loginRowKey(r) ? 'लपवा' : 'पहा (' + r.actions.length + ')'}}
+                  </button>
+                  <span *ngIf="!r.actions?.length" class="text-muted small">-</span>
+                </td>
+              </tr>
+              <tr *ngIf="loginExpandedKey === loginRowKey(r) && r.actions?.length" class="bg-light">
+                <td colspan="9" class="p-3">
+                  <div class="small font-weight-bold text-dark mb-2">
+                    <i class="fa-solid fa-clock-rotate-left mr-1 text-primary"></i>{{r.name}} ({{r.roleName}}) - प्रकल्प मंजुरी / नकार इतिहास:
+                  </div>
+                  <div class="table-responsive">
+                    <table class="table table-sm table-bordered bg-white mb-0">
+                      <thead class="thead-light">
+                        <tr>
+                          <th>प्रस्ताव क्र.</th>
+                          <th>प्रकल्पाचे नाव (Project Title)</th>
+                          <th>संशोधक (PI)</th>
+                          <th>विभाग</th>
+                          <th class="text-center">निर्णय (Action)</th>
+                          <th>शेरा (Remark)</th>
+                          <th class="text-center">दिनांक (Date)</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr *ngFor="let a of r.actions">
+                          <td>
+                            <a href="javascript:void(0)" (click)="viewProposal(a.tranNo)" class="font-weight-bold text-primary" title="प्रस्ताव पहा">#{{a.tranNo}}</a>
+                          </td>
+                          <td>{{a.projectTitle}}</td>
+                          <td>{{a.piName}}</td>
+                          <td>{{a.deptName}}</td>
+                          <td class="text-center">
+                            <span class="badge" [ngClass]="a.actionStatusCode === 1 ? 'badge-success' : 'badge-danger'">
+                              {{a.action}}
+                            </span>
+                          </td>
+                          <td>{{a.remark}}</td>
+                          <td class="text-center">{{a.date}}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </td>
+              </tr>
+            </ng-container>
+            <tr *ngIf="!loginRows.length">
+              <td colspan="9" class="text-center text-muted py-4">कोणतीही लॉगिन नोंद आढळली नाही.</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr class="font-weight-bold bg-light">
+              <td colspan="5">एकूण (Total): {{loginTotalUsers}} लॉगिन</td>
+              <td class="text-center text-success">{{loginTotalApprovedProjects}} प्रकल्प ({{loginTotalApproveActions}} क्रिया)</td>
+              <td class="text-center text-danger">{{loginTotalRejectedProjects}} प्रकल्प ({{loginTotalRejectActions}} क्रिया)</td>
+              <td class="text-center text-warning">{{loginTotalPending}}</td>
+              <td class="text-center">-</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+
   <!-- ============================================================== -->
   <!-- OFFICIAL PDF REPORT MODAL PREVIEW (A4 Landscape Layout)        -->
   <!-- ============================================================== -->
@@ -619,6 +813,7 @@
               <span *ngIf="activeTab === 'budgetwise'">अर्थसंकल्प हेड अहवाल</span>
               <span *ngIf="activeTab === 'subjectwise'">विषयनिहाय अहवाल</span>
               <span *ngIf="activeTab === 'deptwise'">विभागनिहाय अहवाल</span>
+              <span *ngIf="activeTab === 'loginwise'">लॉगिन निहाय मंजूर / नाकारलेले अहवाल</span>
             </span>
             <span class="cr-doc-label">शैक्षणिक वर्ष:</span>
             <span class="cr-doc-val">{{selectedYear === 'ALL' ? 'सर्व वर्षे (All)' : selectedYear}}</span>
@@ -943,6 +1138,47 @@
               <td class="text-right font-weight-bold">{{money(deptTotalSpent)}}</td>
               <td class="text-right font-weight-bold">{{money(deptTotalBalance)}}</td>
               <td class="text-center font-weight-bold">-</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <!-- PRINT TABLE: LOGIN-WISE REPORT -->
+      <div class="cr-table-wrapper" *ngIf="activeTab === 'loginwise'">
+        <table class="cr-table">
+          <thead>
+            <tr>
+              <th style="width: 4%;" class="text-center">क्र.</th>
+              <th style="width: 13%;">लॉगिन आयडी (Username)</th>
+              <th style="width: 21%;">अधिकारी नाव (Name)</th>
+              <th style="width: 16%;">भूमिका (Role)</th>
+              <th style="width: 19%;">विभाग (Department)</th>
+              <th style="width: 9%;" class="text-center">मंजूर प्रकल्प</th>
+              <th style="width: 9%;" class="text-center">नाकारलेले प्रकल्प</th>
+              <th style="width: 9%;" class="text-center">प्रलंबित (Pending)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let r of loginRows; let i = index">
+              <td class="text-center">{{i + 1}}</td>
+              <td class="font-weight-bold">{{r.username}}</td>
+              <td class="font-weight-bold">{{r.name}}</td>
+              <td>{{r.roleName}}</td>
+              <td>{{r.deptName}}</td>
+              <td class="text-center font-weight-bold text-success">{{r.approvedProjects}} ({{r.approveActions}})</td>
+              <td class="text-center font-weight-bold text-danger">{{r.rejectedProjects}} ({{r.rejectActions}})</td>
+              <td class="text-center font-weight-bold">{{r.pendingCount}}</td>
+            </tr>
+            <tr *ngIf="!loginRows.length">
+              <td colspan="8" class="text-center text-muted py-3">कोणतीही लॉगिन निहाय माहिती उपलब्ध नाही.</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr class="cr-total-row">
+              <td colspan="5" class="text-right font-weight-bold">एकूण (GRAND TOTAL): {{loginTotalUsers}} लॉगिन</td>
+              <td class="text-center font-weight-bold">{{loginTotalApprovedProjects}} ({{loginTotalApproveActions}})</td>
+              <td class="text-center font-weight-bold">{{loginTotalRejectedProjects}} ({{loginTotalRejectActions}})</td>
+              <td class="text-center font-weight-bold">{{loginTotalPending}}</td>
             </tr>
           </tfoot>
         </table>

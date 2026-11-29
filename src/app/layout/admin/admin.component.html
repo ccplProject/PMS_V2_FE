@@ -124,7 +124,7 @@
 
                 <img [src]="profilePath" class="img-radius" alt="User-Profile-Image"
                   onError="this.src='assets/images/user.png'">
-                <span>{{userData.NAME}}</span>
+                <span>{{userData?.NAME}}</span>
                 <i class="icon-angle-down"></i>
               </a>
               <ul [@notificationBottom]="profileNotification" class="show-notification profile-notification"
@@ -329,12 +329,12 @@
                             </div> -->
               <!-- <perfect-scrollbar style="max-width: 600px; max-height: 600px;"> -->
               <!-- <perfect-scrollbar style="max-width: 600px; max-height: 600px;"> -->
-              <div *ngFor="let asideItems of menuItems.getAll();let i = index" class="d-color">
+              <div *ngFor="let asideItems of menuSections; let i = index" class="d-color">
                 <div class="pcoded-navigation-label" [attr.menu-title-theme]="menuTitleTheme">{{asideItems.label}}
                 </div>
                 <ul class="pcoded-item pcoded-left-item" [attr.item-border]="itemBorder"
                   [attr.item-border-style]="itemBorderStyle" [attr.subitem-border]="subItemBorder"
-                  *ngFor="let asideItem of menuListData" appAccordionLink group="{{asideItem.state}}">
+                  *ngFor="let asideItem of asideItems.main" appAccordionLink group="{{asideItem.state}}">
 
                   <li [routerLinkActive]="['active']" *ngIf="asideItem.type === 'external'" appAccordionLink
                     group="{{asideItem.state}}">

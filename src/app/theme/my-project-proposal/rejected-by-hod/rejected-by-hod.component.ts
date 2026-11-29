@@ -66,7 +66,17 @@ export class RejectedByHodComponent implements OnInit {
   editClickHandler
   viewbtn: boolean = true
   editbtn: boolean = true
+  currentEmpCode: any = null
+  currentRoleCode: any = null
   constructor(private http: HttpClient, public router: Router,) { }
+
+  canEditRow(row: any): boolean {
+    return row && this.currentEmpCode != null && Number(row.EMP_CODE) === Number(this.currentEmpCode);
+  }
+
+  canViewRow(): boolean {
+    return this.currentRoleCode == 1 || this.currentRoleCode == 2 || this.currentRoleCode == 7;
+  }
 
   ngOnInit(): void {
 
@@ -104,6 +114,8 @@ export class RejectedByHodComponent implements OnInit {
         dataTableParameters['filterData'] = this.filterData;
         let data: any = localStorage.getItem('user');
         let result = JSON.parse(data);
+        this.currentEmpCode = result?.EMP_CODE ?? null;
+        this.currentRoleCode = result?.employee?.[0]?.empRole?.CODE ?? null;
 
         if (result.employee[0].empRole.CODE == 4) {
           dataTableParameters['filterData'] = result.EMP_CODE;
@@ -130,6 +142,9 @@ export class RejectedByHodComponent implements OnInit {
             });
 
         } else {
+          dataTableParameters['DeptCode'] = result.employee[0].empRole.CODE == 7
+            ? (result.DPT_CODE || (result.department ? (result.department.CODE || result.department) : null))
+            : null;
           this.http
             .post<DataTableResponse>(
               this.url + '/proposal/loadrejecthod',

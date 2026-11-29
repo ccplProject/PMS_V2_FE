@@ -438,7 +438,7 @@ let indexOfelement = index">
                                 <i class="fa-solid fa-tags mr-1"></i>Budget Distribution (Payment Budget Code Mapping)
                             </h6>
                             <p class="text-muted small mb-2">
-                                <i class="fa fa-info-circle text-info mr-1"></i>आवर्ती खर्चासाठी (Recurring) <b>A2P51</b> आणि उपकरणांसाठी (Non-Recurring Equipment) <b>B2P106</b> कोड वापरावा. (बैठकीच्या निर्णयानुसार Receipt Section काढण्यात आला आहे).
+                                <i class="fa fa-info-circle text-info mr-1"></i>आवर्ती खर्चासाठी (Recurring) <b>A.2.P.51</b> आणि उपकरणांसाठी (Non-Recurring Equipment) <b>B.2.P.106</b> कोड वापरावा. (बैठकीच्या निर्णयानुसार Receipt Section काढण्यात आला आहे).
                             </p>
                         </div>
                     </div>
@@ -450,28 +450,32 @@ let indexOfelement = index">
                                     <thead class="thead-light">
                                         <tr>
                                             <th style="width: 50%;">Budget Head Name (प्रकल्प खर्च हेड)</th>
-                                            <th style="width: 50%;">Payment Budget Code (उदा. A2P51 / B2P106)</th>
+                                            <th style="width: 50%;">Payment Budget Code (उदा. A.2.P.51 / B.2.P.106)</th>
                                         </tr>
                                     </thead>
                                     <tbody *ngIf="budgetHeadName?.length != 0">
                                         <tr *ngFor="let data of budgetHeadName; let indexOfelement = index">
                                             <td class="font-weight-bold text-dark align-middle">
                                                 <i class="fa-solid fa-layer-group text-primary mr-1"></i>{{data.label}}
+                                                <span class="badge ml-2" [ngClass]="data.itemType === 'Non Recurring' ? 'badge-warning' : 'badge-info'">
+                                                    {{data.itemType === 'Non Recurring' ? 'अनावर्ती (Non-Recurring)' : 'आवर्ती (Recurring)'}}
+                                                </span>
                                             </td>
                                             <td>
                                                 <div class="row h-100">
                                                     <div class="col-sm">
                                                         <div class="form-group input-group mb-0">
                                                             <span class="border-lable-flt w-100">
-                                                                <ng-select appendTo="body" name="budget_head" #divAmt
-                                                                    title="Payment Budget Code Selection" bindValue="value"
+                                                                <ng-select appendTo="body"
+                                                                    [items]="budgetHead"
+                                                                    bindValue="value"
                                                                     bindLabel="label"
-                                                                    (change)="setAmountData($event,indexOfelement)"
-                                                                    placeholder="Select Payment Budget Code (e.g. A2P51, B2P106)"
-                                                                    formControlName="budget_head" required>
-                                                                    <ng-option *ngFor="let values of budgetHead" [value]="values">
-                                                                        {{values.label}}
-                                                                    </ng-option>
+                                                                    [(ngModel)]="data.selectedValue"
+                                                                    [ngModelOptions]="{standalone: true}"
+                                                                    [clearable]="false"
+                                                                    title="Payment Budget Code Selection"
+                                                                    (change)="setAmountData($event, indexOfelement)"
+                                                                    placeholder="Select Payment Budget Code (e.g. A.2.P.51, B.2.P.106)">
                                                                 </ng-select>
                                                             </span>
                                                         </div>

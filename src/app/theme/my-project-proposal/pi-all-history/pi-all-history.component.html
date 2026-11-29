@@ -1,0 +1,477 @@
+<div class="container-fluid pi-history-container py-3">
+  <!-- Header Bar -->
+  <div class="pi-header-bar shadow-sm mb-3 d-flex flex-wrap justify-content-between align-items-center">
+    <div>
+      <h4 class="mb-1 text-primary font-weight-bold">
+        <i class="fa-solid fa-clock-rotate-left mr-2"></i>संशोधक शिक्षक संपूर्ण प्रकल्प इतिहास (PI All History &amp; Past Sanctions)
+      </h4>
+      <p class="text-muted mb-0 small">
+        संशोधक शिक्षकाचे भूतकाळातील व चालू प्रकल्प, मंजुरी इतिहास (Past Sanctions), प्रगती व आर्थिक तपशील एकाच ठिकाणी
+      </p>
+    </div>
+    <div class="d-flex align-items-center mt-2 mt-md-0">
+      <button class="btn btn-danger btn-sm mr-2 font-weight-bold shadow-sm" (click)="openPdfPreview()" [disabled]="loading || !allProposals.length">
+        <i class="fa-solid fa-file-pdf mr-1"></i> PDF अहवाल
+      </button>
+      <button class="btn btn-success btn-sm font-weight-bold shadow-sm" (click)="exportHistoryToExcel()" [disabled]="loading || !allProposals.length">
+        <i class="fa-solid fa-file-excel mr-1"></i> एक्सेल (Excel)
+      </button>
+    </div>
+  </div>
+
+  <!-- PI Profile & Selector Card -->
+  <div class="card border-0 shadow-sm mb-3">
+    <div class="card-body py-3">
+      <div class="row align-items-center">
+        <div class="col-md-5 mb-2 mb-md-0" *ngIf="canSwitchPi">
+          <label class="small font-weight-bold text-muted mb-1">
+            <i class="fa-solid fa-user-tie mr-1 text-primary"></i>संशोधक शिक्षक निवडा (Select Researcher / PI)
+          </label>
+          <ng-select
+            [items]="piList"
+            bindLabel="displayLabel"
+            bindValue="EMP_CODE"
+            [(ngModel)]="selectedEmpCode"
+            (change)="onSelectPi($event?.EMP_CODE || selectedEmpCode)"
+            [loading]="loadingPiList"
+            placeholder="शिक्षकाचे नाव किंवा विभाग शोधा..."
+            [clearable]="false">
+          </ng-select>
+        </div>
+
+        <div [ngClass]="canSwitchPi ? 'col-md-7' : 'col-12'">
+          <div class="d-flex flex-wrap align-items-center justify-content-between bg-light rounded p-2 px-3 border">
+            <div>
+              <span class="badge badge-primary mr-2">EMP #{{piProfile.EMP_CODE || '-'}}</span>
+              <strong class="text-dark" style="font-size: 15px;">{{piProfile.NAME || '-'}}</strong>
+              <div class="small text-muted mt-1">
+                <i class="fa-solid fa-building-columns mr-1 text-secondary"></i>{{piProfile.DEPARTMENT || '-'}}
+                <span *ngIf="piProfile.EMAIL" class="ml-3"><i class="fa-solid fa-envelope mr-1"></i>{{piProfile.EMAIL}}</span>
+                <span *ngIf="piProfile.CONTACT" class="ml-3"><i class="fa-solid fa-phone mr-1"></i>{{piProfile.CONTACT}}</span>
+              </div>
+            </div>
+            <div class="text-right mt-2 mt-sm-0">
+              <span class="badge badge-info px-2 py-1 mr-1">एकूण सँक्शन आदेश: {{summary.totalSanctionOrders}}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="loading" class="text-center py-5">
+    <div class="spinner-border text-primary" role="status"></div>
+    <p class="text-muted mt-2">संशोधकाचा संपूर्ण इतिहास लोड होत आहे...</p>
+  </div>
+
+  <ng-container *ngIf="!loading">
+    <!-- 6 KPI Summary Cards -->
+    <div class="row mb-3">
+      <div class="col-lg-2 col-md-4 col-sm-6 mb-2">
+        <div class="card pi-kpi-card border-0 shadow-sm border-left-primary h-100">
+          <div class="card-body py-2 px-3">
+            <div class="pi-kpi-label text-primary">एकूण प्रस्ताव</div>
+            <div class="pi-kpi-value text-dark">{{summary.totalProposals}}</div>
+            <small class="text-muted">All Proposals</small>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-2 col-md-4 col-sm-6 mb-2">
+        <div class="card pi-kpi-card border-0 shadow-sm border-left-success h-100">
+          <div class="card-body py-2 px-3">
+            <div class="pi-kpi-label text-success">मंजूर / चालू</div>
+            <div class="pi-kpi-value text-success">{{summary.ongoingCount}}</div>
+            <small class="text-muted">Ongoing Projects</small>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-2 col-md-4 col-sm-6 mb-2">
+        <div class="card pi-kpi-card border-0 shadow-sm border-left-info h-100">
+          <div class="card-body py-2 px-3">
+            <div class="pi-kpi-label text-info">पूर्ण झालेले</div>
+            <div class="pi-kpi-value text-info">{{summary.completedCount}}</div>
+            <small class="text-muted">Completed</small>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-2 col-md-4 col-sm-6 mb-2">
+        <div class="card pi-kpi-card border-0 shadow-sm border-left-warning h-100">
+          <div class="card-body py-2 px-3">
+            <div class="pi-kpi-label text-warning">प्रलंबित / नाकारलेले</div>
+            <div class="pi-kpi-value text-dark">{{summary.pendingCount}} <small class="text-danger">({{summary.rejectedCount}} Rej)</small></div>
+            <small class="text-muted">Pending / Rejected</small>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-2 col-md-4 col-sm-6 mb-2">
+        <div class="card pi-kpi-card border-0 shadow-sm border-left-primary h-100">
+          <div class="card-body py-2 px-3">
+            <div class="pi-kpi-label text-primary">एकूण मंजूर निधी</div>
+            <div class="pi-kpi-value text-primary" style="font-size: 16px;">{{money(summary.totalSanctionedAmt)}}</div>
+            <small class="text-muted">प्राप्त: {{money(summary.totalReceivedAmt)}}</small>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-2 col-md-4 col-sm-6 mb-2">
+        <div class="card pi-kpi-card border-0 shadow-sm border-left-danger h-100">
+          <div class="card-body py-2 px-3">
+            <div class="pi-kpi-label text-danger">एकूण खर्च व शिल्लक</div>
+            <div class="pi-kpi-value text-danger" style="font-size: 16px;">{{money(summary.totalSpentAmt)}}</div>
+            <small class="text-success font-weight-bold">शिल्लक: {{money(summary.totalBalanceAmt)}}</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 bg-white p-2 rounded shadow-sm">
+      <ul class="nav nav-pills pi-nav-tabs mb-0 p-0">
+        <li class="nav-item">
+          <a class="nav-link" [class.active]="activeSection === 'proposals'" (click)="activeSection = 'proposals'">
+            <i class="fa-solid fa-folder-tree mr-1"></i> सर्व प्रस्तावांचा इतिहास (All Proposals: {{filteredProposals.length}})
+          </a>
+        </li>
+        <li class="nav-item ml-2">
+          <a class="nav-link" [class.active]="activeSection === 'sanctions'" (click)="activeSection = 'sanctions'">
+            <i class="fa-solid fa-file-invoice-dollar mr-1"></i> भूतकाळातील मंजुरी नोंदवही (Past Sanctions: {{filteredPastSanctions.length}})
+          </a>
+        </li>
+      </ul>
+
+      <div class="d-flex flex-wrap align-items-center mt-2 mt-lg-0">
+        <select class="form-control form-control-sm mr-2" style="width: 155px;" [(ngModel)]="selectedYear" (ngModelChange)="applyFilters()">
+          <option value="ALL">सर्व वर्षे (All Years)</option>
+          <option *ngFor="let y of academicYears" [value]="y">{{y}}</option>
+        </select>
+        <input type="text" class="form-control form-control-sm" style="width: 220px;" [(ngModel)]="searchText" (keyup)="applyFilters()" placeholder="शीर्षक, क्र., योजना शोधा...">
+      </div>
+    </div>
+
+    <!-- Status Filter Pills -->
+    <div class="pi-filter-pills mb-3">
+      <button class="btn btn-pill" [ngClass]="statusFilter === 'ALL' ? 'btn-primary' : 'btn-outline-secondary'" (click)="setStatusFilter('ALL')">
+        सर्व ({{allProposals.length}})
+      </button>
+      <button class="btn btn-pill" [ngClass]="statusFilter === 'ONGOING' ? 'btn-success' : 'btn-outline-success'" (click)="setStatusFilter('ONGOING')">
+        मंजूर / चालू ({{summary.ongoingCount}})
+      </button>
+      <button class="btn btn-pill" [ngClass]="statusFilter === 'COMPLETED' ? 'btn-info' : 'btn-outline-info'" (click)="setStatusFilter('COMPLETED')">
+        पूर्ण झालेले ({{summary.completedCount}})
+      </button>
+      <button class="btn btn-pill" [ngClass]="statusFilter === 'PENDING' ? 'btn-warning' : 'btn-outline-warning'" (click)="setStatusFilter('PENDING')">
+        प्रलंबित ({{summary.pendingCount}})
+      </button>
+      <button class="btn btn-pill" [ngClass]="statusFilter === 'REJECTED' ? 'btn-danger' : 'btn-outline-danger'" (click)="setStatusFilter('REJECTED')">
+        नाकारलेले ({{summary.rejectedCount}})
+      </button>
+    </div>
+
+    <!-- SECTION A: ALL PROPOSALS HISTORY TABLE -->
+    <div class="card border-0 shadow-sm" *ngIf="activeSection === 'proposals'">
+      <div class="table-responsive">
+        <table class="table table-hover table-striped pi-table mb-0">
+          <thead>
+            <tr>
+              <th>क्र. / वर्ष</th>
+              <th>प्रकल्पाचे नाव व तपशील</th>
+              <th>योजना / संस्था</th>
+              <th class="text-center">स्थिती व प्रगती</th>
+              <th class="text-right">प्रस्तावित (₹)</th>
+              <th class="text-right">मंजूर निधी (₹)</th>
+              <th class="text-right">प्राप्त निधी (₹)</th>
+              <th class="text-right">प्रत्यक्ष खर्च (₹)</th>
+              <th class="text-right">शिल्लक (₹)</th>
+              <th class="text-center">तपशील</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let p of filteredProposals">
+              <td>
+                <div class="font-weight-bold text-primary">#{{p.TRAN_NO}}</div>
+                <small class="text-muted">{{p.academicYear}}</small>
+              </td>
+              <td class="proj-title-cell">
+                <div>{{p.PROJECT_NAME}}</div>
+                <small class="text-muted font-weight-normal">
+                  <span *ngIf="p.SANCTION_DATE">मंजुरी: {{p.SANCTION_DATE}} &bull; </span>
+                  कालावधी: {{p.PROJECT_PERIOD || '-'}} महिने
+                </small>
+              </td>
+              <td>
+                <span class="badge badge-secondary">{{p.SCHEME}}</span>
+                <div class="small text-muted mt-1">{{p.AGENCY}}</div>
+              </td>
+              <td class="text-center">
+                <span class="status-pill" [ngClass]="statusClass(p.STATUS_CATEGORY)">{{statusLabel(p.STATUS_CATEGORY)}}</span>
+                <div class="small text-muted mt-1">{{p.desk?.progressPercentage || 0}}% &bull; {{p.desk?.deskTitle}}</div>
+              </td>
+              <td class="text-right">{{money(p.PROPOSED_AMOUNT)}}</td>
+              <td class="text-right font-weight-bold text-primary">{{money(p.SANCTIONED_AMOUNT)}}</td>
+              <td class="text-right text-success">{{money(p.RECEIVED_AMOUNT)}}</td>
+              <td class="text-right text-danger">{{money(p.SPENT_AMOUNT)}}</td>
+              <td class="text-right font-weight-bold">{{money(p.BALANCE_AMOUNT)}}</td>
+              <td class="text-center">
+                <button class="btn btn-sm btn-outline-primary font-weight-bold" (click)="openDetailModal(p)">
+                  <i class="fa-solid fa-eye mr-1"></i>पहा
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="!filteredProposals.length">
+              <td colspan="10" class="text-center text-muted py-4">निवडलेल्या फिल्टरनुसार कोणतेही प्रस्ताव आढळले नाहीत.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SECTION B: PAST SANCTIONS LEDGER TABLE -->
+    <div class="card border-0 shadow-sm" *ngIf="activeSection === 'sanctions'">
+      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h6 class="mb-0 font-weight-bold text-dark">
+          <i class="fa-solid fa-award mr-2 text-success"></i>भूतकाळातील व चालू प्रकल्पांच्या सर्व मंजुरी आदेशांची नोंदवही (Past Sanctions Ledger)
+        </h6>
+        <span class="badge badge-success">{{filteredPastSanctions.length}} नोंदी</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover table-striped pi-table mb-0">
+          <thead>
+            <tr>
+              <th>प्रस्ताव क्र.</th>
+              <th>प्रकल्पाचे नाव</th>
+              <th>योजना व निधी संस्था</th>
+              <th class="text-center">टप्पा / वर्ष</th>
+              <th>जावक क्र. व दिनांक</th>
+              <th class="text-center">स्थिती</th>
+              <th class="text-right">मंजूर रक्कम (₹)</th>
+              <th class="text-right">एकूण प्रकल्प मंजूर (₹)</th>
+              <th class="text-right">प्राप्त निधी (₹)</th>
+              <th class="text-center">सँक्शन पत्र</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let s of filteredPastSanctions">
+              <td class="font-weight-bold text-primary">#{{s.TRAN_NO}}</td>
+              <td class="proj-title-cell">{{s.PROJECT_NAME}}</td>
+              <td>
+                <span class="badge badge-info">{{s.SCHEME}}</span>
+                <div class="small text-muted mt-1">{{s.FUNDING_AGENCY}}</div>
+              </td>
+              <td class="text-center font-weight-bold">{{s.YEAR}}</td>
+              <td>
+                <div *ngIf="s.OUTWARD_NUMBER" class="small font-weight-bold">जावक: {{s.OUTWARD_NUMBER}}</div>
+                <small class="text-muted">{{s.SANCTION_DATE | date:'dd/MM/yyyy'}}</small>
+              </td>
+              <td class="text-center">
+                <span class="status-pill" [ngClass]="statusClass(s.STATUS_CATEGORY)">{{statusLabel(s.STATUS_CATEGORY)}}</span>
+              </td>
+              <td class="text-right font-weight-bold text-primary">{{money(s.SANCTION_AMOUNT)}}</td>
+              <td class="text-right">{{money(s.TOTAL_PROJECT_SANCTION)}}</td>
+              <td class="text-right text-success font-weight-bold">{{money(s.RECEIVED_AMOUNT)}}</td>
+              <td class="text-center">
+                <a *ngIf="s.SANCTION_LETTER" [href]="fileLink(s.SANCTION_LETTER)" target="_blank" class="btn btn-sm btn-outline-danger">
+                  <i class="fa-solid fa-file-pdf mr-1"></i>पत्र पहा
+                </a>
+                <span *ngIf="!s.SANCTION_LETTER" class="text-muted small">-</span>
+              </td>
+            </tr>
+            <tr *ngIf="!filteredPastSanctions.length">
+              <td colspan="10" class="text-center text-muted py-4">मंजूर प्रकल्पांच्या नोंदी आढळल्या नाहीत.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- PROPOSAL DETAIL MODAL (Channel History, Budget, Payments, Completion) -->
+  <div class="pi-modal-backdrop" *ngIf="selectedProposal" (click)="closeDetailModal()">
+    <div class="pi-modal-dialog" (click)="$event.stopPropagation()">
+      <div class="pi-modal-header">
+        <div>
+          <h6 class="mb-0 font-weight-bold">
+            <i class="fa-solid fa-folder-open mr-2"></i>प्रकल्प क्र. #{{selectedProposal.TRAN_NO}} &bull; {{selectedProposal.PROJECT_NAME}}
+          </h6>
+          <small>{{selectedProposal.SCHEME}} | {{selectedProposal.AGENCY}} | {{selectedProposal.DEPARTMENT}}</small>
+        </div>
+        <button class="btn btn-sm btn-light" (click)="closeDetailModal()"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="pi-modal-body">
+        <div class="row mb-3">
+          <div class="col-md-3 col-6 mb-2">
+            <div class="border rounded p-2 bg-light">
+              <small class="text-muted">प्रस्तावित रक्कम</small>
+              <div class="font-weight-bold text-dark">{{money(selectedProposal.PROPOSED_AMOUNT)}}</div>
+            </div>
+          </div>
+          <div class="col-md-3 col-6 mb-2">
+            <div class="border rounded p-2 bg-light">
+              <small class="text-muted">मंजूर रक्कम</small>
+              <div class="font-weight-bold text-primary">{{money(selectedProposal.SANCTIONED_AMOUNT)}}</div>
+            </div>
+          </div>
+          <div class="col-md-3 col-6 mb-2">
+            <div class="border rounded p-2 bg-light">
+              <small class="text-muted">प्रत्यक्ष खर्च (प्रवास + खरेदी)</small>
+              <div class="font-weight-bold text-danger">{{money(selectedProposal.SPENT_AMOUNT)}}</div>
+            </div>
+          </div>
+          <div class="col-md-3 col-6 mb-2">
+            <div class="border rounded p-2 bg-light">
+              <small class="text-muted">शिल्लक निधी</small>
+              <div class="font-weight-bold text-success">{{money(selectedProposal.BALANCE_AMOUNT)}}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Approval Channel Trail -->
+        <h6 class="font-weight-bold text-primary mt-3 mb-2">
+          <i class="fa-solid fa-route mr-1"></i>मंजुरी चॅनेल इतिहास (Approval Channel Trail)
+        </h6>
+        <div class="table-responsive mb-3">
+          <table class="table table-sm table-bordered mb-0" style="font-size: 12px;">
+            <thead class="bg-light">
+              <tr>
+                <th>क्रम</th>
+                <th>अधिकारी पदनाम (Role)</th>
+                <th>अधिकारी नाव</th>
+                <th>स्थिती</th>
+                <th>शेरा (Remark)</th>
+                <th>दिनांक</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let ch of selectedProposal.channel">
+                <td>{{ch.Priority}}</td>
+                <td class="font-weight-bold">{{ch.EMP_ROLE_NAME || '-'}}</td>
+                <td>{{ch.EMP_NAME || '-'}}</td>
+                <td>{{channelStatusLabel(ch.STATUS_CODE)}}</td>
+                <td>{{ch.CHANN_COMMENT || '-'}}</td>
+                <td>{{ch.DATE || (ch.SYSADD_DATETIME | date:'dd/MM/yyyy')}}</td>
+              </tr>
+              <tr *ngIf="!selectedProposal.channel?.length">
+                <td colspan="6" class="text-center text-muted">चॅनेल नोंदी उपलब्ध नाहीत (सध्याचे टेबल: {{selectedProposal.desk?.deskTitle}}).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Sanction Budget & Receipts -->
+        <div class="row">
+          <div class="col-md-7 mb-3">
+            <h6 class="font-weight-bold text-dark mb-2"><i class="fa-solid fa-wallet mr-1 text-info"></i>मंजूर / प्रस्तावित बजेट तपशील</h6>
+            <div class="table-responsive">
+              <table class="table table-sm table-bordered mb-0" style="font-size: 12px;">
+                <thead class="bg-light">
+                  <tr>
+                    <th>वर्ष</th>
+                    <th>प्रकार</th>
+                    <th>बाब (Head)</th>
+                    <th class="text-right">रक्कम (₹)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let b of (selectedProposal.SanctionBudgetTran?.length ? selectedProposal.SanctionBudgetTran : selectedProposal.proposedBudget)">
+                    <td>{{b.YEAR || b.PROJECT_YEAR || 1}}</td>
+                    <td>{{b.ITEM_TYPE || '-'}}</td>
+                    <td>{{b.ITEM_HEAD_NAME || b.SanctionBudgetItem?.NAME || b.ITEM_SUB_HEAD_NAME || '-'}}</td>
+                    <td class="text-right font-weight-bold">{{money(b.ITEM_SANC_COST || b.ITEM_COST)}}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="col-md-5 mb-3">
+            <h6 class="font-weight-bold text-dark mb-2"><i class="fa-solid fa-receipt mr-1 text-success"></i>प्राप्त निधी व कागदपत्रे</h6>
+            <div class="table-responsive mb-2">
+              <table class="table table-sm table-bordered mb-0" style="font-size: 12px;">
+                <thead class="bg-light">
+                  <tr>
+                    <th>पावती क्र.</th>
+                    <th>दिनांक</th>
+                    <th class="text-right">रक्कम (₹)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let pay of selectedProposal.paymentTran">
+                    <td>{{pay.RECEIPT_NO || '-'}}</td>
+                    <td>{{pay.RECEIPT_DATE | date:'dd/MM/yyyy'}}</td>
+                    <td class="text-right text-success font-weight-bold">{{money(pay.DEPOSIT_AMOUNT)}}</td>
+                  </tr>
+                  <tr *ngIf="!selectedProposal.paymentTran?.length">
+                    <td colspan="3" class="text-center text-muted">जमा पावती नोंद नाही.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div *ngIf="selectedProposal.SANCTION_LETTER" class="mt-2">
+              <a [href]="fileLink(selectedProposal.SANCTION_LETTER)" target="_blank" class="btn btn-sm btn-danger btn-block">
+                <i class="fa-solid fa-file-pdf mr-1"></i> सँक्शन पत्र / प्रस्ताव फाइल पहा
+              </a>
+            </div>
+            <div class="mt-2 p-2 rounded border bg-light small">
+              <strong>समाप्ती अहवाल (Closing Report):</strong>
+              <span *ngIf="selectedProposal.PROJECT_COMPLETION_STATUS == 1 || selectedProposal.finalReportTran?.length" class="text-success font-weight-bold"> सादर / पूर्ण</span>
+              <span *ngIf="!(selectedProposal.PROJECT_COMPLETION_STATUS == 1 || selectedProposal.finalReportTran?.length)" class="text-muted"> अद्याप सादर नाही</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PDF MODAL PREVIEW -->
+  <div class="pi-modal-backdrop" *ngIf="showPdfModal" (click)="closePdfPreview()">
+    <div class="pi-modal-dialog" (click)="$event.stopPropagation()">
+      <div class="pi-modal-header">
+        <span class="font-weight-bold"><i class="fa-solid fa-file-pdf mr-2"></i>PI All History - PDF अहवाल पूर्वावलोकन</span>
+        <div>
+          <button class="btn btn-danger btn-sm mr-2 font-weight-bold" (click)="downloadPdfFile()" [disabled]="isGeneratingPdf">
+            <i class="fa-solid fa-download mr-1"></i> {{isGeneratingPdf ? 'तयार होत आहे...' : 'PDF डाउनलोड करा'}}
+          </button>
+          <button class="btn btn-secondary btn-sm" (click)="closePdfPreview()">बंद करा</button>
+        </div>
+      </div>
+      <div class="pi-modal-body">
+        <div class="pdf-sheet" id="piHistoryPdfSheet">
+          <div class="text-center border-bottom pb-2 mb-2">
+            <h5 class="mb-0 font-weight-bold">शिवाजी विद्यापीठ, कोल्हापूर (SHIVAJI UNIVERSITY, KOLHAPUR)</h5>
+            <div class="small text-muted">संशोधक शिक्षक संपूर्ण प्रकल्प इतिहास व मागील मंजुरी अहवाल (PI All History &amp; Past Sanctions)</div>
+            <div class="small mt-1">
+              <strong>संशोधक:</strong> {{piProfile.NAME}} ({{piProfile.DEPARTMENT}}) &bull;
+              <strong>दिनांक:</strong> {{currentDate | date:'dd/MM/yyyy hh:mm a'}}
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 6%;">क्र.</th>
+                <th style="width: 9%;">वर्ष</th>
+                <th style="width: 28%;">प्रकल्पाचे नाव</th>
+                <th style="width: 14%;">योजना / संस्था</th>
+                <th style="width: 13%;">स्थिती</th>
+                <th style="width: 10%;" class="text-right">मंजूर (₹)</th>
+                <th style="width: 10%;" class="text-right">प्राप्त (₹)</th>
+                <th style="width: 10%;" class="text-right">शिल्लक (₹)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let p of filteredProposals">
+                <td>#{{p.TRAN_NO}}</td>
+                <td>{{p.academicYear}}</td>
+                <td>{{p.PROJECT_NAME}}</td>
+                <td>{{p.SCHEME}} ({{p.AGENCY}})</td>
+                <td>{{statusLabel(p.STATUS_CATEGORY)}}</td>
+                <td class="text-right">{{money(p.SANCTIONED_AMOUNT)}}</td>
+                <td class="text-right">{{money(p.RECEIVED_AMOUNT)}}</td>
+                <td class="text-right">{{money(p.BALANCE_AMOUNT)}}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -25,7 +25,7 @@ import { SchemeDropdownService } from 'src/app/shared/Dropdown/SchemeName.dropdo
 import { DepartmentDropdownService } from 'src/app/shared/Dropdown/Department.dropdown.service';
 import { FundingAgencyDropdownService } from 'src/app/shared/Dropdown/FundingAgency.dropdown.service';
 import { SelectHeadDropdownService } from '../../../shared/Dropdown/SelectHead.dropdown.service';
-import * as moment from 'moment';
+import moment from 'moment';
 import { event } from 'jquery';
 import { withFileToken } from 'src/app/shared/file-url';
 // For fetching values from backend
@@ -241,8 +241,16 @@ export class OpenBudgetHeadComponent implements OnInit {
     this._BankDetailsDropdown.getbankDetailsList().pipe(first()).subscribe((data) => {
       this.selectBankoption = data;
     });
-    this._BankDetailsDropdown.getpaymentDetailsList().pipe(first()).subscribe((data) => {
-      this.budgetHead = data;
+    this._BankDetailsDropdown.getpaymentDetailsList().pipe(first()).subscribe({
+      next: (data) => {
+        this.budgetHead = (data && data.length) ? data : this.fallbackBudgetHeads();
+        this.ensureStandardBudgetHeads();
+        this.applyDefaultBudgetCodes();
+      },
+      error: () => {
+        this.budgetHead = this.fallbackBudgetHeads();
+        this.applyDefaultBudgetCodes();
+      }
     });
     this._BankDetailsDropdown.getreceiptDetailsList().pipe(first()).subscribe((data) => {
       this.receiptHead = data;
@@ -501,29 +509,38 @@ export class OpenBudgetHeadComponent implements OnInit {
         'GRIDDATA': this.griddata,
       })
 
-      data.SanctionBudgetTran.forEach(element => {
-        if (this.budgetHeadNametemp.length != 0) {
-          if (this.budgetHeadNametemp.find(data => data.label != element.SanctionBudgetItem.NAME)) {
-            let obj = { label: element.SanctionBudgetItem.NAME, value: element.ITEM_HEAD_CODE };
-            this.budgetHeadNametemp.push(obj)
-          }
-        } else {
-          let obj = { label: element.SanctionBudgetItem.NAME, value: element.ITEM_HEAD_CODE };
-          this.budgetHeadNametemp.push(obj)
-        }
+      this.budgetHeadName = [];
+      this.budgetHeadNametemp = [];
+
+      const budgetRows = (data.SanctionBudgetTran && data.SanctionBudgetTran.length)
+        ? data.SanctionBudgetTran
+        : (data.proposedBudget || []);
+
+      const existingMappings: any[] = data.budgethead || [];
+
+      budgetRows.forEach(element => {
+        const itemType = this.normalizeItemType(element.ITEM_TYPE, element.SanctionBudgetItem?.NAME || element.itemHead?.NAME || element.ITEM_HEAD_NAME);
+        const headLabel = element.SanctionBudgetItem?.NAME || element.itemHead?.NAME || element.ITEM_HEAD_NAME || ('Head #' + element.ITEM_HEAD_CODE);
+        const saved = existingMappings.find((m: any) =>
+          m.ITEM_HEAD_CODE == element.ITEM_HEAD_CODE &&
+          (!m.ITEM_TYPE || this.normalizeItemType(m.ITEM_TYPE, headLabel) === itemType)
+        );
+        this.budgetHeadNametemp.push({
+          key: `${element.ITEM_HEAD_CODE}__${itemType}`,
+          label: headLabel,
+          value: element.ITEM_HEAD_CODE,
+          itemType,
+          savedBudgetHead: saved?.BUDGET_HEAD || element.BUDGET_HEAD || null
+        });
       });
 
-      function uniqByKeepLast(data, key) {
-        return [
-          ...new Map(
-            data.map(x => [key(x), x])
-          ).values()
-        ]
-      }
-      let newdata = uniqByKeepLast(this.budgetHeadNametemp, it => it.value)
-      newdata.forEach(element => {
-        this.budgetHeadName.push(element)
+      const uniqRows = [
+        ...new Map(this.budgetHeadNametemp.map(x => [x.key, x])).values()
+      ];
+      uniqRows.forEach(element => {
+        this.budgetHeadName.push(element);
       });
+      this.applyDefaultBudgetCodes();
 
       this.imageObject1 = []
       this.selectedImgArrayDetails1 = []
@@ -670,11 +687,112 @@ export class OpenBudgetHeadComponent implements OnInit {
     { type: "jpg", icon: "fa fa-file-image-o" },
   ];
 
+  private fallbackBudgetHeads(): any[] {
+    return [
+      { label: 'A.2.P.51', value: 101006905 },
+      { label: 'B.2.P.106', value: 101006906 }
+    ];
+  }
+
+  private ensureStandardBudgetHeads(): void {
+    const heads = Array.isArray(this.budgetHead) ? [...this.budgetHead] : [];
+    const hasExactHead = (glAcno: number, exactLabel: string) =>
+      heads.some(h => Number(h?.value) === glAcno || this.normCode(h?.label) === exactLabel);
+    let changed = !Array.isArray(this.budgetHead);
+    if (!hasExactHead(101006905, 'A.2.P.51')) {
+      heads.unshift({ label: 'A.2.P.51', value: 101006905 });
+      changed = true;
+    }
+    if (!hasExactHead(101006906, 'B.2.P.106')) {
+      heads.unshift({ label: 'B.2.P.106', value: 101006906 });
+      changed = true;
+    }
+    if (changed) {
+      this.budgetHead = heads;
+    }
+  }
+
+  private normCode(s: any): string {
+    // Keep dot-separated segments intact so A.2.P.51 and A.2.P.5.1 never collide
+    return String(s || '')
+      .trim()
+      .toUpperCase()
+      .replace(/[\s-]+/g, '')
+      .replace(/\.+/g, '.');
+  }
+
+  private findBudgetHeadOption(codeOrGl: any): any {
+    if (!this.budgetHead?.length || codeOrGl === undefined || codeOrGl === null) return null;
+    const raw = String(codeOrGl).trim();
+    if (!raw) return null;
+
+    const byGl = this.budgetHead.find(h => String(h?.value) === raw);
+    if (byGl) return byGl;
+
+    const norm = this.normCode(raw);
+    const byExactLabel = this.budgetHead.find(h => this.normCode(h?.label) === norm);
+    if (byExactLabel) return byExactLabel;
+
+    const compact = norm.replace(/\./g, '');
+    if (norm === 'A2P.51' || compact === 'A2P51') {
+      return this.budgetHead.find(h => Number(h?.value) === 101006905 || this.normCode(h?.label) === 'A.2.P.51') || null;
+    }
+    if (norm === 'B2P.106' || compact === 'B2P106') {
+      return this.budgetHead.find(h => Number(h?.value) === 101006906 || this.normCode(h?.label) === 'B.2.P.106') || null;
+    }
+    return null;
+  }
+
+  normalizeItemType(rawType: any, headName?: string): 'Recurring' | 'Non Recurring' {
+    const t = String(rawType || '').trim();
+    if (/non[\s-]*rec/i.test(t)) return 'Non Recurring';
+    if (/rec/i.test(t)) return 'Recurring';
+    if (headName && /equip|hardware|instrument|furniture/i.test(headName)) return 'Non Recurring';
+    return 'Recurring';
+  }
+
+  /**
+   * Pre-selects A.2.P.51 (101006905) for Recurring items and B.2.P.106 (101006906) for Non-Recurring items
+   * once both the proposal rows and payment budget code list are available.
+   */
+  applyDefaultBudgetCodes(): void {
+    if (!this.budgetHeadName?.length || !this.budgetHead?.length) return;
+    this.ensureStandardBudgetHeads();
+
+    const a2p51Opt = this.findBudgetHeadOption(101006905) || this.findBudgetHeadOption('A.2.P.51');
+    const b2p106Opt = this.findBudgetHeadOption(101006906) || this.findBudgetHeadOption('B.2.P.106');
+
+    this.budgetHeadName.forEach((row: any, idx: number) => {
+      if (row.selectedValue) return;
+
+      // Use saved real code if previously mapped by cashbook (e.g. A.2.P.51 / B.2.P.106 / A.2.P.1), ignoring placeholders like '1' or '-'
+      let chosenOpt: any = null;
+      const savedNorm = this.normCode(row.savedBudgetHead);
+      const savedCompact = savedNorm.replace(/\./g, '');
+      if (savedCompact && /^[A-Z]\d+[A-Z]/i.test(savedCompact)) {
+        chosenOpt = this.findBudgetHeadOption(savedNorm);
+      }
+
+      if (!chosenOpt) {
+        chosenOpt = row.itemType === 'Non Recurring' ? b2p106Opt : a2p51Opt;
+      }
+
+      if (chosenOpt) {
+        row.selectedValue = chosenOpt.value;
+        this.setAmountData(chosenOpt, idx);
+      }
+    });
+  }
+
   setAmountData(data, index) {
-    if (!data) return;
-    this.budgetHeadName[index]['Amount'] = data.label;
+    const row = this.budgetHeadName?.[index];
+    if (!row || data === undefined || data === null) return;
+    const selected = typeof data === 'object' ? data : this.findBudgetHeadOption(data);
+    if (!selected) return;
+    row['selectedValue'] = selected.value;
+    row['Amount'] = selected.label;
     // Set receipt automatically to match so backend schema receives both without requiring separate receipt selection
-    this.budgetHeadName[index]['receipt'] = data.label;
+    row['receipt'] = selected.label;
   }
   setAmountData1(data, index) {
     if (!data) return;

@@ -1,0 +1,381 @@
+<div class="container-fluid progress-page py-3">
+  <!-- Header -->
+  <div class="pp-header d-flex flex-wrap justify-content-between align-items-center mb-3">
+    <div>
+      <h4 class="mb-1 text-primary font-weight-bold">
+        <i class="fa-solid fa-diagram-project mr-2"></i>संपूर्ण प्रकल्प जीवनचक्र प्रगती (End-to-End Project Flow Progress)
+      </h4>
+      <p class="text-muted mb-0 small">
+        प्रस्ताव सादरीकरणापासून (Step 1) ते कॅशबुक, १ ले व २ रे वर्ष कामकाज, Carry-Forward, ६ अटी तपासणी आणि Final Completion Report व MIS अद्ययावत (Step 16) पर्यंतची थेट स्थिती
+      </p>
+    </div>
+    <div class="d-flex align-items-center mt-2 mt-md-0" style="gap: 8px;">
+      <button class="btn btn-sm btn-outline-primary" (click)="loadProgress()" [disabled]="loading">
+        <i class="fa-solid fa-rotate mr-1" [class.fa-spin]="loading"></i> रिफ्रेश
+      </button>
+      <a routerLink="/misReports" class="btn btn-sm btn-outline-secondary">
+        <i class="fa-solid fa-chart-column mr-1"></i> MIS अहवाल
+      </a>
+      <a routerLink="/dashboard" class="btn btn-sm btn-primary">
+        <i class="fa fa-arrow-left mr-1"></i> डॅशबोर्डवर जा
+      </a>
+    </div>
+  </div>
+
+  <!-- Summary KPI Cards -->
+  <div class="row mb-3">
+    <div class="col-md-3 col-sm-6 mb-2">
+      <div class="card pp-kpi border-left-primary shadow-sm h-100">
+        <div class="card-body py-3">
+          <div class="small font-weight-bold text-primary text-uppercase">एकूण प्रकल्प (Total)</div>
+          <h4 class="font-weight-bold text-dark mt-1 mb-0">{{totalCount}}</h4>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3 col-sm-6 mb-2">
+      <div class="card pp-kpi border-left-info shadow-sm h-100">
+        <div class="card-body py-3">
+          <div class="small font-weight-bold text-info text-uppercase">मंजुरी व कॅशबुक (Steps 1–7)</div>
+          <h4 class="font-weight-bold text-info mt-1 mb-0">{{approvalPhaseCount}}</h4>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3 col-sm-6 mb-2">
+      <div class="card pp-kpi border-left-warning shadow-sm h-100">
+        <div class="card-body py-3">
+          <div class="small font-weight-bold text-warning text-uppercase">वर्ष १ / वर्ष २ कार्यरत (Steps 8–13)</div>
+          <h4 class="font-weight-bold text-warning mt-1 mb-0">{{executionPhaseCount}}</h4>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3 col-sm-6 mb-2">
+      <div class="card pp-kpi border-left-success shadow-sm h-100">
+        <div class="card-body py-3">
+          <div class="small font-weight-bold text-success text-uppercase">अंतिम सज्ज / पूर्ण (Steps 14–16)</div>
+          <h4 class="font-weight-bold text-success mt-1 mb-0">{{completedOrReadyCount}}</h4>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filter Bar -->
+  <div class="card shadow-sm border-0 mb-3">
+    <div class="card-body py-2">
+      <div class="row align-items-center">
+        <div class="col-xl-8 col-lg-12 mb-2 mb-xl-0 d-flex flex-wrap align-items-center" style="gap: 6px;">
+          <button class="btn btn-sm" [ngClass]="statusFilter === 'ALL' ? 'btn-primary' : 'btn-outline-secondary'" (click)="setFilter('ALL')">सर्व (All)</button>
+          <button class="btn btn-sm" [ngClass]="statusFilter === 'APPROVAL' ? 'btn-primary' : 'btn-outline-secondary'" (click)="setFilter('APPROVAL')">प्रस्ताव मंजुरी (1–5)</button>
+          <button class="btn btn-sm" [ngClass]="statusFilter === 'CASHBOOK' ? 'btn-primary' : 'btn-outline-secondary'" (click)="setFilter('CASHBOOK')">कॅशबुक व पावती (6–7)</button>
+          <button class="btn btn-sm" [ngClass]="statusFilter === 'YEAR1' ? 'btn-primary' : 'btn-outline-secondary'" (click)="setFilter('YEAR1')">वर्ष १ कामकाज (8–10)</button>
+          <button class="btn btn-sm" [ngClass]="statusFilter === 'YEAR2' ? 'btn-primary' : 'btn-outline-secondary'" (click)="setFilter('YEAR2')">वर्ष २ व बिले (11–13)</button>
+          <button class="btn btn-sm" [ngClass]="statusFilter === 'READY' ? 'btn-success' : 'btn-outline-secondary'" (click)="setFilter('READY')">अटी पूर्ण / समाप्ती (14–16)</button>
+          <button class="btn btn-sm" [ngClass]="statusFilter === 'REJECTED' ? 'btn-danger' : 'btn-outline-secondary'" (click)="setFilter('REJECTED')">नाकारलेले</button>
+          <button *ngIf="selectedTranNo" class="btn btn-sm btn-warning font-weight-bold ml-1" (click)="clearTranSelection()">
+            <i class="fa fa-times mr-1"></i>प्रस्ताव #{{selectedTranNo}} फिल्टर काढा
+          </button>
+        </div>
+        <div class="col-xl-4 col-lg-12">
+          <input type="text" class="form-control form-control-sm" placeholder="प्रस्ताव क्र., शीर्षक, PI, विभाग किंवा बँक शोधा..." [(ngModel)]="searchQuery" (keyup)="applyFilters()">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="text-center py-5">
+    <div class="spinner-border text-primary" role="status"></div>
+    <p class="mt-2 text-muted small">संपूर्ण प्रकल्प जीवनचक्र प्रगती लोड होत आहे...</p>
+  </div>
+
+  <!-- Empty -->
+  <div *ngIf="!loading && !filteredProposals.length" class="card shadow-sm border-0 p-5 text-center text-muted">
+    <i class="fa-solid fa-folder-open mb-2" style="font-size: 32px;"></i>
+    <div>निवडलेल्या फिल्टरनुसार कोणताही प्रकल्प आढळला नाही.</div>
+  </div>
+
+  <!-- Project Lifecycle Flow Cards -->
+  <div *ngIf="!loading">
+    <div class="card pp-card shadow-sm mb-4" *ngFor="let p of filteredProposals">
+      <!-- Project Header -->
+      <div class="card-header bg-white py-3 px-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-start" style="gap: 10px;">
+          <div>
+            <div class="d-flex flex-wrap align-items-center" style="gap: 8px;">
+              <span class="badge badge-primary px-2 py-1" style="font-size: 12px;">#{{p.TRAN_NO}}</span>
+              <strong class="text-dark" style="font-size: 16px;">{{p.PROJECT_NAME}}</strong>
+              <span class="badge badge-pill"
+                    [ngClass]="p.flow?.lifecyclePhaseKey === 'COMPLETED' ? 'badge-success' : (p.flow?.lifecyclePhaseKey === 'REJECTED' ? 'badge-danger' : 'badge-info')">
+                {{p.flow?.currentStepTitle}}
+              </span>
+            </div>
+            <div class="text-muted small mt-1">
+              <i class="fa-solid fa-user mr-1"></i>{{p.SHORT_NAME || '-'}}
+              &nbsp;&bull;&nbsp;<i class="fa-solid fa-building mr-1"></i>{{p.department?.NAME || '-'}}
+              &nbsp;&bull;&nbsp;<i class="fa-solid fa-diagram-project mr-1"></i>{{p.scheme?.NAME || '-'}}
+              &nbsp;&bull;&nbsp;<i class="fa-solid fa-landmark mr-1"></i>{{p.funAjency?.NAME || '-'}}
+            </div>
+          </div>
+
+          <div class="d-flex flex-wrap align-items-center" style="gap: 8px;">
+            <span class="badge badge-light border px-2 py-1">{{p.PROJECT_PERIOD || 12}} महिने ({{p.flow?.financial?.expectedYears || 1}} वर्ष)</span>
+            <span class="badge badge-light border px-2 py-1 text-primary font-weight-bold">मंजूर: {{money(p.flow?.financial?.totalSanctioned)}}</span>
+            <span class="badge badge-light border px-2 py-1 text-success font-weight-bold">प्राप्त: {{money(p.flow?.financial?.totalReceived)}}</span>
+            <button class="btn btn-xs btn-outline-primary py-1 px-2" (click)="openProposalDetail(p.TRAN_NO)">
+              <i class="fa fa-eye mr-1"></i>प्रस्ताव पहा
+            </button>
+          </div>
+        </div>
+
+        <!-- Overall Progress Bar -->
+        <div class="d-flex align-items-center mt-3">
+          <span class="small font-weight-bold text-dark mr-2" style="white-space: nowrap;">
+            एकूण प्रगती: {{p.flow?.completedCount || 0}} / {{p.flow?.applicableCount || 16}} टप्पे
+          </span>
+          <div class="progress flex-grow-1 mr-2" style="height: 10px; border-radius: 6px; background: #e2e8f0;">
+            <div class="progress-bar"
+                 [ngClass]="p.flow?.lifecyclePhaseKey === 'REJECTED' ? 'bg-danger' : (p.flow?.overallPercentage >= 100 ? 'bg-success' : 'bg-primary')"
+                 role="progressbar"
+                 [style.width.%]="p.flow?.overallPercentage || 0">
+            </div>
+          </div>
+          <span class="badge font-weight-bold px-2 py-1"
+                [ngClass]="p.flow?.lifecyclePhaseKey === 'REJECTED' ? 'badge-danger' : (p.flow?.overallPercentage >= 100 ? 'badge-success' : 'badge-primary')">
+            {{p.flow?.overallPercentage || 0}}%
+          </span>
+        </div>
+      </div>
+
+      <!-- Body: 4 Flowchart Phases covering Steps 1 to 16 -->
+      <div class="card-body py-3 px-3">
+        <div class="phase-block mb-3" *ngFor="let ph of p.flow?.phases">
+          <div class="phase-header d-flex flex-wrap justify-content-between align-items-center mb-2">
+            <div>
+              <span class="phase-title">{{ph.title}}</span>
+              <span class="phase-sub text-muted ml-2 d-none d-md-inline">{{ph.subtitle}}</span>
+            </div>
+            <span class="badge badge-light border text-dark font-weight-bold">
+              {{phaseDoneCount(ph.steps)}} / {{ph.steps.length}} पूर्ण
+            </span>
+          </div>
+
+          <div class="flow-grid" [ngClass]="'flow-cols-' + ph.steps.length">
+            <div class="flow-node" *ngFor="let st of ph.steps"
+                 [ngClass]="'node-' + st.state">
+              <div class="node-top d-flex justify-content-between align-items-center mb-1">
+                <div class="d-flex align-items-center" style="gap: 6px;">
+                  <span class="step-num">{{st.step}}</span>
+                  <span class="actor-pill">{{st.actor}}</span>
+                </div>
+                <span class="state-pill">
+                  <i class="fa mr-1"
+                     [ngClass]="st.state === 'completed' ? 'fa-check' : (st.state === 'rejected' ? 'fa-times' : (st.state === 'skipped' ? 'fa-minus' : (st.state === 'active' ? 'fa-spinner' : 'fa-clock')))"></i>
+                  {{st.statusBadge}}
+                </span>
+              </div>
+
+              <div class="node-title" [title]="st.title">{{st.marathiTitle}}</div>
+              <div class="node-detail mt-1">{{st.detailText}}</div>
+
+              <!-- Optional Channel Tags for Step 5 -->
+              <div class="d-flex flex-wrap mt-2" style="gap: 4px;" *ngIf="st.subTags?.length">
+                <span *ngFor="let tag of st.subTags" class="sub-tag" [ngClass]="'sub-' + tag.tone">{{tag.label}}</span>
+              </div>
+
+              <!-- Optional Direct Link on Actionable Nodes -->
+              <div class="mt-2" *ngIf="st.actionRoute && (st.state === 'active' || st.state === 'completed')">
+                <button type="button" class="btn btn-xs btn-link p-0 font-weight-bold" (click)="navigateStepAction(st.actionRoute, p)">
+                  <i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>संबंधित फॉर्म / अहवाल पहा
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Toggle Detailed Financial Breakdown, Receipts, UC PDFs & 6 Readiness Checks -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center pt-2 border-top">
+          <div class="d-flex flex-wrap align-items-center" style="gap: 8px;">
+            <span class="pp-chip" *ngIf="p.flow?.cashbookInfo?.bankName">
+              <i class="fa-solid fa-landmark mr-1"></i>{{p.flow.cashbookInfo.bankName}}
+            </span>
+            <span class="pp-chip" *ngIf="p.flow?.cashbookInfo?.budgetHeads?.length">
+              <i class="fa-solid fa-wallet mr-1"></i>Heads: {{p.flow.cashbookInfo.budgetHeads.join(', ')}}
+            </span>
+            <span class="pp-chip" *ngIf="p.flow?.financial?.expectedYears >= 2">
+              <i class="fa-solid fa-forward mr-1"></i>Y2 Available: {{money(p.flow.financial.year2Available)}}
+            </span>
+            <span class="pp-chip" [ngClass]="p.flow?.financial?.year1Locked ? 'chip-amber' : ''">
+              <i class="fa-solid mr-1" [ngClass]="p.flow?.financial?.year1Locked ? 'fa-lock' : 'fa-lock-open'"></i>
+              Year 1: {{p.flow?.financial?.year1Locked ? 'Locked' : 'Open'}}
+            </span>
+          </div>
+
+          <button type="button" class="btn btn-sm btn-outline-primary mt-2 mt-sm-0" (click)="toggleDetails(p.TRAN_NO)">
+            <i class="fa-solid mr-1" [ngClass]="isExpanded(p.TRAN_NO) ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+            {{isExpanded(p.TRAN_NO) ? 'तपशील लपवा' : 'आर्थिक सूत्र, पावत्या, UC व ६ अटी तपशील पहा'}}
+          </button>
+        </div>
+
+        <!-- Expandable Details Drawer -->
+        <div class="pp-drawer mt-3 pt-3 border-top" *ngIf="isExpanded(p.TRAN_NO)">
+          <!-- A. Financial & Carry Forward Strip (Step 10 Formula) -->
+          <div class="mb-3">
+            <h6 class="drawer-heading">
+              <i class="fa-solid fa-calculator mr-1 text-primary"></i>
+              आर्थिक सारांश व Carry-Forward सूत्र (Year 2 Available = Year 2 Sanctioned + Year 1 Unspent)
+            </h6>
+            <div class="fin-grid">
+              <div class="fin-box">
+                <div class="fin-lbl">१ ले वर्ष सँक्शन / प्राप्ती (Y1 Base)</div>
+                <div class="fin-val text-dark">{{money(p.flow?.financial?.year1Sanction)}} / <span class="text-success">{{money(p.flow?.financial?.year1Received)}}</span></div>
+              </div>
+              <div class="fin-box">
+                <div class="fin-lbl">१ ले वर्ष मंजूर खर्च (Accounts)</div>
+                <div class="fin-val text-danger">{{money(p.flow?.financial?.year1Spent)}}</div>
+              </div>
+              <div class="fin-box">
+                <div class="fin-lbl">१ ले वर्ष शिल्लक (Year 1 Unspent)</div>
+                <div class="fin-val text-primary">{{money(p.flow?.financial?.year1Unspent)}}</div>
+              </div>
+              <div class="fin-box">
+                <div class="fin-lbl">२ रे वर्ष सँक्शन (Y2 Sanctioned)</div>
+                <div class="fin-val text-dark">{{money(p.flow?.financial?.year2Sanction)}}</div>
+              </div>
+              <div class="fin-box fin-box-highlight">
+                <div class="fin-lbl">२ रे वर्ष उपलब्ध निधी (Year 2 Available)</div>
+                <div class="fin-val text-success">{{money(p.flow?.financial?.year2Available)}}</div>
+              </div>
+              <div class="fin-box">
+                <div class="fin-lbl">एकूण खर्च / एकूण शिल्लक (Net)</div>
+                <div class="fin-val text-dark">{{money(p.flow?.financial?.totalExpenditure)}} / <span class="text-primary">{{money(p.flow?.financial?.unspentBalance)}}</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- B. Installment Receipts & Generated UC/Statement PDFs -->
+          <div class="row mb-3">
+            <div class="col-lg-8 mb-2 mb-lg-0">
+              <h6 class="drawer-heading">
+                <i class="fa-solid fa-receipt mr-1 text-success"></i>
+                कॅशियर हप्ता नोंदी (cash1234 — Installment 1 व Installment 2 पावत्या)
+              </h6>
+              <div class="table-responsive" *ngIf="p.flow?.payments?.length; else noPaymentsTpl">
+                <table class="table table-sm table-bordered mb-0 bg-white">
+                  <thead class="thead-light">
+                    <tr>
+                      <th>हप्ता (Installment)</th>
+                      <th>पावती क्र.</th>
+                      <th>पावती दिनांक</th>
+                      <th class="text-right">जमा रक्कम</th>
+                      <th>नोंदणीकर्ता</th>
+                      <th class="text-center">पावती दस्तऐवज</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let pay of p.flow.payments; let idx = index">
+                      <td class="font-weight-bold">Installment {{idx + 1}} (Year {{idx === 0 ? 1 : 2}})</td>
+                      <td class="text-primary font-weight-bold">{{pay.RECEIPT_NO || '-'}}</td>
+                      <td>{{formatDate(pay.RECEIPT_DATE || pay.DATE || pay.SYSADD_DATETIME)}}</td>
+                      <td class="text-right font-weight-bold text-success">{{money(pay.DEPOSIT_AMOUNT)}}</td>
+                      <td>{{pay.USER_NAME || 'cash1234'}}</td>
+                      <td class="text-center">
+                        <button *ngIf="pay.RECEIPT_ATTACHMENT" class="btn btn-xs btn-outline-primary py-0 px-2" (click)="openDocPreview(pay.RECEIPT_ATTACHMENT, 'पावती दस्तऐवज (Installment ' + (idx + 1) + ')')">
+                          <i class="fa fa-eye mr-1"></i>पावती पहा
+                        </button>
+                        <span *ngIf="!pay.RECEIPT_ATTACHMENT" class="text-muted small">-</span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <ng-template #noPaymentsTpl>
+                <div class="p-2 border rounded bg-light text-muted small">अद्याप कोणतीही हप्ता पावती नोंदवलेली नाही.</div>
+              </ng-template>
+            </div>
+
+            <div class="col-lg-4">
+              <h6 class="drawer-heading">
+                <i class="fa-solid fa-file-pdf mr-1 text-danger"></i>
+                UC व Statement of Expenditure दस्तऐवज
+              </h6>
+              <div class="p-2 border rounded bg-light d-flex flex-column" style="gap: 6px;">
+                <button *ngIf="p.flow?.ucSummary?.firstUcPdf" class="btn btn-xs btn-outline-success text-left" (click)="openDocPreview(p.flow.ucSummary.firstUcPdf, '1st Year Utilization Certificate')">
+                  <i class="fa-solid fa-file-pdf mr-1"></i>1st Year UC PDF पहा
+                </button>
+                <button *ngIf="p.flow?.ucSummary?.firstExpPdf" class="btn btn-xs btn-outline-success text-left" (click)="openDocPreview(p.flow.ucSummary.firstExpPdf, '1st Year Statement of Expenditure')">
+                  <i class="fa-solid fa-file-pdf mr-1"></i>1st Year Statement of Expenditure पहा
+                </button>
+                <button *ngIf="p.flow?.ucSummary?.secondUcPdf" class="btn btn-xs btn-outline-success text-left" (click)="openDocPreview(p.flow.ucSummary.secondUcPdf, '2nd Year Utilization Certificate')">
+                  <i class="fa-solid fa-file-pdf mr-1"></i>2nd Year UC PDF पहा
+                </button>
+                <button *ngIf="p.flow?.ucSummary?.secondExpPdf" class="btn btn-xs btn-outline-success text-left" (click)="openDocPreview(p.flow.ucSummary.secondExpPdf, '2nd Year Statement of Expenditure')">
+                  <i class="fa-solid fa-file-pdf mr-1"></i>2nd Year Statement of Expenditure पहा
+                </button>
+                <div *ngFor="let ya of p.flow?.yearlyAttachments; let i = index">
+                  <button *ngIf="ya.ATTACH_PATH" class="btn btn-xs btn-outline-primary text-left w-100" (click)="openDocPreview(ya.ATTACH_PATH, 'वार्षिक अहवाल जोडपत्र #' + (i + 1))">
+                    <i class="fa-solid fa-paperclip mr-1"></i>Yearly Report Attachment #{{i + 1}}
+                  </button>
+                </div>
+                <div *ngIf="!p.flow?.ucSummary?.firstUcPdf && !p.flow?.ucSummary?.firstExpPdf && !p.flow?.ucSummary?.secondUcPdf && !p.flow?.ucSummary?.secondExpPdf && !p.flow?.yearlyAttachments?.length" class="text-muted small">
+                  अद्याप UC किंवा Statement PDF तयार केलेली नाही.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- C. Step 14 (6 Readiness Conditions) & Step 15-16 Actions -->
+          <div>
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+              <h6 class="drawer-heading mb-0">
+                <i class="fa-solid fa-clipboard-check mr-1 text-info"></i>
+                Final Completion Readiness Check (६ अटी तपासणी) व प्रकल्प समाप्ती (Steps 14–16)
+              </h6>
+              <div class="d-flex flex-wrap" style="gap: 6px;">
+                <button *ngFor="let fa of p.flow?.finalAttachments; let fi = index" class="btn btn-xs btn-success" (click)="openDocPreview(fa.ATTACH_PATH, 'Final Completion Report PDF #' + (fi + 1))">
+                  <i class="fa-solid fa-file-pdf mr-1"></i>Final Completion PDF #{{fi + 1}}
+                </button>
+                <button class="btn btn-xs btn-primary" (click)="openCompletionPage(p.TRAN_NO)">
+                  <i class="fa-solid fa-flag-checkered mr-1"></i>Completion Report उघडा
+                </button>
+                <button class="btn btn-xs btn-outline-primary" (click)="openPiHistory(p)">
+                  <i class="fa-solid fa-clock-rotate-left mr-1"></i>PI All History
+                </button>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-md-4 col-sm-6 mb-2" *ngFor="let c of p.flow?.checklist; let ci = index">
+                <div class="readiness-box h-100" [ngClass]="c.done ? 'ready-done' : 'ready-pending'">
+                  <div class="font-weight-bold small" [ngClass]="c.done ? 'text-success' : 'text-warning'">
+                    <i class="fa-solid mr-1" [ngClass]="c.done ? 'fa-circle-check' : 'fa-clock'"></i>
+                    {{ci + 1}}. {{c.label}}
+                  </div>
+                  <div class="text-muted mt-1" style="font-size: 11px;">{{c.detail}}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Document / Receipt Preview Modal -->
+  <app-modal-basic #receiptModal [dialogClass]="'modal-lg'">
+    <div class="app-modal-header">
+      <h4 class="modal-title">{{activeDocTitle}}</h4>
+      <button type="button" class="close basic-close" (click)="receiptModal.hide()">
+        <span aria-hidden="true">&times;</span>
+      </button>
+    </div>
+    <div class="app-modal-body">
+      <div class="text-right mb-2" *ngIf="activeReceiptRawUrl">
+        <a [href]="activeReceiptRawUrl" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">
+          <i class="fa fa-external-link mr-1"></i>नवीन टॅबमध्ये उघडा
+        </a>
+      </div>
+      <div class="embed-responsive" style="padding-bottom: 60%;" *ngIf="safeReceiptUrl">
+        <embed [src]="safeReceiptUrl" width="100%" height="100%" />
+      </div>
+    </div>
+  </app-modal-basic>
+</div>

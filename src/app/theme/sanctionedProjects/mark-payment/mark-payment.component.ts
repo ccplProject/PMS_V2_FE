@@ -22,7 +22,7 @@ import { OpenBudgetHeadService } from '../open-budget-head/open-budget-head.serv
 // For fetching values from backend
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { DocumentDropdownService } from 'src/app/shared/Dropdown/DocumentDropdown.service';
-import * as moment from 'moment';
+import moment from 'moment';
 
 import { withFileToken } from 'src/app/shared/file-url';
 interface MARKPAY {
@@ -437,6 +437,10 @@ export class MarkPaymentComponent implements OnInit {
   proposeDoc
   proposeDoc2
   AddDate
+  existingPayments: any[] = [];
+  totalSanctionedAmt = 0;
+  totalReceivedAmt = 0;
+  remainingBalanceAmt = 0;
   //Method for append data into fields
   editClickHandler(id) {
 
@@ -453,6 +457,15 @@ export class MarkPaymentComponent implements OnInit {
       this.proposeDoc = data.proposalAttachment
       this.proposeDoc1 = data.fundingAgencyAttach
       this.proposeDoc2 = data.fundingAgency
+      this.existingPayments = data.paymentTran || [];
+      const toNum = (v: any) => { const x = Number(String(v ?? '0').replace(/,/g, '')); return isFinite(x) ? x : 0; };
+      const sancRows = data.sancamount || [];
+      const sumYr = sancRows.reduce((s: number, r: any) => s + toNum(r.SANCTION_YEAR_AMOUNT), 0);
+      const maxTot = sancRows.reduce((m: number, r: any) => Math.max(m, toNum(r.TOTAL_SANCTION_AMT)), 0);
+      const budTot = (data.SanctionBudgetTran || []).reduce((s: number, r: any) => s + toNum(r.ITEM_SANC_COST || r.ITEM_COST), 0);
+      this.totalSanctionedAmt = Math.max(sumYr, maxTot) || budTot || toNum(data.TRAN_AMOUNT);
+      this.totalReceivedAmt = this.existingPayments.reduce((s: number, r: any) => s + toNum(r.DEPOSIT_AMOUNT), 0);
+      this.remainingBalanceAmt = Math.max(0, this.totalSanctionedAmt - this.totalReceivedAmt);
       // this.budgetHeadName = data.proposedBudget
       this.angForm.patchValue({
         'name': data.SHORT_NAME,
@@ -602,7 +615,7 @@ export class MarkPaymentComponent implements OnInit {
     this.angForm.controls["schemeName"].reset();
     this.angForm.controls["fundAgency"].reset();
     this.angForm.controls["duration"].reset();
-    this.child.resetForm();
+    this.child?.resetForm();
   }
   ngAfterViewInit(): void {
     // this.myInputField.nativeElement.focus();

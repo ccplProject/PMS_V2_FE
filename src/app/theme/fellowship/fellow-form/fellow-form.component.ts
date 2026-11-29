@@ -27,7 +27,7 @@ import { FundingAgencyDropdownService } from 'src/app/shared/Dropdown/FundingAge
 import { SelectSubHeadDropdownService } from 'src/app/shared/Dropdown/SelectSubHead.dropdown.service';
 import { SelectHeadDropdownService } from 'src/app/shared/Dropdown/SelectHead.dropdown.service';
 import { DocumentDropdownService } from "../../../shared/Dropdown/DocumentDropdown.service";
-import * as moment from 'moment';
+import moment from 'moment';
 import { TreeviewModule } from 'ngx-treeview';
 import { withFileToken } from 'src/app/shared/file-url';
 // datatable Properties for datatable response

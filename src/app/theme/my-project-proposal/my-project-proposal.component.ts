@@ -15,7 +15,7 @@ import {
   import { HttpClient } from "@angular/common/http";
   // API
   import { environment } from "../../../environments/environment";
-  import * as moment from "moment";
+  import moment from "moment";
   import {
     ActivatedRoute,
     NavigationEnd,

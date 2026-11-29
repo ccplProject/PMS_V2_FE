@@ -161,7 +161,7 @@ export class ApprovedProposalComponent implements OnInit {
             });
 
         } else if (result.employee[0].empRole.CODE == 7) {
-          dataTableParameters['filterData'] = result.department.CODE
+          dataTableParameters['filterData'] = result.department?.CODE || result.DPT_CODE
           this.http
             .post<DataTableResponse>(
               this.url + '/proposal/loadApprovedRejectHod',

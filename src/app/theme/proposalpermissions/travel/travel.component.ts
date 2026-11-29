@@ -1,5 +1,5 @@
 import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
-import { Subject } from 'rxjs';
+import { Subject, forkJoin, of } from 'rxjs';
 // Creating and maintaining form fields with validation 
 import { UntypedFormGroup, UntypedFormBuilder, Validators, FormControl } from '@angular/forms';
 // Displaying Sweet Alert
@@ -20,11 +20,11 @@ import { SchemeDropdownService } from 'src/app/shared/Dropdown/SchemeName.dropdo
 import { FundingAgencyDropdownService } from 'src/app/shared/Dropdown/FundingAgency.dropdown.service';
 import { SelectHeadDropdownService } from 'src/app/shared/Dropdown/SelectHead.dropdown.service';
 import { SelectSubHeadDropdownService } from 'src/app/shared/Dropdown/SelectSubHead.dropdown.service';
-import * as moment from 'moment';
+import moment from 'moment';
 import { DocumentDropdownService } from "../../../shared/Dropdown/DocumentDropdown.service";
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { NewProposalService } from '../../my-project-proposal/new-proposal/new-proposal.service';
-import { checkProjectYearLock, calculateCarryForward } from 'src/app/shared/project-lock.util';
+import { checkProjectYearLock, calculateCarryForward, resolveBudgetSummary } from 'src/app/shared/project-lock.util';
 
 
 import { withFileToken } from 'src/app/shared/file-url';
@@ -75,7 +75,7 @@ export class TravelComponent implements OnInit {
   selectbankdetail: number;
   selectprojincharge: number;
   selectmodepurchase: number;
-  startdate: null
+  startdate: Date | null = null;
   Types = [
     { id: 1, name: "Recurring" },
     { id: 2, name: "Non Recurring" },
@@ -262,10 +262,17 @@ export class TravelComponent implements OnInit {
     this.angForm.controls['duration'].disable()
   }
   UpdateButton: boolean = false
+  isSubmitting: boolean = false
+  isUpdating: boolean = false
+  hasPendingTravel: boolean = false
   // Method to insert data into database through NestJS
   submit(event) {
-    debugger;
-    event.preventDefault();
+    if (event) {
+      event.preventDefault();
+    }
+    if (this.isSubmitting || this.hasPendingTravel) {
+      return;
+    }
     if (checkProjectYearLock(this.proposalData)) {
       return;
     }
@@ -284,23 +291,29 @@ export class TravelComponent implements OnInit {
     };
 
     if (this.multitravel.length != 0) {
+      this.isSubmitting = true;
       this._RequestTravelPermissionService.postData(dataToSend).subscribe({
         next: (data1) => {
+          this.isSubmitting = false;
           Swal.fire('Success!', 'Data Added Successfully!', 'success');
           this.router.navigateByUrl('/proposalpermissions/pendingTravelPermission');
           this.formSubmitted = false;
           this.resetForm();
         },
         error: (error) => {
+          this.isSubmitting = false;
           console.error('Error occurred:', error);
 
-          if (error.status === 500) {
+          if (error.status === 400 && error.error?.message) {
+            Swal.fire('Warning!', error.error.message, 'warning');
+            this.router.navigateByUrl('/proposalpermissions/pendingTravelPermission');
+          } else if (error.status === 500) {
             Swal.fire('Success!', 'Data Added Successfully!', 'success');
             this.router.navigateByUrl('/proposalpermissions/pendingTravelPermission');
           } else if (error.status === 0) {
             Swal.fire('Error!', 'Server is unreachable. Please check your network or backend service.', 'error');
           } else {
-            Swal.fire('Error!', `Something went wrong: ${error.message}`, 'error');
+            Swal.fire('Error!', error.error?.message || `Something went wrong: ${error.message}`, 'error');
           }
 
           this.formSubmitted = false;
@@ -313,6 +326,13 @@ export class TravelComponent implements OnInit {
 
 
   update($event) {
+    if ($event) {
+      $event.preventDefault();
+    }
+    if (this.isUpdating) {
+      return;
+    }
+    this.isUpdating = true;
     let data1: any = localStorage.getItem('user');
     let result = JSON.parse(data1);
     let data = this.angForm.value;
@@ -320,16 +340,22 @@ export class TravelComponent implements OnInit {
     data['TravelData'] = this.multitravel
     data['USER_NAME'] = result.USERNAME
     data['EMP_CODE'] = result.EMP_CODE
-    this._newProposal.updateData(data).subscribe(() => {
-      this.router.navigateByUrl("/proposalpermissions/pendingTravelPermission");
-      Swal.fire('Success!', 'Record Updated Successfully !', 'success');
-      this.showButton = true;
-      this.updateShow = false;
-      this.newbtnShow = false;
-
-
-      this.resetForm();
-    })
+    this._newProposal.updateData(data).subscribe({
+      next: () => {
+        this.isUpdating = false;
+        this.router.navigateByUrl("/proposalpermissions/pendingTravelPermission");
+        Swal.fire('Success!', 'Record Updated Successfully !', 'success');
+        this.showButton = true;
+        this.updateShow = false;
+        this.newbtnShow = false;
+        this.resetForm();
+      },
+      error: (err) => {
+        this.isUpdating = false;
+        console.error('Update error:', err);
+        Swal.fire('Error!', 'Update failed', 'error');
+      }
+    });
   }
 
   addNewData() {
@@ -396,103 +422,212 @@ export class TravelComponent implements OnInit {
 
   }
 
-  AddDatatravel() {
-    const formVal = this.angForm.value;
-    let date
-    let date1
-    let amount = (Number(this.angForm.controls['APPROX_EXPENDITURE'].value)).toFixed(2)
-    var object = {
-      TRAVEL_FROM: formVal.TRAVEL_FROM,
-      TRAVEL_TO: formVal.TRAVEL_TO,
-      TRAVEL_MODE_ID: formVal.TRAVEL_MODE_ID,
-      TRAVEL_MODE_NAME: formVal.TRAVEL_MODE_ID,
-      APPROX_EXPENDITURE: amount,
-      TRAVEL_START_DATE: (formVal.TRAVEL_START_DATE == '' || formVal.TRAVEL_START_DATE == 'Invalid date' || formVal.TRAVEL_START_DATE == undefined) ? date = '' : date = moment(formVal.TRAVEL_START_DATE).format('DD/MM/YYYY'),
-      TRAVEL_END_DATE: (formVal.TRAVEL_END_DATE == '' || formVal.TRAVEL_END_DATE == 'Invalid date' || formVal.TRAVEL_END_DATE == undefined) ? date1 = '' : date1 = moment(formVal.TRAVEL_END_DATE).format('DD/MM/YYYY'),
-      COMMENT: formVal.COMMENT,
-      Document: this.imageObject1
+  private formatDateForGrid(val: any): string {
+    if (val === null || val === undefined || val === '' || val === 'Invalid date') {
+      return '';
+    }
+    if (val instanceof Date) {
+      return isNaN(val.getTime()) ? '' : moment(val).format('DD/MM/YYYY');
+    }
+    const raw = String(val).trim();
+    if (!raw || raw.toLowerCase() === 'invalid date') {
+      return '';
+    }
+    const parsedStrict = moment(raw, ['DD/MM/YYYY', 'D/M/YYYY', 'DD-MM-YYYY', 'D-M-YYYY', 'YYYY-MM-DD', moment.ISO_8601], true);
+    if (parsedStrict.isValid()) {
+      return parsedStrict.format('DD/MM/YYYY');
+    }
+    const fallback = moment(val);
+    return fallback.isValid() ? fallback.format('DD/MM/YYYY') : '';
+  }
+
+  private parseDateForPicker(val: any): Date | null {
+    if (val === null || val === undefined || val === '' || val === 'Invalid date') {
+      return null;
+    }
+    if (val instanceof Date) {
+      return isNaN(val.getTime()) ? null : val;
+    }
+    const raw = String(val).trim();
+    if (!raw || raw.toLowerCase() === 'invalid date') {
+      return null;
+    }
+    const parsedStrict = moment(raw, ['DD/MM/YYYY', 'D/M/YYYY', 'DD-MM-YYYY', 'D-M-YYYY', 'YYYY-MM-DD', moment.ISO_8601], true);
+    if (parsedStrict.isValid()) {
+      return parsedStrict.toDate();
+    }
+    const fallback = moment(val);
+    return fallback.isValid() ? fallback.toDate() : null;
+  }
+
+  private normalizeTravelModes(rawModes: any): any[] {
+    const modeList: any[] = Array.isArray(this.modeoftravel) ? this.modeoftravel : [];
+    const resolveOne = (entry: any) => {
+      if (entry === null || entry === undefined) return null;
+      if (typeof entry === 'object') {
+        const entryCode = entry.CODE ?? entry.id;
+        const entryName = String(entry.NAME ?? entry.name ?? '').toLowerCase();
+        const matched = modeList.find((m: any) => {
+          const mCode = m?.CODE ?? m?.id;
+          const mName = String(m?.NAME ?? m?.name ?? '').toLowerCase();
+          return (entryCode != null && mCode == entryCode) || (!!entryName && mName === entryName);
+        });
+        return matched || entry;
+      }
+      const token = String(entry).trim();
+      if (!token) return null;
+      const byMatch = modeList.find((m: any) => {
+        const mCode = m?.CODE ?? m?.id;
+        const mName = String(m?.NAME ?? m?.name ?? '').toLowerCase();
+        return String(mCode) === token || mName === token.toLowerCase();
+      });
+      return byMatch || { CODE: token, NAME: token };
     };
 
-    console.log("Object ", object)
+    if (Array.isArray(rawModes)) {
+      return rawModes.map(resolveOne).filter(Boolean);
+    }
+    if (typeof rawModes === 'string') {
+      return rawModes.split(',').map(resolveOne).filter(Boolean);
+    }
+    const single = resolveOne(rawModes);
+    return single ? [single] : [];
+  }
+
+  AddDatatravel() {
+    const formVal = this.angForm.value;
+    const modes = this.normalizeTravelModes(formVal.TRAVEL_MODE_ID?.length ? formVal.TRAVEL_MODE_ID : this.ngTravel);
+    const startStr = this.formatDateForGrid(formVal.TRAVEL_START_DATE || this.startdate);
+    const endStr = this.formatDateForGrid(formVal.TRAVEL_END_DATE);
+    const amount = (Number(this.angForm.controls['APPROX_EXPENDITURE'].value || 0)).toFixed(2);
+
     if (formVal.TRAVEL_FROM == "" || formVal.TRAVEL_FROM == null) {
       Swal.fire("Warning!", "Please Insert Mandatory Record for Start Travel Plan", "info");
+      return;
     }
-    else if (formVal.TRAVEL_TO == "" || formVal.TRAVEL_TO == null) {
+    if (formVal.TRAVEL_TO == "" || formVal.TRAVEL_TO == null) {
       Swal.fire("Warning!", "Please Insert Mandatory Record for End Travel Plan", "info");
+      return;
     }
-    else if (formVal.TRAVEL_MODE_ID == "" || formVal.TRAVEL_MODE_ID == null) {
+    if (!modes.length) {
       Swal.fire("Warning!", "Please Insert Mandatory Record for Mode of Travelling", "info");
+      return;
     }
-    else if (formVal.APPROX_EXPENDITURE == "" || formVal.APPROX_EXPENDITURE == null) {
+    if (formVal.APPROX_EXPENDITURE == "" || formVal.APPROX_EXPENDITURE == null) {
       Swal.fire("Warning!", "Please Insert Mandatory Record for  Approx Expenditure", "info");
-    } else {
-      const usableBal = Number(this.angForm.controls['UsableBalance']?.value || this.angForm.controls['ReceivedAmount']?.value || this.angForm.controls['SanctionedAmount']?.value || 0);
-      const currentGridTotal = this.multitravel.reduce((s, it) => s + Number(it.APPROX_EXPENDITURE || 0), 0);
-      const expCost = Number(formVal.APPROX_EXPENDITURE || 0);
-      if (usableBal > 0 && (currentGridTotal + expCost) > usableBal) {
-        Swal.fire({
-          icon: 'warning',
-          title: 'मर्यादा ओलांडली!',
-          text: 'मागणी केलेली रक्कम मंजूर रकमेपेक्षा जास्त आहे. कृपया मंजूर रकमेच्या मर्यादेतच मागणी भरा.',
-          confirmButtonText: 'ठीक आहे',
-          confirmButtonColor: '#e0a030'
-        });
-        return;
-      }
-      if (formVal.TRAVEL_START_DATE == "" || formVal.TRAVEL_START_DATE == null || formVal.TRAVEL_START_DATE == undefined) {
-        Swal.fire("Warning!", "Please Insert Mandatory Record for Start Date", "info");
-        return;
-      }
-      if (formVal.TRAVEL_END_DATE == "" || formVal.TRAVEL_END_DATE == null || formVal.TRAVEL_END_DATE == undefined) {
-        Swal.fire("Warning!", "Please Insert Mandatory Record for End Date", "info");
-        return;
-      }
-      this.multitravel.push(object);
-      this.resettravel();
+      return;
+    }
+    const usableBal = Number(this.angForm.controls['usablebalance']?.value || this.angForm.controls['receivedamt']?.value || this.angForm.controls['sanctionamt']?.value || 0);
+    const currentGridTotal = this.multitravel.reduce((s, it) => s + Number(it.APPROX_EXPENDITURE || 0), 0);
+    const expCost = Number(formVal.APPROX_EXPENDITURE || 0);
+    if (usableBal > 0 && (currentGridTotal + expCost) > usableBal) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'मर्यादा ओलांडली!',
+        text: 'मागणी केलेली रक्कम मंजूर रकमेपेक्षा जास्त आहे. कृपया मंजूर रकमेच्या मर्यादेतच मागणी भरा.',
+        confirmButtonText: 'ठीक आहे',
+        confirmButtonColor: '#e0a030'
+      });
+      return;
+    }
+    if (!startStr) {
+      Swal.fire("Warning!", "Please Insert Mandatory Record for Start Date", "info");
+      return;
+    }
+    if (!endStr) {
+      Swal.fire("Warning!", "Please Insert Mandatory Record for End Date", "info");
+      return;
     }
 
+    const object = {
+      TRAVEL_FROM: formVal.TRAVEL_FROM,
+      TRAVEL_TO: formVal.TRAVEL_TO,
+      TRAVEL_MODE_ID: modes,
+      TRAVEL_MODE_NAME: modes,
+      APPROX_EXPENDITURE: amount,
+      TRAVEL_START_DATE: startStr,
+      TRAVEL_END_DATE: endStr,
+      COMMENT: formVal.COMMENT,
+      Document: [...(this.imageObject1 || [])]
+    };
+
+    this.multitravel.push(object);
+    this.resettravel();
   }
 
   edittravel(id) {
+    const row = this.multitravel[id];
+    if (!row) return;
     this.nomineeIndex = id;
-    this.nomineeID = this.multitravel[id].id;
+    this.nomineeID = row.id;
     this.nomineeTrue = true;
     this.showbtn = false;
     this.editbutton = true;
     this.updateshowbtn = true;
-    this.ngTravel = this.multitravel[id].TRAVEL_MODE_ID
+
+    const modes = this.normalizeTravelModes(
+      Array.isArray(row.TRAVEL_MODE_NAME) && row.TRAVEL_MODE_NAME.length
+        ? row.TRAVEL_MODE_NAME
+        : row.TRAVEL_MODE_ID
+    );
+    const startDateObj = this.parseDateForPicker(row.TRAVEL_START_DATE);
+    const endDateObj = this.parseDateForPicker(row.TRAVEL_END_DATE);
+
+    this.startdate = startDateObj;
+    if (startDateObj) {
+      this.onValueChange(startDateObj);
+    }
+    this.ngTravel = modes;
+    this.imageObject1 = Array.isArray(row.Document) ? [...row.Document] : [];
+
     this.angForm.patchValue({
-      TRAVEL_FROM: this.multitravel[id].TRAVEL_FROM,
-      TRAVEL_TO: this.multitravel[id].TRAVEL_TO,
-      TRAVEL_MODE_ID: this.multitravel[id].TRAVEL_MODE_NAME,
-      APPROX_EXPENDITURE: this.multitravel[id].APPROX_EXPENDITURE,
-      TRAVEL_START_DATE: this.multitravel[id].TRAVEL_START_DATE,
-      TRAVEL_END_DATE: this.multitravel[id].TRAVEL_END_DATE,
-      COMMENT: this.multitravel[id].COMMENT,
-      Document: this.multitravel[id].Document,
+      TRAVEL_FROM: row.TRAVEL_FROM || '',
+      TRAVEL_TO: row.TRAVEL_TO || '',
+      TRAVEL_MODE_ID: modes,
+      APPROX_EXPENDITURE: row.APPROX_EXPENDITURE ?? '',
+      TRAVEL_START_DATE: startDateObj,
+      TRAVEL_END_DATE: endDateObj,
+      COMMENT: row.COMMENT || '',
     });
   }
 
   updateDatatravel() {
-    let date
-    let date1
-    let index = this.nomineeIndex;
-    this.showbtn = false;
-    this.updateshowbtn = true;
-    // this.updateshowbtn = true;
-    const formVal = this.angForm.value;
-    var object = {
-      TRAVEL_FROM: formVal.TRAVEL_FROM,
-      TRAVEL_TO: formVal.TRAVEL_TO,
-      TRAVEL_MODE_ID: formVal.TRAVEL_MODE_ID.CODE,
-      TRAVEL_MODE_NAME: formVal.TRAVEL_MODE_ID.NAME,
-      APPROX_EXPENDITURE: formVal.APPROX_EXPENDITURE,
-      TRAVEL_START_DATE: (formVal.TRAVEL_START_DATE == '' || formVal.TRAVEL_START_DATE == 'Invalid date' || formVal.TRAVEL_START_DATE == undefined) ? date = '' : date = moment(formVal.TRAVEL_START_DATE).format('DD/MM/YYYY'),
-      TRAVEL_END_DATE: (formVal.TRAVEL_END_DATE == '' || formVal.TRAVEL_END_DATE == 'Invalid date' || formVal.TRAVEL_END_DATE == undefined) ? date1 = '' : date1 = moment(formVal.TRAVEL_END_DATE).format('DD/MM/YYYY'), COMMENT: formVal.COMMENT,
-      Document: this.imageObject1,
-      id: this.nomineeID
+    const index = this.nomineeIndex;
+    if (index === null || index === undefined || !this.multitravel[index]) {
+      return;
     }
-    const usableBal = Number(this.angForm.controls['UsableBalance']?.value || this.angForm.controls['ReceivedAmount']?.value || this.angForm.controls['SanctionedAmount']?.value || 0);
+    const existingRow = this.multitravel[index];
+    const formVal = this.angForm.value;
+    const modes = this.normalizeTravelModes(formVal.TRAVEL_MODE_ID?.length ? formVal.TRAVEL_MODE_ID : this.ngTravel);
+    const startStr = this.formatDateForGrid(formVal.TRAVEL_START_DATE || this.startdate || existingRow.TRAVEL_START_DATE);
+    const endStr = this.formatDateForGrid(formVal.TRAVEL_END_DATE || existingRow.TRAVEL_END_DATE);
+
+    if (formVal.TRAVEL_FROM == "" || formVal.TRAVEL_FROM == null) {
+      Swal.fire("Warning!", "Please Insert Mandatory Record for Start Travel Plan", "info");
+      return;
+    }
+    if (formVal.TRAVEL_TO == "" || formVal.TRAVEL_TO == null) {
+      Swal.fire("Warning!", "Please Insert Mandatory Record for End Travel Plan", "info");
+      return;
+    }
+    if (!modes.length) {
+      Swal.fire("Warning!", "Please Insert Mandatory Record for Mode of Travelling", "info");
+      return;
+    }
+    if (formVal.APPROX_EXPENDITURE == "" || formVal.APPROX_EXPENDITURE == null) {
+      Swal.fire("Warning!", "Please Insert Mandatory Record for Approx Expenditure", "info");
+      return;
+    }
+    if (!startStr) {
+      Swal.fire("Warning!", "Please Insert Mandatory Record for Start Date", "info");
+      return;
+    }
+    if (!endStr) {
+      Swal.fire("Warning!", "Please Insert Mandatory Record for End Date", "info");
+      return;
+    }
+
+    const usableBal = Number(this.angForm.controls['usablebalance']?.value || this.angForm.controls['receivedamt']?.value || this.angForm.controls['sanctionamt']?.value || 0);
     const otherGridTotal = this.multitravel.reduce((s, it, idx) => idx === index ? s : s + Number(it.APPROX_EXPENDITURE || 0), 0);
     const expCost = Number(formVal.APPROX_EXPENDITURE || 0);
     if (usableBal > 0 && (otherGridTotal + expCost) > usableBal) {
@@ -505,10 +640,26 @@ export class TravelComponent implements OnInit {
       });
       return;
     }
+
+    const object = {
+      TRAVEL_FROM: formVal.TRAVEL_FROM,
+      TRAVEL_TO: formVal.TRAVEL_TO,
+      TRAVEL_MODE_ID: modes,
+      TRAVEL_MODE_NAME: modes,
+      APPROX_EXPENDITURE: expCost.toFixed(2),
+      TRAVEL_START_DATE: startStr,
+      TRAVEL_END_DATE: endStr,
+      COMMENT: formVal.COMMENT || '',
+      Document: (this.imageObject1 && this.imageObject1.length) ? [...this.imageObject1] : (existingRow.Document || []),
+      id: this.nomineeID
+    };
+
     this.multitravel[index] = object;
     this.resettravel();
     this.showbtn = true;
     this.updateshowbtn = false;
+    this.nomineeIndex = null;
+    this.nomineeTrue = false;
   }
 
   deltravel(id) {
@@ -524,7 +675,16 @@ export class TravelComponent implements OnInit {
     this.angForm.controls['TRAVEL_END_DATE'].reset();
     this.angForm.controls['COMMENT'].reset();
     this.angForm.controls['attachletter'].reset();
-    (document.getElementById("uploadSynopsis") as HTMLInputElement).value = "";
+    this.startdate = null;
+    this.ngTravel = null;
+    this.imageObject1 = [];
+    this.selectedImgArrayDetails = [];
+    this.isImgPreview = false;
+    this.selectedImagePreview = '';
+    const uploadInput = (document.getElementById("uploadSynopsis") || document.getElementById("file0")) as HTMLInputElement | null;
+    if (uploadInput) {
+      uploadInput.value = "";
+    }
   }
 
   //Method for delete data
@@ -634,7 +794,8 @@ export class TravelComponent implements OnInit {
     let me = this;
     let obj = {};
     let selectedObj = {};
-    let file = (event.target as HTMLInputElement).files[0];
+    let file = (event.target as HTMLInputElement)?.files?.[0];
+    if (!file) return;
     let reader = new FileReader();
     reader.readAsDataURL(file);
     reader.onload = async function (ele: any) {
@@ -756,7 +917,6 @@ export class TravelComponent implements OnInit {
   AddDate
   griddata1 = []
   editClickHandler(TRAN_NO) {
-    debugger
     this._newProposal.getFormData(TRAN_NO).subscribe(data => {
       if (checkProjectYearLock(data)) {
         this.router.navigateByUrl('/proposalpermissions/requestTravelPermission');
@@ -765,6 +925,24 @@ export class TravelComponent implements OnInit {
       this.proposalData = data;
       console.log("data in edit", data)
       this.showButton = true;
+
+      this._RequestTravelPermissionService.checkPending(TRAN_NO).subscribe({
+        next: (pendingCheck: any) => {
+          if (pendingCheck && pendingCheck.hasPending) {
+            this.hasPendingTravel = true;
+            this.showButton = false;
+            Swal.fire({
+              title: 'सूचना (Notice)',
+              text: 'या प्रस्तावासाठी प्रवास परवानगी आधीच प्रलंबित आहे (Pending Travel Permission Request already exists).',
+              icon: 'warning',
+              confirmButtonText: 'OK'
+            }).then(() => {
+              this.router.navigateByUrl('/proposalpermissions/pendingTravelPermission');
+            });
+          }
+        },
+        error: (err) => console.log('checkPending error:', err)
+      });
 
       this.backButton = true;
       if (data.CHANNEL_APPROVAL_ALLOCATION == 1) {
@@ -777,7 +955,6 @@ export class TravelComponent implements OnInit {
       this.updateID = data.TRAN_NO;
       this.AddDate = moment(data.SYSADD_DATETIME).format('DD/MM/YYYY');
 
-
       this.angForm.patchValue({
         'name': data.SHORT_NAME,
         'department': data.DEPT_CODE,
@@ -786,160 +963,126 @@ export class TravelComponent implements OnInit {
         'fundAgency': data.AGENCY_CODE,
         'duration': data.PROJECT_PERIOD,
         'proposedAmt': data.TRAN_AMOUNT,
-      })
+      });
+
       this._SelectHeadDropdown.getselectHeadList().pipe(first()).subscribe((data1) => {
         this.selectHead = data;
-        data1.forEach(element => {
-          if (element.value == 3) {
-            this.travelId = element.value
-          }
-        });
-        data.budgethead.forEach(element => {
-          if (element.ITEM_HEAD_CODE == 3) {
-            this.angForm.patchValue({
-              'budgetHead': element.BUDGET_HEAD,
-            })
-          }
-        })
+        const headList = Array.isArray(data1) ? data1 : [];
+        const travelHead = headList.find((e: any) => e.value == 3 || /travel/i.test(String(e.label || '')));
+        this.travelId = travelHead ? travelHead.value : 3;
 
-        data.SanctionBudgetTran.forEach(element => {
+        this.griddata1 = [];
+        (data.SanctionBudgetTran || []).forEach(element => {
           if (element.ITEM_TYPE == 'Non Recurring') {
             this.griddata1.push(element)
           }
         });
-        data.SanctionBudgetTran.forEach(element => {
+        (data.SanctionBudgetTran || []).forEach(element => {
           if (element.ITEM_TYPE == 'Recurring') {
             this.griddata1.push(element)
           }
         });
 
-        data.SanctionBudgetTran.forEach(element => {
+        const summary = resolveBudgetSummary(data, this.travelId || 3);
+        const sanctionList = Array.isArray(data.SanctionBudgetTran) ? data.SanctionBudgetTran : [];
+        const y1TravelRows = sanctionList.filter((r: any) =>
+          Number(r.ITEM_HEAD_CODE) === Number(this.travelId || 3) &&
+          (String(r.YEAR) === '1' || String(r.YEAR) === '1st Year' || Number(r.PROJECT_YEAR) === 1 || !r.YEAR)
+        );
+        const y2TravelRows = sanctionList.filter((r: any) =>
+          Number(r.ITEM_HEAD_CODE) === Number(this.travelId || 3) &&
+          (String(r.YEAR) === '2' || String(r.YEAR) === '2nd Year' || Number(r.PROJECT_YEAR) === 2)
+        );
+        const y1Sanction = y1TravelRows.reduce((s: number, r: any) => s + (Number(r.ITEM_SANC_COST || r.ITEM_COST) || 0), 0);
+        const y2Sanction = y2TravelRows.reduce((s: number, r: any) => s + (Number(r.ITEM_SANC_COST || r.ITEM_COST) || 0), 0);
 
-          if (element.ITEM_HEAD_CODE == this.travelId) {
+        // Project is in Year 2 ONLY IF Year 1 report is submitted or 2nd installment is recorded or explicitly PROJECT_YEAR >= 2:
+        const hasYear1Report = (data.yearReportTran || []).some((r: any) => Number(r.PROJECT_YEAR) === 1 || !r.PROJECT_YEAR);
+        const hasInstallment2 = (data.paymentTran || []).length >= 2;
+        const isActuallyYear2 = (Number(data.PROJECT_YEAR) >= 2) || (hasYear1Report && hasInstallment2);
 
-            let finYear
-            var sysDate = new Date()
-            var year = sysDate.getFullYear();
-            var month = new Date().getMonth();
-            month > 2 ? finYear = year : finYear = year - 1
-            let yr = finYear + 1
-            var financeYear = finYear + '-' + yr
+        const activeSanction = (!isActuallyYear2 && y1Sanction > 0) ? y1Sanction : summary.sanctionedAmount;
+        const activeReceived = (!isActuallyYear2 && y1Sanction > 0) ? y1Sanction : summary.receivedAmount;
 
-            if (element.YEAR == financeYear) {
-              let amount1 = (Number(this.angForm.controls['budgetHead'].value)).toFixed(2)
-              this.angForm.patchValue({
-
-                'sanctionamt': element.ITEM_SANC_COST_TOTAL,
-                'receivedamt': element.ITEM_SANC_COST
-              })
-            }
-
-
-          } else {
-            this.angForm.patchValue({
-
-              'sanctionamt': element.ITEM_SANC_COST_TOTAL,
-              'receivedamt': element.ITEM_SANC_COST
-            })
-          }
-
+        this.angForm.patchValue({
+          'budgetHead': summary.budgetHead,
+          'sanctionamt': activeSanction.toFixed(2),
+          'receivedamt': activeReceived.toFixed(2)
         });
 
         this._RequestTravelPermissionService.getFormData(TRAN_NO).subscribe(request => {
-          if (request?.length != 0) {
-            let result1 = 0
-            request.forEach(element => {
-              this._RequestTravelPermissionService.getFormData1(Number(element.TRAVEL_NAME_CODE)).subscribe(result => {
-                if (result.length != 0) {
-                  console.log("if part")
-                  // request.forEach(ele => {
-                  if (result.find(data => data['TRAVEL_PERMISSION_ID'] == element['TRAVEL_NAME_CODE'])) {
-                    let id = result.find(data => data['TRAVEL_PERMISSION_ID'] == element['TRAVEL_NAME_CODE'])
-                    result1 = Number(id.ACTUAL_EXPENDITURE) + result1
-                    this.tempres = result1
+          const reqList = Array.isArray(request) ? request : [];
+          if (reqList.length > 0) {
+            const actualCalls = reqList.map((el: any) =>
+              this._RequestTravelPermissionService.getFormData1(Number(el.TRAVEL_NAME_CODE))
+            );
+            forkJoin(actualCalls).subscribe({
+              next: (results: any[]) => {
+                let result1 = 0;
+                reqList.forEach((element: any, idx: number) => {
+                  const resArr = Array.isArray(results[idx]) ? results[idx] : [];
+                  const matched = resArr.find((d: any) => d['TRAVEL_PERMISSION_ID'] == element['TRAVEL_NAME_CODE']);
+                  if (matched) {
+                    result1 += Number(matched.ACTUAL_EXPENDITURE || 0);
                   } else {
-                    result1 = Number(element.APPROX_EXPENDITURE) + result1
-                    this.tempres = result1
+                    result1 += Number(element.APPROX_EXPENDITURE || 0);
                   }
-                  // })
-                  // let sanction = Number(this.angForm.controls['sanctionamt'].value)
-                  // let received = Number(this.angForm.controls['receivedamt'].value)
+                });
+                this.tempres = result1;
 
-                  let sanction = Number(this.angForm.controls['expenditure'].value)
-                  let received = Number(this.angForm.controls['receivedamt'].value)
-                  const cf = calculateCarryForward(data.SanctionBudgetTran, request, this.travelId);
+                if (isActuallyYear2) {
+                  const cf = calculateCarryForward(data.SanctionBudgetTran, reqList, this.travelId);
                   this.carryForwardAmount = cf.carryForwardAmount;
-                  let effectiveReceived = received;
-                  if (this.carryForwardAmount > 0 && cf.year2Sanction > 0) {
-                    effectiveReceived = cf.totalAvailableYear2;
-                  }
-                  this.tempusebal = effectiveReceived - sanction
-
+                  let effectiveReceived = cf.totalAvailableYear2 || (cf.year2Sanction + cf.carryForwardAmount);
+                  this.tempusebal = Math.max(0, effectiveReceived - result1);
                   this.angForm.patchValue({
-                    'expenditure': this.tempres,
-                    'usablebalance': this.tempusebal
-                  })
+                    'sanctionamt': effectiveReceived.toFixed(2),
+                    'receivedamt': effectiveReceived.toFixed(2),
+                    'expenditure': result1.toFixed(2),
+                    'usablebalance': this.tempusebal.toFixed(2)
+                  });
                 } else {
-                  console.log("else part1")
-                  result1 = Number(element.APPROX_EXPENDITURE) + result1
-                  this.tempres = result1
+                  this.carryForwardAmount = 0;
+                  this.tempusebal = Math.max(0, activeReceived - result1);
                   this.angForm.patchValue({
-                    'expenditure': this.tempres
-                  })
-                  let sanction = Number(this.angForm.controls['expenditure'].value)
-                  let received = Number(this.angForm.controls['receivedamt'].value)
-                  const cf = calculateCarryForward(data.SanctionBudgetTran, request, this.travelId);
-                  this.carryForwardAmount = cf.carryForwardAmount;
-                  let effectiveReceived = received;
-                  if (this.carryForwardAmount > 0 && cf.year2Sanction > 0) {
-                    effectiveReceived = cf.totalAvailableYear2;
-                  }
-                  this.tempusebal = effectiveReceived - sanction
-                  this.angForm.patchValue({
-                    'usablebalance': this.tempusebal
-                  })
+                    'expenditure': result1.toFixed(2),
+                    'usablebalance': this.tempusebal.toFixed(2)
+                  });
                 }
-              })
-            })
+              },
+              error: () => {
+                const approxSum = reqList.reduce((s: number, el: any) => s + Number(el.APPROX_EXPENDITURE || 0), 0);
+                this.tempres = approxSum;
+                this.carryForwardAmount = 0;
+                this.tempusebal = Math.max(0, activeReceived - approxSum);
+                this.angForm.patchValue({
+                  'expenditure': approxSum.toFixed(2),
+                  'usablebalance': this.tempusebal.toFixed(2)
+                });
+              }
+            });
           } else {
-            console.log("else part2")
-            const cf = calculateCarryForward(data.SanctionBudgetTran, [], this.travelId);
-            this.carryForwardAmount = cf.carryForwardAmount;
-            let temp = Number(this.angForm.controls['receivedamt'].value || 0);
-            if (this.carryForwardAmount > 0 && cf.year2Sanction > 0) {
-              temp = cf.totalAvailableYear2;
+            if (isActuallyYear2) {
+              const cf = calculateCarryForward(data.SanctionBudgetTran, [], this.travelId);
+              this.carryForwardAmount = cf.carryForwardAmount;
+              let temp = cf.totalAvailableYear2 || (cf.year2Sanction + cf.carryForwardAmount);
+              this.angForm.patchValue({
+                'sanctionamt': temp.toFixed(2),
+                'receivedamt': temp.toFixed(2),
+                'expenditure': '0.00',
+                'usablebalance': temp.toFixed(2)
+              });
+            } else {
+              this.carryForwardAmount = 0;
+              this.angForm.patchValue({
+                'sanctionamt': activeSanction.toFixed(2),
+                'receivedamt': activeReceived.toFixed(2),
+                'expenditure': '0.00',
+                'usablebalance': activeReceived.toFixed(2)
+              });
             }
-            this.angForm.patchValue({
-              'expenditure': '0.00',
-              'usablebalance': temp
-            })
           }
-
-
-          // if (request?.length != 0) {
-          //   let result = 0
-          //   request.forEach(element => {
-          //     result = Number(element.APPROX_EXPENDITURE) + result
-          //     this.tempres = result
-          //   });
-          //   let sanction = Number(this.angForm.controls['sanctionamt'].value)
-          //   let received = Number(this.angForm.controls['receivedamt'].value)
-          //   this.tempusebal = received - this.tempres
-          //   this.angForm.patchValue({
-          //     'expenditure': this.tempres,
-          //     'usablebalance': this.tempusebal
-          //   })
-          //   this.temexp
-          //   this.tempusebal
-          // } else {
-          //   let temp = this.angForm.controls['receivedamt'].value
-          //   this.angForm.patchValue({
-          //     'expenditure': '0.00',
-          //     'usablebalance': temp
-          //   })
-          // }
-
-        })
+        });
       });
 
 
@@ -966,13 +1109,16 @@ export class TravelComponent implements OnInit {
     this.router.navigateByUrl("/proposalpermissions/pendingTravelPermission");
   }
 
-  onValueChange(value: Date): void {
-    let data = value;
-    var year = data.getFullYear();
-    var month = new Date(data).getMonth();
-    var day = new Date(data).getDate();
-    var exe_day = month + 12
-    var nextDate = new Date(year, exe_day, day);
+  onValueChange(value: any): void {
+    const data = this.parseDateForPicker(value);
+    if (!data) {
+      this.maxDate = null;
+      return;
+    }
+    const year = data.getFullYear();
+    const month = data.getMonth();
+    const day = data.getDate();
+    const nextDate = new Date(year, month + 12, day);
     this.maxDate = new Date(nextDate);
   }
 

@@ -1,38 +1,36 @@
 import { Injectable } from '@angular/core';
 import { Observable, throwError } from 'rxjs';
 import { HttpClient } from '@angular/common/http';
-import { catchError, map } from 'rxjs/operators';
+import { catchError } from 'rxjs/operators';
 import Swal from 'sweetalert2';
-import {environment} from '../../../../environments/environment'
+import { environment } from '../../../../environments/environment';
+
 @Injectable()
 export class PrepareProjectCompletionReportService {
-  // Variable for handleError
-  [x: string]: any;
-  // API 
-   url = environment.base_url;
+  url = environment.base_url;
   constructor(private http: HttpClient) { }
 
-  //Insertion Operation
+  getCompletionList(filters: { empCode?: number; deptCode?: number; roleCode?: number }): Observable<any[]> {
+    return this.http.post<any[]>(`${this.url}/project-reports/completionList`, filters).pipe(
+      catchError((error) => {
+        Swal.fire('Error', error?.error?.message || 'Failed to load completion report projects.', 'error');
+        return throwError(() => error);
+      })
+    );
+  }
+
   postData(data: any): Observable<any> {
-    return this.http.post(this.url + '/PrepareProjectCompletionReport/insert', data).pipe(map((res) => res),
-    catchError((error) => {
-      Swal.fire('Please Input Proper Data !');
-      return throwError(error);
-    })
-    )
+    return this.http.post(`${this.url}/project-reports/finalInsert`, data).pipe(
+      catchError((error) => {
+        Swal.fire('Error', error?.error?.message || 'Please Input Proper Data !', 'error');
+        return throwError(() => error);
+      })
+    );
   }
-  // For append data
+
   getFormData(id: any): Observable<any> {
-    return this.http.get(this.url + '/PrepareProjectCompletionReport/' + id).pipe(catchError(this.handleError));
-  }
-  //Updation Operation
-  updateData(data): Observable<any> {
-    return this.http.put(this.url + '/PrepareProjectCompletionReport/update', data);
-  }
-  //Deletion Operation
-  deleteData(id: any): Observable<any> {
-    return this.http.delete(this.url + '/PrepareProjectCompletionReport/delete/' + id).pipe(catchError(this.handleError));
+    return this.http.get(`${this.url}/project-reports/completionStatus/${id}`).pipe(
+      catchError((error) => throwError(() => error))
+    );
   }
 }
-
-

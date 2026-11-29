@@ -1,4 +1,4 @@
-import * as moment from 'moment';
+import moment from 'moment';
 import Swal from 'sweetalert2';
 
 /**
@@ -92,6 +92,118 @@ export function checkProjectYearLock(project: any, customMsg?: string): boolean 
     return true;
   }
   return false;
+}
+
+export interface BudgetSummaryResult {
+  budgetHead: string;
+  sanctionedAmount: number;
+  receivedAmount: number;
+}
+
+/**
+ * Resolves Budget Head, Sanctioned Amount, and Received Amount reliably
+ * across both 1st/2nd year auto-synced proposals (YEAR: '1' / '2') and legacy financial-year records.
+ */
+export function resolveBudgetSummary(
+  proposalData: any,
+  targetHeadCode?: number,
+  targetSubHeadCode?: number,
+  targetYear?: number
+): BudgetSummaryResult {
+  const sanctionRows: any[] = Array.isArray(proposalData?.SanctionBudgetTran) ? proposalData.SanctionBudgetTran : [];
+  const budgetHeadRows: any[] = Array.isArray(proposalData?.budgethead) ? proposalData.budgethead : [];
+  const sancAmountRows: any[] = Array.isArray(proposalData?.sancamount) ? proposalData.sancamount : [];
+  const paymentRows: any[] = Array.isArray(proposalData?.paymentTran) ? proposalData.paymentTran : [];
+
+  const isRealCode = (v: any): boolean => {
+    const s = String(v || '').trim();
+    return !!s && s !== '-' && s !== '1';
+  };
+  const isNonRec = (t: any): boolean => /non[\s-]*rec/i.test(String(t || ''));
+  const rowSanctionCost = (r: any): number =>
+    Number(r?.ITEM_SANC_COST) || Number(r?.ITEM_COST) || Number(r?.ITEM_SANC_COST_TOTAL) || 0;
+
+  let budgetHead = '';
+  if (targetHeadCode != null) {
+    const bhMatch = budgetHeadRows.find(
+      b => Number(b?.ITEM_HEAD_CODE) === Number(targetHeadCode) && isRealCode(b?.BUDGET_HEAD)
+    );
+    if (bhMatch) {
+      budgetHead = String(bhMatch.BUDGET_HEAD).trim();
+    } else {
+      const sbMatch = sanctionRows.find(
+        b => Number(b?.ITEM_HEAD_CODE) === Number(targetHeadCode) && isRealCode(b?.BUDGET_HEAD)
+      );
+      if (sbMatch) budgetHead = String(sbMatch.BUDGET_HEAD).trim();
+    }
+  }
+  if (!budgetHead) {
+    const recBh =
+      budgetHeadRows.find(b => !isNonRec(b?.ITEM_TYPE) && isRealCode(b?.BUDGET_HEAD)) ||
+      sanctionRows.find(b => !isNonRec(b?.ITEM_TYPE) && isRealCode(b?.BUDGET_HEAD));
+    const anyBh =
+      recBh ||
+      budgetHeadRows.find(b => isRealCode(b?.BUDGET_HEAD)) ||
+      sanctionRows.find(b => isRealCode(b?.BUDGET_HEAD));
+    budgetHead = anyBh ? String(anyBh.BUDGET_HEAD).trim() : 'A.2.P.51';
+  }
+
+  let matchedRows =
+    targetHeadCode != null
+      ? sanctionRows.filter(r => Number(r?.ITEM_HEAD_CODE) === Number(targetHeadCode))
+      : [];
+  if (targetSubHeadCode != null && matchedRows.length > 0) {
+    const subMatches = matchedRows.filter(r => Number(r?.ITEM_SUB_HEAD_CODE) === Number(targetSubHeadCode));
+    if (subMatches.length > 0) matchedRows = subMatches;
+  }
+
+  const activeYear = targetYear || Number(proposalData?.PROJECT_YEAR) || 1;
+  const projectDurationYears = Math.ceil((Number(proposalData?.PROJECT_PERIOD) || 12) / 12);
+  const isMultiYearProject = projectDurationYears > 1 || sanctionRows.some(r => {
+    const y = String(r?.YEAR || r?.PROJECT_YEAR || '').trim();
+    return y === '2' || y === '2nd Year';
+  });
+
+  if (isMultiYearProject && matchedRows.length > 0) {
+    const yearMatches = matchedRows.filter(r => {
+      const y = String(r?.YEAR || r?.PROJECT_YEAR || '').trim();
+      return y === String(activeYear) || y === `${activeYear}st Year` || y === `${activeYear}nd Year` || y === `${activeYear}rd Year` || (!y && activeYear === 1);
+    });
+    matchedRows = yearMatches;
+  }
+
+  let sanctionedAmount = 0;
+  if (matchedRows.length > 0) {
+    sanctionedAmount = matchedRows.reduce((s, r) => s + rowSanctionCost(r), 0);
+  } else {
+    const recRows = sanctionRows.filter(r => !isNonRec(r?.ITEM_TYPE));
+    const pool = recRows.length > 0 ? recRows : sanctionRows;
+    sanctionedAmount = pool.reduce((s, r) => s + rowSanctionCost(r), 0);
+    if (sanctionedAmount <= 0 && sancAmountRows.length > 0) {
+      sanctionedAmount = sancAmountRows.reduce(
+        (s, r) => s + (Number(r?.SANCTION_YEAR_AMOUNT) || Number(r?.TOTAL_SANCTION_AMT) || 0),
+        0
+      );
+    }
+    if (sanctionedAmount <= 0) {
+      sanctionedAmount = Number(proposalData?.TRAN_AMOUNT || 0) || 0;
+    }
+  }
+
+  const totalPayments = paymentRows.reduce((s, p) => s + (Number(p?.DEPOSIT_AMOUNT) || 0), 0);
+  let receivedAmount = 0;
+  if (totalPayments > 0) {
+    receivedAmount = sanctionedAmount > 0 ? Math.min(sanctionedAmount, totalPayments) : 0;
+  } else if (matchedRows.length > 0) {
+    receivedAmount = matchedRows.reduce(
+      (s, r) => s + (Number(r?.ITEM_SANC_COST || r?.ITEM_COST || 0) || 0),
+      0
+    );
+  } else {
+    receivedAmount = sanctionedAmount;
+  }
+
+  return { budgetHead, sanctionedAmount, receivedAmount };
 }
 
 /**

@@ -25,9 +25,9 @@ import { FundingAgencyDropdownService } from 'src/app/shared/Dropdown/FundingAge
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { DocumentDropdownService } from 'src/app/shared/Dropdown/DocumentDropdown.service';
 import { NewProposalService } from '../../my-project-proposal/new-proposal/new-proposal.service';
-import * as moment from 'moment';
+import moment from 'moment';
 import { EmployeeRoleDropdownService } from 'src/app/shared/Dropdown/employeeRole-dropdown.service';
-import { checkProjectYearLock, calculateCarryForward } from 'src/app/shared/project-lock.util';
+import { checkProjectYearLock, calculateCarryForward, resolveBudgetSummary } from 'src/app/shared/project-lock.util';
 
 // For fetching values from backend
 
@@ -58,9 +58,9 @@ export class ItemPurchasePermissionComponent implements OnInit {
   showrejectbtn: boolean = true;
   //variable to get Id to update
   updateID: number = 0;
-  selectedType: number;
-  selectedHead: number;
-  selectedSubHead: number;
+  selectedType: any;
+  selectedHead: any;
+  selectedSubHead: any;
   selectequimentQty: number;
   selectedCar: number;
   selectfundingagency: number;
@@ -107,6 +107,9 @@ export class ItemPurchasePermissionComponent implements OnInit {
   duration: any[];
   selectSubHead: any[];
   selectHead: any[];
+  allItemHeads: any[] = [];
+  tempselectHead: any[] = [];
+  griddata1: any[] = [];
   selectmodepurchase: any[];
   obj: any;
   showfield: boolean = false
@@ -173,32 +176,35 @@ export class ItemPurchasePermissionComponent implements OnInit {
     this.angForm.controls['schemeName'].disable()
     this.angForm.controls['fundAgency'].disable()
     this.angForm.controls['duration'].disable()
-    this.angForm.controls['ITEM_TYPE'].disable()
-    this.angForm.controls['ITEM_HEAD_CODE'].disable()
-
 
     this.runTimer();
 
-
     this._newProposal.getData().pipe(first()).subscribe((data) => {
-      let array = []
+      this.allItemHeads = Array.isArray(data) ? data : [];
+    });
+
+    if (this.id) {
       this._newProposal.getFormData(this.id).subscribe(data1 => {
         if (checkProjectYearLock(data1)) {
           this.router.navigateByUrl('/proposalpermissions/requestForItemPurchasePermission');
           return;
         }
         this.proposalData = data1;
-        const res1 = data.filter((page1) => data1.SanctionBudgetTran.find(page2 => page1.CODE === page2.ITEM_HEAD_CODE))
-        res1.forEach(element => {
-          if (element.CODE != 3) {
-            array.push(element)
+        if (!this.griddata1 || this.griddata1.length === 0) {
+          this.griddata1 = (data1.SanctionBudgetTran || []);
+        }
+        const headsMap = new Map();
+        (data1.SanctionBudgetTran || []).forEach((sb: any) => {
+          const code = Number(sb.ITEM_HEAD_CODE);
+          if (code && !headsMap.has(code)) {
+            const name = sb.SanctionBudgetItem?.NAME || sb.ITEM_HEAD_NAME || `Head ${code}`;
+            headsMap.set(code, { CODE: code, NAME: name });
           }
         });
-        this.selectHead = array
-
-      })
-
-    });
+        this.tempselectHead = Array.from(headsMap.values());
+        this.selectHead = this.tempselectHead;
+      });
+    }
     this._newProposal.getMODEData().pipe(first()).subscribe((data) => {
       this.selectmodepurchase = data;
     });
@@ -236,142 +242,242 @@ export class ItemPurchasePermissionComponent implements OnInit {
   }
   hideshowbutton: boolean = false
   hideshowbutton1: boolean = false
+  tempsancdata: any;
+
   getcode1(event) {
-    if (event == 'Recurring') {
-      this.hideshowbutton = true
-      this.hideshowbutton1 = true
+    this.selectHead = [];
+    this.selectSubHead = [];
+    this.ngselectHead = null;
+    this.ngselectSubHead = null;
+
+    let itemType = '';
+    if (typeof event === 'string') {
+      itemType = event;
+    } else if (event?.name) {
+      itemType = event.name;
+    } else if (event?.value) {
+      itemType = event.value;
+    } else if (typeof this.selectedType === 'string') {
+      itemType = this.selectedType;
+    } else if (this.selectedType?.name) {
+      itemType = this.selectedType.name;
     } else {
-      this.hideshowbutton = false
-      this.hideshowbutton1 = true
+      itemType = String(this.angForm.get('ITEM_TYPE')?.value || '');
     }
 
-  }
+    const rawSanction = this.proposalData?.SanctionBudgetTran || this.griddata1 || [];
+    const sanctionedForType = rawSanction.filter(
+      (sb: any) => String(sb.ITEM_TYPE || '').trim().toLowerCase() === String(itemType || '').trim().toLowerCase()
+    );
+    this.tempsancdata = sanctionedForType;
 
+    const candidateHeads = (this.allItemHeads && this.allItemHeads.length > 0) ? this.allItemHeads : (this.tempselectHead || []);
+    const map = new Map();
 
-  getcode(event) {
-    this.ngselectSubHead = null
-    this.angForm.controls['ExpenditureDone'].reset()
-    this.angForm.controls['UsableBalance'].reset()
-    this.showfield = true
-    this._newProposal.getDatasubitem(event.CODE).pipe(first()).subscribe((data) => {
-      this.selectSubHead = data;
+    sanctionedForType.forEach((sb: any) => {
+      const code = Number(sb.ITEM_HEAD_CODE);
+      if (code && !map.has(code)) {
+        const found = candidateHeads.find((h: any) => Number(h.CODE) === code);
+        const name = found?.NAME || sb.SanctionBudgetItem?.NAME || sb.ITEM_HEAD_NAME || `Head ${code}`;
+        map.set(code, { CODE: code, NAME: name });
+      }
     });
 
-    // sanction amount
-    this._newProposal.getFormData(this.id).subscribe(data => {
+    if (map.size === 0 && candidateHeads.length > 0) {
+      candidateHeads.forEach((h: any) => {
+        map.set(Number(h.CODE), h);
+      });
+    }
 
-      data.SanctionBudgetTran.forEach(element => {
+    this.selectHead = Array.from(map.values());
 
-        if (element.ITEM_HEAD_CODE == event.CODE) {
-
-          let finYear
-          var sysDate = new Date()
-          var year = sysDate.getFullYear();
-          var month = new Date().getMonth();
-          month > 2 ? finYear = year : finYear = year - 1
-          let yr = finYear + 1
-          var financeYear = finYear + '-' + yr
-
-          if (element.YEAR == financeYear) {
-            data.budgethead.forEach(element1 => {
-              if (element1.ITEM_HEAD_CODE == event.CODE) {
-                this.angForm.patchValue({
-                  'BudgetHead': element1.BUDGET_HEAD,
-                })
-              }
-            })
-          }
-
-          this.angForm.patchValue({
-            'SanctionedAmount': element.ITEM_COST,
-            'ReceivedAmount': element.ITEM_SANC_COST
-          })
+    if (this.id && itemType) {
+      let obj = {
+        TRAN_NO: this.id,
+        ITEM_TYPE: itemType
+      };
+      this._ItemPurchasePermissionService.getsanitemHead(obj).subscribe(data => {
+        if (data && data.length > 0) {
+          this.tempsancdata = data;
+          data.forEach((d: any) => {
+            const code = Number(d.ITEM_HEAD_CODE);
+            if (code && !this.selectHead.some(sh => Number(sh.CODE) === code)) {
+              const found = candidateHeads.find((h: any) => Number(h.CODE) === code);
+              const name = found?.NAME || d.SanctionBudgetItem?.NAME || d.ITEM_HEAD_NAME || `Head ${code}`;
+              this.selectHead.push({ CODE: code, NAME: name });
+            }
+          });
         }
       });
+    }
+
+    if (itemType === 'Recurring') {
+      this.hideshowbutton = true;
+      this.hideshowbutton1 = true;
+    } else {
+      this.hideshowbutton = false;
+      this.hideshowbutton1 = true;
+    }
+
+    this.angForm.patchValue({
+      'BudgetHead': '',
+      'SanctionedAmount': '',
+      'ReceivedAmount': '',
+      'ExpenditureDone': '',
+      'UsableBalance': ''
+    });
+  }
+
+  getcode(event) {
+    this.selectSubHead = [];
+    this.ngselectSubHead = null;
+    this.tempres = 0;
+    this.tempusebal = 0;
+    this.angForm.controls['ExpenditureDone'].reset();
+    this.angForm.controls['UsableBalance'].reset();
+
+    const headCode = event?.CODE != null
+      ? Number(event.CODE)
+      : (typeof event === 'number' || typeof event === 'string' ? Number(event) : Number(this.angForm.get('ITEM_HEAD_CODE')?.value?.CODE || this.angForm.get('ITEM_HEAD_CODE')?.value));
+
+    if (!headCode || isNaN(headCode)) {
+      this.showfield = false;
+      return;
+    }
+    this.showfield = true;
+
+    let itemType = '';
+    if (typeof this.selectedType === 'string') {
+      itemType = this.selectedType;
+    } else if (this.selectedType?.name) {
+      itemType = this.selectedType.name;
+    } else {
+      itemType = String(this.angForm.get('ITEM_TYPE')?.value || '');
+    }
+
+    const rawSanction = this.proposalData?.SanctionBudgetTran || this.griddata1 || this.tempsancdata || [];
+    const subMap = new Map();
+
+    rawSanction
+      .filter((sb: any) => Number(sb.ITEM_HEAD_CODE) === headCode && (!itemType || String(sb.ITEM_TYPE || '').trim().toLowerCase() === String(itemType || '').trim().toLowerCase()))
+      .forEach((sb: any) => {
+        const code = Number(sb.ITEM_SUB_HEAD_CODE);
+        if (code && !subMap.has(code)) {
+          const name = sb.SanctionBudgetItemSubHead?.NAME || sb.ITEM_SUB_HEAD_NAME || `Sub Head ${code}`;
+          subMap.set(code, { CODE: code, NAME: name, HEAD_ID: headCode });
+        }
+      });
+
+    this.selectSubHead = Array.from(subMap.values());
+
+    this._newProposal.getDatasubitem(headCode).pipe(first()).subscribe((allSub: any[]) => {
+      const list = Array.isArray(allSub) ? allSub : [];
+      if (this.selectSubHead.length === 0) {
+        this.selectSubHead = list;
+      } else {
+        list.forEach((sub: any) => {
+          const code = Number(sub.CODE);
+          if (code && !subMap.has(code)) {
+            subMap.set(code, sub);
+          }
+        });
+        this.selectSubHead = Array.from(subMap.values());
+      }
+    });
+
+    this._newProposal.getFormData(this.id).subscribe(data => {
+      this.proposalData = data;
+      const headSummary = resolveBudgetSummary(data, headCode);
+      if (headSummary.budgetHead) {
+        this.angForm.patchValue({
+          'BudgetHead': headSummary.budgetHead,
+          'SanctionedAmount': headSummary.sanctionedAmount.toFixed(2),
+          'ReceivedAmount': headSummary.receivedAmount.toFixed(2)
+        });
+      }
+    });
+  }
+
+  getcode2(event) {
+    this.angForm.patchValue({
+      'SanctionedAmount': '',
+      'ReceivedAmount': '',
+      'ExpenditureDone': '',
+      'UsableBalance': ''
+    });
+    this.tempres = 0;
+    this.tempusebal = 0;
+
+    const subHeadCode = event?.CODE != null
+      ? Number(event.CODE)
+      : (typeof event === 'number' || typeof event === 'string' ? Number(event) : Number(this.angForm.get('ITEM_SUB_HEAD_CODE')?.value?.CODE || this.angForm.get('ITEM_SUB_HEAD_CODE')?.value));
+
+    if (!subHeadCode || isNaN(subHeadCode)) {
+      return;
+    }
+
+    const headCode = this.ngselectHead?.CODE != null
+      ? Number(this.ngselectHead.CODE)
+      : Number(this.angForm.get('ITEM_HEAD_CODE')?.value?.CODE || this.angForm.get('ITEM_HEAD_CODE')?.value);
+
+    this._newProposal.getFormData(this.id).subscribe(data => {
+      this.proposalData = data;
+      const itemSummary = resolveBudgetSummary(data, headCode, subHeadCode);
+      const sanction = itemSummary.sanctionedAmount;
+      const received = itemSummary.receivedAmount;
+
+      this.angForm.patchValue({
+        'SanctionedAmount': sanction.toFixed(2),
+        'ReceivedAmount': received.toFixed(2)
+      });
+
       this._ItemPurchasePermissionService.getFormData1(data.TRAN_NO).subscribe(request => {
+        const subHeadRequests = (Array.isArray(request) ? request : []).filter(
+          req => Number(req?.ITEM_SUB_HEAD_CODE) === Number(subHeadCode) && Number(req?.STATUS_CODE) !== 2
+        );
 
-        if (request?.length != 0) {
-          let result1 = 0
+        if (subHeadRequests.length !== 0) {
           this._ItemPurchasePermissionService.getFormData2(data.TRAN_NO).subscribe(result => {
-            if (result.length != 0) {
-              request.forEach(element => {
-                if (result.find(data => data['ITEM_HEAD_CODE'] == element['ITEM_HEAD_CODE'])) {
-                  let id = result.find(data => data['ITEM_HEAD_CODE'] == element['ITEM_HEAD_CODE'])
-                  result1 = Number(id.ITEM_COST) + result1
-                  this.tempres = result1
-                } else {
-                  result1 = Number(element.ITEM_COST) + result1
-                  this.tempres = result1
-                }
-              });
-              let sanction = Number(this.angForm.controls['SanctionedAmount'].value)
-              let received = Number(this.angForm.controls['ReceivedAmount'].value)
-              const cf = calculateCarryForward(data.SanctionBudgetTran, request, event.CODE);
-              this.carryForwardAmount = cf.carryForwardAmount;
-              let effectiveReceived = received;
-              if (this.carryForwardAmount > 0 && cf.year2Sanction > 0) {
-                effectiveReceived = cf.totalAvailableYear2;
-              }
-              this.tempusebal = effectiveReceived - this.tempres
-              this.angForm.patchValue({
-                'ExpenditureDone': this.tempres,
-                'UsableBalance': this.tempusebal
-              })
-            } else {
+            const actualRows = Array.isArray(result) ? result : [];
+            let result1 = 0;
 
-              request.forEach(element => {
+            subHeadRequests.forEach(element => {
+              const actualMatch = actualRows.find(
+                row => Number(row?.ITEM_PURCHASE_ID) === Number(element?.CODE) ||
+                  Number(row?.ITEM_SUB_HEAD_CODE) === Number(element?.ITEM_SUB_HEAD_CODE)
+              );
+              result1 += actualMatch ? (Number(actualMatch.ITEM_COST) || 0) : (Number(element?.ITEM_COST) || 0);
+            });
 
-                this._ItemPurchasePermissionService.getFormData1(Number(data.TRAN_NO)).subscribe(result => {
-
-                  if (result.length != 0) {
-                    if (result.find(data => data['ITEM_HEAD_CODE'] == element['ITEM_HEAD_CODE'])) {
-                      // if(element.ITEM_HEAD_CODE == event.CODE)  {
-                      let id = result.find(data => data['ITEM_HEAD_CODE'] == element['ITEM_HEAD_CODE'])
-                      result1 = Number(id.ITEM_COST) + result1
-                      this.tempres = result1
-                    }
-                  } else {
-                    result1 = Number(element.ITEM_COST) + result1
-                    this.tempres = result1
-                  }
-                  let sanction = Number(this.angForm.controls['SanctionedAmount'].value)
-                  let received = Number(this.angForm.controls['ReceivedAmount'].value)
-                  const cf = calculateCarryForward(data.SanctionBudgetTran, request, event.CODE);
-                  this.carryForwardAmount = cf.carryForwardAmount;
-                  let effectiveReceived = received;
-                  if (this.carryForwardAmount > 0 && cf.year2Sanction > 0) {
-                    effectiveReceived = cf.totalAvailableYear2;
-                  }
-                  this.tempusebal = effectiveReceived - this.tempres
-                  this.angForm.patchValue({
-                    'ExpenditureDone': this.tempres,
-                    'UsableBalance': this.tempusebal
-                  })
-                })
-              });
-
+            this.tempres = result1;
+            const cf = calculateCarryForward(data.SanctionBudgetTran, request, headCode);
+            this.carryForwardAmount = cf.carryForwardAmount;
+            let effectiveReceived = received;
+            if (this.carryForwardAmount > 0 && cf.year2Sanction > 0) {
+              effectiveReceived = cf.totalAvailableYear2;
             }
-
-          })
-
-          this.temexp
-          this.tempusebal
+            this.tempusebal = Math.max(0, effectiveReceived - this.tempres);
+            this.angForm.patchValue({
+              'ExpenditureDone': this.tempres.toFixed(2),
+              'UsableBalance': this.tempusebal.toFixed(2)
+            });
+          });
         } else {
-          const cf = calculateCarryForward(data.SanctionBudgetTran, [], event.CODE);
+          this.tempres = 0;
+          const cf = calculateCarryForward(data.SanctionBudgetTran, [], headCode);
           this.carryForwardAmount = cf.carryForwardAmount;
-          let temp = this.angForm.controls['ReceivedAmount'].value
+          let temp = received;
           if (this.carryForwardAmount > 0 && cf.year2Sanction > 0) {
             temp = cf.totalAvailableYear2;
           }
+          this.tempusebal = Math.max(0, temp);
           this.angForm.patchValue({
             'ExpenditureDone': '0.00',
-            'UsableBalance': temp
-          })
+            'UsableBalance': this.tempusebal.toFixed(2)
+          });
         }
-
-      })
-
-    })
+      });
+    });
   }
   counter(i: number) {
     return new Array(i);
@@ -449,6 +555,10 @@ export class ItemPurchasePermissionComponent implements OnInit {
       TravelData: this.multigrid,
       USER_NAME: result.USERNAME,
       EMP_CODE: result.EMP_CODE,
+      AGENCY_CODE: this.proposalData?.AGENCY_CODE || this.ngfundAgency,
+      DEPT_CODE: this.proposalData?.DEPT_CODE,
+      PROJECT_NAME: this.proposalData?.PROJECT_NAME,
+      SHORT_NAME: this.proposalData?.SHORT_NAME
     }
     this._ItemPurchasePermissionService.postData(dataToSend).subscribe(data1 => {
       this.router.navigate(['/proposalpermissions/pendingItemPermission']);
@@ -481,7 +591,6 @@ export class ItemPurchasePermissionComponent implements OnInit {
   statustable: boolean = false
   hodStatus: boolean = false
   hod_status
-  griddata1 = []
   //Method for append data into fields
   editClickHandler(TRAN_NO) {
     let data: any = localStorage.getItem('user');
@@ -491,8 +600,8 @@ export class ItemPurchasePermissionComponent implements OnInit {
     this.newbtnShow = true;
     this._ItemPurchasePermissionService.getItemdata(Number(TRAN_NO)).subscribe(data => {
 
-      this.tran_no = data[0].TRAN_NO
-      if (data.length != 0) {
+      if (data && data.length != 0) {
+        this.tran_no = data[0].TRAN_NO
         if (data[0].HOD_APPROVAL == 0) {
           this.hodStatus = false
         } else {
@@ -528,100 +637,123 @@ export class ItemPurchasePermissionComponent implements OnInit {
           this.UpdateButton = false
         }
 
-        data.forEach(ele => {
-          debugger
-          if (ele.CHANNEL_APPROVAL_ALLOCATION == 1) {
-            this.UpdateButton = false;
-            if (result.employee[0].empRole.APPROV_ACCESS == 1) {
+        const primaryItem = data[0];
+        if (primaryItem.CHANNEL_APPROVAL_ALLOCATION == 1) {
+          this.UpdateButton = false;
+          if (result.employee[0].empRole.APPROV_ACCESS == 1) {
+            this._ItemPurchasePermissionService.getChannelApproveData(primaryItem.CODE).subscribe(res => {
+              const sortedRes = Array.isArray(res)
+                ? res.filter(ele => primaryItem.CODE == ele.ITEM_PURCHASE_PERMISSION_ID).sort((a, b) => Number(a.CODE || 0) - Number(b.CODE || 0))
+                : [];
+              this.channel = sortedRes;
+              const userPriority = Number(result?.employee?.[0]?.empRole?.mstDocFlowMasterRole?.[0]?.Priority || 0);
+              const canActPending = Number(primaryItem.STATUS_CODE) === 0 || Number(primaryItem.STATUS_CODE) === 2;
 
-              this._ItemPurchasePermissionService.getChannelApproveData(data[0].CODE).subscribe(res => {
-              
-                if (res?.length != 0) {
-                  res.forEach(ele => {
-                    if (data[0].CODE == ele.ITEM_PURCHASE_PERMISSION_ID) {
+              if (!canActPending) {
+                this.showChannel = false;
+                this.channelMessage = false;
+                this.showChannel1 = false;
+                this.showButton = false;
+                this.backButton = false;
+                this.backButton1 = true;
+                return;
+              }
 
-                      this.channel.push(ele)
-
-
-
-                      // console.log("Approval Row:", ele.Priority);
-                      if (ele.STATUS_CODE == 1 && (result.employee[0].empRole.mstDocFlowMasterRole[0].Priority == ele.Priority + 1)) {
-
-                        this.ChannelNAME = result.employee[0].empRole.NAME
-                        this.ChannelEmpNAME = result.NAME
-
-                        this.showChannel = true
-                        this.showChannel1 = false
-                        this.showButton = false
-                        this.backButton1 = true
-                      } else if (result.employee[0].empRole.mstDocFlowMasterRole[0].Priority <= 5) {
-                        this.showChannel = false
-                        this.showChannel1 = false
-                        this.showButton = false
-                        this.backButton1 = true
-                      } else if (result.employee[0].empRole.mstDocFlowMasterRole[0].Priority == ele.Priority) {
-                        this.showChannel = false
-                        this.showChannel1 = false
-                        this.showButton = false
-                        this.backButton1 = true
-                      }
-                      else {
-                        this.showChannel = false
-                        this.showChannel1 = false
-                        this.showButton = false
-                        this.backButton1 = true
-                      }
-                    }
-                  })
+              if (sortedRes.length === 0) {
+                if (userPriority == 9) {
+                  this.ChannelNAME = result.employee[0].empRole.NAME;
+                  this.ChannelEmpNAME = result.NAME;
+                  this.showChannel = false;
+                  this.channelMessage = false;
+                  this.showChannel1 = true;
+                  this.showButton = false;
+                  this.backButton = false;
+                  this.backButton1 = true;
                 } else {
-                  if (result.employee[0].empRole.mstDocFlowMasterRole[0].Priority == 9) {
-
-                    this.ChannelNAME = result.employee[0].empRole.NAME
-                    this.ChannelEmpNAME = result.NAME
-
-                    this.showChannel = false
-                    this.channelMessage = false
-                    this.showChannel1 = true
-                    this.showButton = false
-                    this.backButton = false
-                    this.backButton1 = true
-
-                  } else {
-                    this.showChannel = false
-                    this.channelMessage = false
-                    this.showChannel1 = false
-                    this.showButton = false
-                    this.backButton = false
-                    this.backButton1 = true
-                  }
-
+                  this.showChannel = false;
+                  this.channelMessage = false;
+                  this.showChannel1 = false;
+                  this.showButton = false;
+                  this.backButton = false;
+                  this.backButton1 = true;
                 }
+                return;
+              }
 
-              })
+              const lastEle = sortedRes[sortedRes.length - 1];
+              const lastPriority = Number(lastEle.Priority);
+              const lastStatus = Number(lastEle.STATUS_CODE);
 
-            } else {
-              this.showButtonall = true
-              this.showChannel = false
-              this.channelMessage = false
-              // this.showtable = false
-              // this.showtable1 = false
-            }
+              // --- Approval flow priority order ---
+              // Find next expected approver: who has not yet acted and their priority > lastPriority
+              const pendingApprovers = sortedRes.filter(ele => Number(ele.STATUS_CODE) === 0);
+              const nextPendingPriority = pendingApprovers.length > 0
+                ? Math.min(...pendingApprovers.map(ele => Number(ele.Priority)))
+                : null;
 
+              if (userPriority === 9 && lastPriority === 9 && lastStatus === 2) {
+                // Superintendent rejected - show channel for Superintendent (Priority 9) again
+                this.ChannelNAME = result.employee[0].empRole.NAME;
+                this.ChannelEmpNAME = result.NAME;
+                this.showChannel = false;
+                this.showChannel1 = true;
+                this.channelMessage = false;
+                this.showButton = false;
+                this.backButton = false;
+                this.backButton1 = true;
+              } else if (lastStatus === 1 && (userPriority === lastPriority + 1 || userPriority === nextPendingPriority)) {
+                // Last approver approved → show channel for next approver (e.g. Deputy Registrar after Superintendent)
+                this.ChannelNAME = result.employee[0].empRole.NAME;
+                this.ChannelEmpNAME = result.NAME;
+                this.showChannel = true;
+                this.showChannel1 = false;
+                this.channelMessage = false;
+                this.showButton = false;
+                this.backButton = false;
+                this.backButton1 = true;
+              } else if (lastStatus === 2 && (userPriority === lastPriority - 1 || (nextPendingPriority !== null && userPriority === nextPendingPriority))) {
+                // Last approver rejected → pass back to previous approver
+                this.ChannelNAME = result.employee[0].empRole.NAME;
+                this.ChannelEmpNAME = result.NAME;
+                this.showChannel = true;
+                this.showChannel1 = false;
+                this.channelMessage = false;
+                this.showButton = false;
+                this.backButton = false;
+                this.backButton1 = true;
+              } else if (userPriority <= 5 || userPriority === lastPriority) {
+                this.showChannel = false;
+                this.showChannel1 = false;
+                this.showButton = false;
+                this.backButton = false;
+                this.backButton1 = true;
+              } else {
+                this.showChannel = false;
+                this.showChannel1 = false;
+                this.channelMessage = true;
+                this.showButton = false;
+                this.backButton = false;
+                this.backButton1 = true;
+              }
+            });
           } else {
-            if (result.employee[0].empRole.CODE == 2) {
-              this.showButtonall = true
-              this.showButton = false
-              this.UpdateButton = false
-              this.backButton = false
-            } else {
-              this.showButtonall = false
-              this.showButton = false
-              this.UpdateButton = true
-              this.backButton = false
-            }
-            // this.UpdateButton = true;
+            this.showButtonall = true;
+            this.showChannel = false;
+            this.channelMessage = false;
           }
-        })
+        } else {
+          if (result.employee[0].empRole.CODE == 2) {
+            this.showButtonall = true;
+            this.showButton = false;
+            this.UpdateButton = false;
+            this.backButton = false;
+          } else {
+            this.showButtonall = false;
+            this.showButton = false;
+            this.UpdateButton = true;
+            this.backButton = false;
+          }
+        }
 
 
         this.updateID = data[0].TRAN_NO;
@@ -660,35 +792,15 @@ export class ItemPurchasePermissionComponent implements OnInit {
               this.griddata1.push(element)
             }
           });
-          newdata.SanctionBudgetTran.forEach(element => {
-
-            if (element.ITEM_HEAD_CODE == data[0].ITEM_HEAD_CODE) {
-
-              let finYear
-              var sysDate = new Date()
-              var year = sysDate.getFullYear();
-              var month = new Date().getMonth();
-              month > 2 ? finYear = year : finYear = year - 1
-              let yr = finYear + 1
-              var financeYear = finYear + '-' + yr
-
-              if (element.YEAR == financeYear) {
-                newdata.budgethead.forEach(element1 => {
-                  if (element1.ITEM_HEAD_CODE == data[0].ITEM_HEAD_CODE) {
-                    this.angForm.patchValue({
-                      'BudgetHead': element1.BUDGET_HEAD,
-                    })
-                  }
-                  if (element.ITEM_SUB_HEAD_CODE == data[0].ITEM_SUB_HEAD_CODE) {
-                    this.angForm.patchValue({
-                      'SanctionedAmount': element.ITEM_SANC_COST_TOTAL,
-                      'ReceivedAmount': element.ITEM_SANC_COST
-                    })
-                  }
-                })
-              }
-
-            }
+          const itemEditSummary = resolveBudgetSummary(
+            newdata,
+            data[0].ITEM_HEAD_CODE,
+            data[0].ITEM_SUB_HEAD_CODE
+          );
+          this.angForm.patchValue({
+            'BudgetHead': itemEditSummary.budgetHead,
+            'SanctionedAmount': itemEditSummary.sanctionedAmount.toFixed(2),
+            'ReceivedAmount': itemEditSummary.receivedAmount.toFixed(2)
           });
           this._ItemPurchasePermissionService.getFormData1(data[0].TRAN_NO).subscribe(request => {
 
@@ -775,6 +887,43 @@ export class ItemPurchasePermissionComponent implements OnInit {
         })
         this.imageObject = []
         this.selectedImgArrayDetails = []
+      } else {
+        this._newProposal.getFormData(TRAN_NO).subscribe(prop => {
+          if (!prop) return;
+          this.proposalData = prop;
+          this.tran_no = prop.TRAN_NO;
+          this.updateID = prop.TRAN_NO;
+          if (checkProjectYearLock(prop)) {
+            this.router.navigateByUrl('/proposalpermissions/requestForItemPurchasePermission');
+            return;
+          }
+          this.griddata1 = [];
+          (prop.SanctionBudgetTran || []).forEach(element => {
+            if (element.ITEM_TYPE == 'Non Recurring') {
+              this.griddata1.push(element);
+            }
+          });
+          (prop.SanctionBudgetTran || []).forEach(element => {
+            if (element.ITEM_TYPE == 'Recurring') {
+              this.griddata1.push(element);
+            }
+          });
+          this.showButtonall = true;
+          this.showButton = true;
+          this.UpdateButton = false;
+          this.backButton = true;
+          this.angForm.patchValue({
+            'name': prop.SHORT_NAME,
+            'department': prop.DEPT_CODE,
+            'schemeName': prop.SCHEME_CODE,
+            'projectTitle': prop.PROJECT_NAME,
+            'fundAgency': prop.AGENCY_CODE,
+            'duration': prop.PROJECT_PERIOD,
+            'proposedAmt': prop.TRAN_AMOUNT ? Number(prop.TRAN_AMOUNT).toFixed(2) : ''
+          });
+          this.imageObject = [];
+          this.selectedImgArrayDetails = [];
+        });
       }
     })
   }
@@ -789,34 +938,61 @@ export class ItemPurchasePermissionComponent implements OnInit {
 
 
   AddData() {
-    const formVal = this.angForm.value;
+    const formVal = this.angForm.getRawValue();
+    const rawType = formVal.ITEM_TYPE || this.selectedType;
+    const itemType = typeof rawType === 'object' ? (rawType?.name || rawType?.value || '') : (rawType || '');
+
+    const rawHead = formVal.ITEM_HEAD_CODE || this.ngselectHead;
+    const foundHead = typeof rawHead === 'object' ? rawHead : (this.selectHead || []).find(h => h.NAME == rawHead || h.CODE == rawHead);
+    const headCode = foundHead?.CODE != null ? Number(foundHead.CODE) : (rawHead !== '' && rawHead != null && !isNaN(Number(rawHead)) ? Number(rawHead) : null);
+    const headName = foundHead?.NAME || rawHead?.NAME || formVal.ITEM_HEAD_NAME || '';
+
+    const rawSub = formVal.ITEM_SUB_HEAD_CODE || this.ngselectSubHead;
+    const foundSub = typeof rawSub === 'object' ? rawSub : (this.selectSubHead || []).find(s => s.NAME == rawSub || s.CODE == rawSub);
+    const subCode = foundSub?.CODE != null ? Number(foundSub.CODE) : (rawSub !== '' && rawSub != null && !isNaN(Number(rawSub)) ? Number(rawSub) : null);
+    const subName = foundSub?.NAME || rawSub?.NAME || formVal.ITEM_SUB_HEAD_NAME || '';
+
+    const rawMode = formVal.ITEM_SELECT_MODE_PURCHASE || this.ngSelectMODE;
+    const foundMode = typeof rawMode === 'object' ? rawMode : (this.selectmodepurchase || []).find(m => m.NAME == rawMode || m.CODE == rawMode);
+    const modeCode = foundMode?.CODE != null ? Number(foundMode.CODE) : (rawMode !== '' && rawMode != null && !isNaN(Number(rawMode)) ? Number(rawMode) : null);
+    const modeName = foundMode?.NAME || rawMode?.NAME || formVal.ITEM_SELECT_MODE_PURCHASE_NAME || '';
+
+    const qtyVal = (formVal.ITEM_QTY !== '' && formVal.ITEM_QTY != null && !isNaN(Number(formVal.ITEM_QTY)))
+      ? Number(formVal.ITEM_QTY)
+      : null;
+
     var object = {
-      ITEM_TYPE: formVal.ITEM_TYPE,
-      ITEM_HEAD_CODE: formVal.ITEM_HEAD_CODE.CODE,
-      ITEM_HEAD_NAME: formVal.ITEM_HEAD_CODE.NAME,
-      ITEM_SUB_HEAD_CODE: formVal.ITEM_SUB_HEAD_CODE,
-      ITEM_SUB_HEAD_NAME: formVal.ITEM_SUB_HEAD_CODE.NAME,
-      ITEM_QTY: formVal.ITEM_QTY,
+      ITEM_TYPE: itemType,
+      ITEM_HEAD_CODE: headCode,
+      ITEM_HEAD_NAME: headName,
+      ITEM_SUB_HEAD_CODE: subCode,
+      ITEM_SUB_HEAD_NAME: subName,
+      ITEM_QTY: qtyVal,
       ITEM_COST: formVal.ITEM_COST,
-      ITEM_SELECT_MODE_PURCHASE: formVal.ITEM_SELECT_MODE_PURCHASE.CODE,
-      ITEM_SELECT_MODE_PURCHASE_NAME: formVal.ITEM_SELECT_MODE_PURCHASE.NAME,
+      ITEM_SELECT_MODE_PURCHASE: modeCode,
+      ITEM_SELECT_MODE_PURCHASE_NAME: modeName,
       Document: this.imageObject
     };
 
-    if (formVal.ITEM_TYPE == "" || formVal.ITEM_TYPE == null) {
+    if (!object.ITEM_TYPE) {
       Swal.fire("Warning!", "Please Insert Mandatory Record for type", "info");
+      return;
     }
-    else if (formVal.ITEM_HEAD_CODE == "" || formVal.ITEM_HEAD_CODE == null) {
+    else if (!object.ITEM_HEAD_CODE) {
       Swal.fire("Warning!", "Please Insert Mandatory Record for Head", "info");
+      return;
     }
-    else if (formVal.ITEM_SUB_HEAD_CODE == "" || formVal.ITEM_SUB_HEAD_CODE == null) {
+    else if (!object.ITEM_SUB_HEAD_CODE) {
       Swal.fire("Warning!", "Please Insert Mandatory Record for Sub Head", "info");
-    }
-    else if (formVal.ITEM_QTY == "" || formVal.ITEM_QTY == null) {
-      Swal.fire("Warning!", "Please Insert Mandatory Record for Equipment Quantity", "info");
+      return;
     }
     else if (formVal.ITEM_COST == "" || formVal.ITEM_COST == null) {
       Swal.fire("Please Insert Mandatory Record for Equipment Cost");
+      return;
+    }
+    else if (!object.ITEM_SELECT_MODE_PURCHASE) {
+      Swal.fire("Warning!", "Please Select Mode of Purchase", "info");
+      return;
     }
     else {
       const usableBal = Number(this.angForm.controls['UsableBalance']?.value || this.angForm.controls['ReceivedAmount']?.value || this.angForm.controls['SanctionedAmount']?.value || 0);
@@ -904,8 +1080,12 @@ export class ItemPurchasePermissionComponent implements OnInit {
     this.updateshowbtn = false;
   }
 
+  delgriddata = [];
   delgrid(id) {
-    this.multigrid.splice(id, 1)
+    if (this.multigrid[id]) {
+      this.delgriddata.push(this.multigrid[id]);
+    }
+    this.multigrid.splice(id, 1);
   }
 
   resetgrid() {
@@ -1235,6 +1415,7 @@ export class ItemPurchasePermissionComponent implements OnInit {
 
     const dataToSend = {
       CODE: this.id,
+      TRAN_NO: this.tran_no,
       HOD_COMMENT: formVal.Comment,
       HOD_APPROVAL: 1,
       HOD_APPROVAL_DATE: moment(date).format('DD/MM/YYYY'),
@@ -1276,6 +1457,7 @@ export class ItemPurchasePermissionComponent implements OnInit {
 
     const dataToSend = {
       CODE: this.id,
+      TRAN_NO: this.tran_no,
       HOD_COMMENT: formVal.Comment,
       HOD_APPROVAL: 2,
       HOD_APPROVAL_DATE: moment(date).format('DD/MM/YYYY'),
@@ -1317,7 +1499,7 @@ export class ItemPurchasePermissionComponent implements OnInit {
       TRAN_NO: this.id,
       HOD_COMMENT: formVal.Comment,
       HOD_APPROVAL: 1,
-      HOD_APPROVAL_DATE: moment(date).format('dd/mm/yyyy'),
+      HOD_APPROVAL_DATE: moment(date).format('DD/MM/YYYY'),
       // TECHNICALC_USER_CODE: result.EMP_CODE
 
     }
@@ -1356,7 +1538,7 @@ export class ItemPurchasePermissionComponent implements OnInit {
   }
   // method for reject
   reject() {
-    let date
+    let date = new Date()
     let data: any = localStorage.getItem('user');
     let result = JSON.parse(data);
     const formVal = this.angForm.value;
@@ -1364,7 +1546,7 @@ export class ItemPurchasePermissionComponent implements OnInit {
       Document: this.imageObject2,
       TECHNICALC_USER_COMMENT: formVal.Comment,
       IS_APPROVED_TECHNICALC: 2,
-      STATUS_DATE: moment(date).format('dd/mm/yyyy'),
+      STATUS_DATE: moment(date).format('DD/MM/YYYY'),
       TECHNICALC_USER_CODE: result.EMP_CODE
 
     }
@@ -1402,150 +1584,166 @@ export class ItemPurchasePermissionComponent implements OnInit {
 
   }
   approve1() {
-
-    let date
     let data: any = localStorage.getItem('user');
     let result = JSON.parse(data);
     const formVal = this.angForm.value;
-    let dataToSend: any
+    const userPriority = Number(result?.employee?.[0]?.empRole?.mstDocFlowMasterRole?.[0]?.Priority || 0);
 
-    if (result.employee[0].empRole.mstDocFlowMasterRole[0].Priority == 9) {
+    const rawDate = formVal.DATE || new Date();
+    const formattedDate = moment(rawDate, ['YYYY-MM-DD', 'DD/MM/YYYY', moment.ISO_8601]).isValid()
+      ? moment(rawDate, ['YYYY-MM-DD', 'DD/MM/YYYY', moment.ISO_8601]).format('DD/MM/YYYY')
+      : moment().format('DD/MM/YYYY');
+
+    let dataToSend: any;
+
+    if (userPriority == 9) {
+      const selectedPriority = typeof this.ngRoleMaster === 'object' && this.ngRoleMaster !== null
+        ? this.ngRoleMaster.value
+        : this.ngRoleMaster;
+
+      if (!selectedPriority) {
+        Swal.fire('Warning!', 'Please Fill Approval Priority', 'warning');
+        return;
+      }
+
       dataToSend = {
         CODE: this.id,
         TRAN_NO: this.tran_no,
         EMP_CODE: result.EMP_CODE,
-        Priority: result.employee[0].empRole.mstDocFlowMasterRole[0].Priority,
+        Priority: userPriority,
         EMP_ROLE_NAME: result.employee[0].empRole.NAME,
         EMP_NAME: result.NAME,
         role: result.employee[0].empRole.CODE,
-        DATE: (formVal.DATE == '' || formVal.DATE == 'Invalid date' || formVal.DATE == undefined) ? date = '' : date = moment(formVal.DATE).format('DD/MM/YYYY'),
+        DATE: formattedDate,
         USER_NAME: result.USERNAME,
-        CHANN_COMMENT: formVal.CHANN_COMMENT,
-        APPROVED_LAST_PRIORITY: this.ngRoleMaster,
+        CHANN_COMMENT: formVal.CHANN_COMMENT || '',
+        APPROVED_LAST_PRIORITY: selectedPriority,
         TRAN_TYPE_CODE: 14,
         SENDER_EMAIL: result.EMAIL,
-      }
+      };
     } else {
       dataToSend = {
         CODE: this.id,
         TRAN_NO: this.tran_no,
         EMP_CODE: result.EMP_CODE,
-        Priority: result.employee[0].empRole.mstDocFlowMasterRole[0].Priority,
+        Priority: userPriority,
         EMP_ROLE_NAME: result.employee[0].empRole.NAME,
         EMP_NAME: result.NAME,
         role: result.employee[0].empRole.CODE,
-        DATE: (formVal.DATE == '' || formVal.DATE == 'Invalid date' || formVal.DATE == undefined) ? date = '' : date = moment(formVal.DATE).format('DD/MM/YYYY'),
+        DATE: formattedDate,
         USER_NAME: result.USERNAME,
-        CHANN_COMMENT: formVal.CHANN_COMMENT,
+        CHANN_COMMENT: formVal.CHANN_COMMENT || '',
         SENDER_EMAIL: result.EMAIL,
-      }
+      };
     }
-    if (dataToSend.DATE == '' || dataToSend.DATE == 'Invalid date' || dataToSend.DATE == undefined || dataToSend.DATE == null) {
-      Swal.fire('Warning!', 'Please Fill Date', 'warning');
-    } else {
-      this._ItemPurchasePermissionService.approve2(dataToSend).subscribe(data1 => {
 
+    if (!dataToSend.DATE || dataToSend.DATE === 'Invalid date') {
+      Swal.fire('Warning!', 'Please Fill Date', 'warning');
+      return;
+    }
+
+    this._ItemPurchasePermissionService.approve2(dataToSend).subscribe(
+      data1 => {
         Swal.fire('Success!', 'Proposal Approved Successfully !', 'success');
         this.router.navigate(['/proposalpermissions/pendingItemPermissionApprovalChannel/']);
-
         this.formSubmitted = false;
-
       },
-        error => {
-
-          if (error.error.statusCode == 500) {
-            Swal.fire({
-              title: 'Success!',
-              text: 'The server reported an error while saving. Please open the list and check whether this record was saved before you submit it again.',
-
-              icon: 'warning',
-              confirmButtonColor: '#229954',
-              confirmButtonText: 'OK'
-            })
-          }
-          else if (error.error.statusCode == 404) {
-
-          }
-          else {
-            console.log(error)
-          }
-
-        })
-    }
-
+      error => {
+        if (error.error?.statusCode == 500) {
+          Swal.fire({
+            title: 'Success!',
+            text: 'The server reported an error while saving. Please open the list and check whether this record was saved before you submit it again.',
+            icon: 'warning',
+            confirmButtonColor: '#229954',
+            confirmButtonText: 'OK'
+          });
+        } else {
+          console.log(error);
+        }
+      }
+    );
   }
+
   // method for reject
   reject1() {
-    let date
     let data: any = localStorage.getItem('user');
     let result = JSON.parse(data);
     const formVal = this.angForm.value;
-    let dataToSend: any
+    const userPriority = Number(result?.employee?.[0]?.empRole?.mstDocFlowMasterRole?.[0]?.Priority || 0);
 
-    if (result.employee[0].empRole.mstDocFlowMasterRole[0].Priority == 9) {
+    if (!formVal.CHANN_COMMENT || formVal.CHANN_COMMENT.trim() === '') {
+      Swal.fire('Warning!', 'Please Enter Comment!', 'warning');
+      return;
+    }
+
+    const rawDate = formVal.DATE || new Date();
+    const formattedDate = moment(rawDate, ['YYYY-MM-DD', 'DD/MM/YYYY', moment.ISO_8601]).isValid()
+      ? moment(rawDate, ['YYYY-MM-DD', 'DD/MM/YYYY', moment.ISO_8601]).format('DD/MM/YYYY')
+      : moment().format('DD/MM/YYYY');
+
+    let dataToSend: any;
+
+    if (userPriority == 9) {
+      const selectedPriority = typeof this.ngRoleMaster === 'object' && this.ngRoleMaster !== null
+        ? this.ngRoleMaster.value
+        : this.ngRoleMaster;
+
       dataToSend = {
         CODE: this.id,
         TRAN_NO: this.tran_no,
         EMP_CODE: result.EMP_CODE,
-        Priority: result.employee[0].empRole.mstDocFlowMasterRole[0].Priority,
+        Priority: userPriority,
         EMP_ROLE_NAME: result.employee[0].empRole.NAME,
         EMP_NAME: result.NAME,
         role: result.employee[0].empRole.CODE,
-        DATE: (formVal.DATE == '' || formVal.DATE == 'Invalid date' || formVal.DATE == undefined) ? date = '' : date = moment(formVal.DATE).format('DD/MM/YYYY'),
+        DATE: formattedDate,
         USER_NAME: result.USERNAME,
         CHANN_COMMENT: formVal.CHANN_COMMENT,
-        APPROVED_LAST_PRIORITY: this.ngRoleMaster,
+        APPROVED_LAST_PRIORITY: selectedPriority,
         TRAN_TYPE_CODE: 14,
         SENDER_EMAIL: result.EMAIL,
-      }
+      };
     } else {
       dataToSend = {
         CODE: this.id,
         TRAN_NO: this.tran_no,
         EMP_CODE: result.EMP_CODE,
-        Priority: result.employee[0].empRole.mstDocFlowMasterRole[0].Priority,
+        Priority: userPriority,
         EMP_ROLE_NAME: result.employee[0].empRole.NAME,
         EMP_NAME: result.NAME,
         role: result.employee[0].empRole.CODE,
-        DATE: (formVal.DATE == '' || formVal.DATE == 'Invalid date' || formVal.DATE == undefined) ? date = '' : date = moment(formVal.DATE).format('DD/MM/YYYY'),
+        DATE: formattedDate,
         USER_NAME: result.USERNAME,
         CHANN_COMMENT: formVal.CHANN_COMMENT,
         SENDER_EMAIL: result.EMAIL,
-      }
+      };
     }
-    if (dataToSend.DATE == '' || dataToSend.DATE == 'Invalid date' || dataToSend.DATE == undefined || dataToSend.DATE == null) {
-      Swal.fire('Warning!', 'Please Fill Date', 'warning');
-    } else {
-      this._ItemPurchasePermissionService.reject2(dataToSend).subscribe(data1 => {
 
+    if (!dataToSend.DATE || dataToSend.DATE === 'Invalid date') {
+      Swal.fire('Warning!', 'Please Fill Date', 'warning');
+      return;
+    }
+
+    this._ItemPurchasePermissionService.reject2(dataToSend).subscribe(
+      data1 => {
         Swal.fire('Success!', 'Rejected Successfully !', 'success');
         this.router.navigate(['/proposalpermissions/pendingItemPermissionApprovalChannel/']);
-
         this.formSubmitted = false;
-
       },
-        error => {
-
-          if (error.error.statusCode == 500) {
-            Swal.fire({
-              title: 'Success!',
-              text: 'The server reported an error while saving. Please open the list and check whether this record was saved before you submit it again.',
-
-              icon: 'warning',
-              confirmButtonColor: '#229954',
-              confirmButtonText: 'OK'
-            })
-          }
-          else if (error.error.statusCode == 404) {
-
-          }
-          else {
-            console.log(error)
-          }
-
-        })
-    }
-
+      error => {
+        if (error.error?.statusCode == 500) {
+          Swal.fire({
+            title: 'Success!',
+            text: 'The server reported an error while saving. Please open the list and check whether this record was saved before you submit it again.',
+            icon: 'warning',
+            confirmButtonColor: '#229954',
+            confirmButtonText: 'OK'
+          });
+        } else {
+          console.log(error);
+        }
+      }
+    );
   }
 
   submitforchannel($event) {
@@ -1652,9 +1850,11 @@ export class ItemPurchasePermissionComponent implements OnInit {
 
     const dataToSend = {
       TravelData: this.multigrid,
+      delgriddata: this.delgriddata,
       TRAN_NO: this.tran_no
     }
     this._ItemPurchasePermissionService.postUpdateData(dataToSend).subscribe(data1 => {
+      this.delgriddata = [];
       this.router.navigate(['/proposalpermissions/pendingItemPermission']);
       Swal.fire('Success!', 'Data Added Successfully !', 'success');
       this.formSubmitted = false;

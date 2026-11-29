@@ -25,7 +25,8 @@ import { FundingAgencyDropdownService } from 'src/app/shared/Dropdown/FundingAge
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { DocumentDropdownService } from 'src/app/shared/Dropdown/DocumentDropdown.service';
 import { NewProposalService } from '../../my-project-proposal/new-proposal/new-proposal.service';
-import * as moment from 'moment';
+import moment from 'moment';
+import { resolveBudgetSummary } from 'src/app/shared/project-lock.util';
 
 @Component({
   selector: 'app-item-purchase-permission-requests',
@@ -53,9 +54,9 @@ export class ItemPurchasePermissionRequestsComponent implements OnInit {
   showrejectbtn: boolean = true;
   //variable to get Id to update
   updateID: number = 0;
-  selectedType: number;
-  selectedHead: number;
-  selectedSubHead: number;
+  selectedType: any;
+  selectedHead: any;
+  selectedSubHead: any;
   selectequimentQty: number;
   selectedCar: number;
   selectfundingagency: number;
@@ -121,6 +122,17 @@ export class ItemPurchasePermissionRequestsComponent implements OnInit {
   documentMaster = [{ label: "Attach Document", value: 1 }]
   priority
   id
+  showHideBudget: boolean = false;
+  griddata1: any[] = [];
+  allItemHeads: any[] = [];
+  tempselectHead: any[] = [];
+  tempsancdata: any[] = [];
+  proposalData: any;
+  tranNo: any;
+
+  viewImagePreviewdatanew() {
+    this.showHideBudget = !this.showHideBudget;
+  }
   constructor(
     private http: HttpClient,
     private config: NgSelectConfig,
@@ -220,23 +232,21 @@ export class ItemPurchasePermissionRequestsComponent implements OnInit {
     this.runTimer();
 
     this._newProposal.getData().pipe(first()).subscribe((data) => {
-      console.log("data - >>>>", data)
-      let array = []
+      console.log("data - >>>>", data);
+      this.allItemHeads = data || [];
+      this.tempselectHead = data || [];
+      this.selectHead = data || [];
       this._ItemPurchasePermissionService.getItemdata(this.id).subscribe(res => {
-        this._newProposal.getFormData(res[0]?.TRAN_NO).subscribe(data1 => {
-          console.log("data1 - >>>>", data1)
-          const res1 = data.filter((page1) => data1.SanctionBudgetTran.find(page2 => page1.CODE === page2.ITEM_HEAD_CODE))
-          res1.forEach(element => {
-            if (element.CODE != 3) {
-              array.push(element)
-            }
+        const tNo = res[0]?.TRAN_NO;
+        this.tranNo = tNo;
+        if (tNo) {
+          this._newProposal.getFormData(tNo).subscribe(data1 => {
+            console.log("data1 - >>>>", data1);
+            this.proposalData = data1;
+            this.griddata1 = data1.SanctionBudgetTran || [];
           });
-          this.selectHead = array
-          console.log("Selecthead", this.selectHead)
-        })
-      })
-
-
+        }
+      });
     });
 
     // this._newProposal.getData().pipe(first()).subscribe((data) => {
@@ -290,123 +300,230 @@ export class ItemPurchasePermissionRequestsComponent implements OnInit {
   hideshowbutton: boolean = false
   hideshowbutton1: boolean = false
   getcode1(event) {
-    if (event == 'Recurring') {
-      this.hideshowbutton = true
-      this.hideshowbutton1 = true
+    this.selectHead = [];
+    this.selectSubHead = [];
+    this.ngselectHead = null;
+    this.ngselectSubHead = null;
+
+    let itemType = '';
+    if (typeof event === 'string') {
+      itemType = event;
+    } else if (event?.name) {
+      itemType = event.name;
+    } else if (event?.value) {
+      itemType = event.value;
+    } else if (typeof this.selectedType === 'string') {
+      itemType = this.selectedType;
+    } else if (this.selectedType?.name) {
+      itemType = this.selectedType.name;
     } else {
-      this.hideshowbutton = false
-      this.hideshowbutton1 = true
+      itemType = String(this.angForm.get('ITEM_TYPE')?.value || '');
     }
 
+    const rawSanction = this.proposalData?.SanctionBudgetTran || this.griddata1 || [];
+    const sanctionedForType = rawSanction.filter(
+      (sb: any) => String(sb.ITEM_TYPE || '').trim().toLowerCase() === String(itemType || '').trim().toLowerCase()
+    );
+    this.tempsancdata = sanctionedForType;
+
+    const candidateHeads = (this.allItemHeads && this.allItemHeads.length > 0) ? this.allItemHeads : (this.tempselectHead || []);
+    const map = new Map();
+
+    sanctionedForType.forEach((sb: any) => {
+      const code = Number(sb.ITEM_HEAD_CODE);
+      if (code && !map.has(code)) {
+        const found = candidateHeads.find((h: any) => Number(h.CODE) === code);
+        const name = found?.NAME || sb.SanctionBudgetItem?.NAME || sb.ITEM_HEAD_NAME || `Head ${code}`;
+        map.set(code, { CODE: code, NAME: name });
+      }
+    });
+
+    if (map.size === 0 && candidateHeads.length > 0) {
+      candidateHeads.forEach((h: any) => {
+        map.set(Number(h.CODE), h);
+      });
+    }
+
+    this.selectHead = Array.from(map.values());
+
+    const tranNo = this.tranNo || this.proposalData?.TRAN_NO || this.id;
+    if (tranNo && itemType) {
+      let obj = {
+        TRAN_NO: tranNo,
+        ITEM_TYPE: itemType
+      };
+      this._ItemPurchasePermissionService.getsanitemHead(obj).subscribe(data => {
+        if (data && data.length > 0) {
+          this.tempsancdata = data;
+          data.forEach((d: any) => {
+            const code = Number(d.ITEM_HEAD_CODE);
+            if (code && !this.selectHead.some(sh => Number(sh.CODE) === code)) {
+              const found = candidateHeads.find((h: any) => Number(h.CODE) === code);
+              const name = found?.NAME || d.SanctionBudgetItem?.NAME || d.ITEM_HEAD_NAME || `Head ${code}`;
+              this.selectHead.push({ CODE: code, NAME: name });
+            }
+          });
+        }
+      });
+    }
+
+    if (itemType === 'Recurring') {
+      this.hideshowbutton = true;
+      this.hideshowbutton1 = true;
+    } else {
+      this.hideshowbutton = false;
+      this.hideshowbutton1 = true;
+    }
+
+    this.angForm.patchValue({
+      'BudgetHead': '',
+      'SanctionedAmount': '',
+      'ReceivedAmount': '',
+      'ExpenditureDone': '',
+      'UsableBalance': ''
+    });
   }
 
   getcode(event) {
-    this.ngselectSubHead = null
-    this.showfield = true
-    this._newProposal.getDatasubitem(event.CODE).pipe(first()).subscribe((data) => {
-      this.selectSubHead = data;
-    });
+    this.selectSubHead = [];
+    this.ngselectSubHead = null;
+    this.tempres = 0;
+    this.tempusebal = 0;
+    this.angForm.controls['ExpenditureDone'].reset();
+    this.angForm.controls['UsableBalance'].reset();
 
-    // sanction amount
-    this._newProposal.getFormData(this.id).subscribe(data => {
+    const headCode = event?.CODE != null
+      ? Number(event.CODE)
+      : (typeof event === 'number' || typeof event === 'string' ? Number(event) : Number(this.angForm.get('ITEM_HEAD_CODE')?.value?.CODE || this.angForm.get('ITEM_HEAD_CODE')?.value));
 
-      data.SanctionBudgetTran.forEach(element => {
+    if (!headCode || isNaN(headCode)) {
+      this.showfield = false;
+      return;
+    }
+    this.showfield = true;
 
-        if (element.ITEM_HEAD_CODE == event.CODE) {
+    let itemType = '';
+    if (typeof this.selectedType === 'string') {
+      itemType = this.selectedType;
+    } else if (this.selectedType?.name) {
+      itemType = this.selectedType.name;
+    } else {
+      itemType = String(this.angForm.get('ITEM_TYPE')?.value || '');
+    }
 
-          let finYear
-          var sysDate = new Date()
-          var year = sysDate.getFullYear();
-          var month = new Date().getMonth();
-          month > 2 ? finYear = year : finYear = year - 1
-          let yr = finYear + 1
-          var financeYear = finYear + '-' + yr
+    const rawSanction = this.proposalData?.SanctionBudgetTran || this.griddata1 || this.tempsancdata || [];
+    const subMap = new Map();
 
-          // if (element.YEAR == financeYear) {
-          data.budgethead.forEach(element1 => {
-            if (element1.ITEM_HEAD_CODE == event.CODE) {
-              this.angForm.patchValue({
-                'BudgetHead': element1.BUDGET_HEAD,
-              })
-            }
-          })
-          // }
-
-
-
-          this.angForm.patchValue({
-            'SanctionedAmount': element.ITEM_COST,
-            'ReceivedAmount': element.ITEM_SANC_COST
-          })
+    rawSanction
+      .filter((sb: any) => Number(sb.ITEM_HEAD_CODE) === headCode && (!itemType || String(sb.ITEM_TYPE || '').trim().toLowerCase() === String(itemType || '').trim().toLowerCase()))
+      .forEach((sb: any) => {
+        const code = Number(sb.ITEM_SUB_HEAD_CODE);
+        if (code && !subMap.has(code)) {
+          const name = sb.SanctionBudgetItemSubHead?.NAME || sb.ITEM_SUB_HEAD_NAME || `Sub Head ${code}`;
+          subMap.set(code, { CODE: code, NAME: name, HEAD_ID: headCode });
         }
       });
+
+    this.selectSubHead = Array.from(subMap.values());
+
+    this._newProposal.getDatasubitem(headCode).pipe(first()).subscribe((allSub: any[]) => {
+      const list = Array.isArray(allSub) ? allSub : [];
+      if (this.selectSubHead.length === 0) {
+        this.selectSubHead = list;
+      } else {
+        list.forEach((sub: any) => {
+          const code = Number(sub.CODE);
+          if (code && !subMap.has(code)) {
+            subMap.set(code, sub);
+          }
+        });
+        this.selectSubHead = Array.from(subMap.values());
+      }
+    });
+
+    const tranNo = this.tranNo || this.proposalData?.TRAN_NO || this.id;
+    const fetchProposalId = tranNo || this.id;
+
+    this._newProposal.getFormData(fetchProposalId).subscribe(data => {
+      this.proposalData = data;
+      const headSummary = resolveBudgetSummary(data, headCode);
+      if (headSummary.budgetHead) {
+        this.angForm.patchValue({
+          'BudgetHead': headSummary.budgetHead,
+        });
+      }
+    });
+  }
+
+  getcode2(event) {
+    this.angForm.patchValue({
+      'SanctionedAmount': '',
+      'ReceivedAmount': '',
+      'ExpenditureDone': '',
+      'UsableBalance': ''
+    });
+
+    const subHeadCode = event?.CODE != null
+      ? Number(event.CODE)
+      : (typeof event === 'number' || typeof event === 'string' ? Number(event) : Number(this.angForm.get('ITEM_SUB_HEAD_CODE')?.value?.CODE || this.angForm.get('ITEM_SUB_HEAD_CODE')?.value));
+
+    if (!subHeadCode || isNaN(subHeadCode)) {
+      return;
+    }
+
+    const headCode = this.ngselectHead?.CODE != null
+      ? Number(this.ngselectHead.CODE)
+      : Number(this.angForm.get('ITEM_HEAD_CODE')?.value?.CODE || this.angForm.get('ITEM_HEAD_CODE')?.value);
+
+    const tranNo = this.tranNo || this.proposalData?.TRAN_NO || this.id;
+    this._newProposal.getFormData(tranNo).subscribe(data => {
+      this.proposalData = data;
+      const itemSummary = resolveBudgetSummary(data, headCode, subHeadCode);
+      const sanction = itemSummary.sanctionedAmount;
+      const received = itemSummary.receivedAmount;
+
+      this.angForm.patchValue({
+        'SanctionedAmount': sanction.toFixed(2),
+        'ReceivedAmount': received.toFixed(2)
+      });
+
       this._ItemPurchasePermissionService.getFormData1(data.TRAN_NO).subscribe(request => {
+        const subHeadRequests = (Array.isArray(request) ? request : []).filter(
+          req => Number(req?.ITEM_SUB_HEAD_CODE) === Number(subHeadCode) && Number(req?.STATUS_CODE) !== 2
+        );
 
-        if (request?.length != 0) {
-          let result1 = 0
+        if (subHeadRequests.length !== 0) {
           this._ItemPurchasePermissionService.getFormData2(data.TRAN_NO).subscribe(result => {
-            if (result.length != 0) {
-              request.forEach(element => {
-                if (result.find(data => data['ITEM_HEAD_CODE'] == element['ITEM_HEAD_CODE'])) {
-                  let id = result.find(data => data['ITEM_HEAD_CODE'] == element['ITEM_HEAD_CODE'])
-                  result1 = Number(id.ITEM_COST) + result1
-                  this.tempres = result1
-                } else {
-                  result1 = Number(element.ITEM_COST) + result1
-                  this.tempres = result1
-                }
-              });
-              let sanction = Number(this.angForm.controls['SanctionedAmount'].value)
-              let received = Number(this.angForm.controls['ReceivedAmount'].value)
-              this.tempusebal = received - this.tempres
-              this.angForm.patchValue({
-                'ExpenditureDone': this.tempres,
-                'UsableBalance': this.tempusebal
-              })
-            } else {
+            let actualExpenditure = 0;
+            const actualList = Array.isArray(result) ? result : [];
 
-              request.forEach(element => {
+            subHeadRequests.forEach(element => {
+              const matchedActual = actualList.find(act =>
+                Number(act['ITEM_HEAD_CODE']) === Number(element['ITEM_HEAD_CODE']) &&
+                Number(act['ITEM_SUB_HEAD_CODE']) === Number(element['ITEM_SUB_HEAD_CODE'])
+              );
+              if (matchedActual && matchedActual.ITEM_COST != null) {
+                actualExpenditure += Number(matchedActual.ITEM_COST);
+              } else {
+                actualExpenditure += Number(element.ITEM_COST || 0);
+              }
+            });
 
-                this._ItemPurchasePermissionService.getFormData1(Number(data.TRAN_NO)).subscribe(result => {
-
-                  if (result.length != 0) {
-                    if (result.find(data => data['ITEM_HEAD_CODE'] == element['ITEM_HEAD_CODE'])) {
-                      // if(element.ITEM_HEAD_CODE == event.CODE)  {
-                      let id = result.find(data => data['ITEM_HEAD_CODE'] == element['ITEM_HEAD_CODE'])
-                      result1 = Number(id.ITEM_COST) + result1
-                      this.tempres = result1
-                    }
-                  } else {
-                    result1 = Number(element.ITEM_COST) + result1
-                    this.tempres = result1
-                  }
-                  let sanction = Number(this.angForm.controls['SanctionedAmount'].value)
-                  let received = Number(this.angForm.controls['ReceivedAmount'].value)
-                  this.tempusebal = received - this.tempres
-                  this.angForm.patchValue({
-                    'ExpenditureDone': this.tempres,
-                    'UsableBalance': this.tempusebal
-                  })
-                })
-              });
-
-            }
-
-          })
-
-          this.temexp
-          this.tempusebal
+            this.tempres = actualExpenditure;
+            this.tempusebal = received - this.tempres;
+            this.angForm.patchValue({
+              'ExpenditureDone': this.tempres.toFixed(2),
+              'UsableBalance': this.tempusebal.toFixed(2)
+            });
+          });
         } else {
-          let temp = this.angForm.controls['ReceivedAmount'].value
           this.angForm.patchValue({
             'ExpenditureDone': '0.00',
-            'UsableBalance': temp
-          })
+            'UsableBalance': received.toFixed(2)
+          });
         }
-
-      })
-
-    })
+      });
+    });
   } counter(i: number) {
     return new Array(i);
   }
@@ -862,44 +979,64 @@ export class ItemPurchasePermissionRequestsComponent implements OnInit {
     })
   }
   AddData() {
-    const formVal = this.angForm.value;
-    const res1 = this.selectHead.find((page1) => page1.NAME == formVal.ITEM_HEAD_CODE)
-    console.log("res1 ->>>", res1)
+    const formVal = this.angForm.getRawValue();
+    const rawHead = formVal.ITEM_HEAD_CODE || this.ngselectHead;
+    const foundHead = typeof rawHead === 'object' ? rawHead : (this.selectHead || []).find((page1) => page1.NAME == rawHead || page1.CODE == rawHead);
+    const headCode = foundHead?.CODE != null ? Number(foundHead.CODE) : (rawHead !== '' && rawHead != null && !isNaN(Number(rawHead)) ? Number(rawHead) : null);
+    const headName = foundHead ? foundHead.NAME : (rawHead?.NAME || rawHead || '');
+
+    const rawSub = formVal.ITEM_SUB_HEAD_CODE || this.ngselectSubHead;
+    const foundSub = typeof rawSub === 'object' ? rawSub : (this.selectSubHead || []).find((page1) => page1.NAME == rawSub || page1.CODE == rawSub);
+    const subCode = foundSub?.CODE != null ? Number(foundSub.CODE) : (rawSub !== '' && rawSub != null && !isNaN(Number(rawSub)) ? Number(rawSub) : null);
+    const subName = foundSub ? foundSub.NAME : (rawSub?.NAME || rawSub || '');
+
+    const rawMode = formVal.ITEM_SELECT_MODE_PURCHASE || this.ngSelectMODE;
+    const foundMode = typeof rawMode === 'object' ? rawMode : (this.selectmodepurchase || []).find((page1) => page1.NAME == rawMode || page1.CODE == rawMode);
+    const modeCode = foundMode?.CODE != null ? Number(foundMode.CODE) : (rawMode !== '' && rawMode != null && !isNaN(Number(rawMode)) ? Number(rawMode) : null);
+    const modeName = foundMode ? foundMode.NAME : (rawMode?.NAME || rawMode || '');
+
+    const qtyVal = (formVal.ITEM_QTY !== '' && formVal.ITEM_QTY != null && !isNaN(Number(formVal.ITEM_QTY)))
+      ? Number(formVal.ITEM_QTY)
+      : null;
+
     var object = {
       ITEM_TYPE: formVal.ITEM_TYPE,
-      ITEM_HEAD_CODE: res1.CODE,
-      ITEM_HEAD_NAME: formVal.ITEM_HEAD_CODE,
-      ITEM_SUB_HEAD_CODE: formVal.ITEM_SUB_HEAD_CODE.CODE,
-      ITEM_SUB_HEAD_NAME: formVal.ITEM_SUB_HEAD_CODE.NAME,
-      ITEM_QTY: formVal.ITEM_QTY,
+      ITEM_HEAD_CODE: headCode,
+      ITEM_HEAD_NAME: headName,
+      ITEM_SUB_HEAD_CODE: subCode,
+      ITEM_SUB_HEAD_NAME: subName,
+      ITEM_QTY: qtyVal,
       ITEM_COST: formVal.ITEM_COST,
-      ITEM_SELECT_MODE_PURCHASE: formVal.ITEM_SELECT_MODE_PURCHASE.CODE,
-      ITEM_SELECT_MODE_PURCHASE_NAME: formVal.ITEM_SELECT_MODE_PURCHASE.NAME,
+      ITEM_SELECT_MODE_PURCHASE: modeCode,
+      ITEM_SELECT_MODE_PURCHASE_NAME: modeName,
       Document: this.imageObject,
       CODE: this.id
     };
 
     if (formVal.ITEM_TYPE == "" || formVal.ITEM_TYPE == null) {
       Swal.fire("Warning!", "Please Insert Mandatory Record for type", "info");
+      return;
     }
-    else if (formVal.ITEM_HEAD_CODE == "" || formVal.ITEM_HEAD_CODE == null) {
+    else if (!headCode) {
       Swal.fire("Warning!", "Please Insert Mandatory Record for Head", "info");
+      return;
     }
-    else if (formVal.ITEM_SUB_HEAD_CODE == "" || formVal.ITEM_SUB_HEAD_CODE == null) {
+    else if (!subCode) {
       Swal.fire("Warning!", "Please Insert Mandatory Record for Sub Head", "info");
-    }
-    else if (formVal.ITEM_QTY == "" || formVal.ITEM_QTY == null) {
-      Swal.fire("Warning!", "Please Insert Mandatory Record for Equipment Quantity", "info");
+      return;
     }
     else if (formVal.ITEM_COST == "" || formVal.ITEM_COST == null) {
       Swal.fire("Please Insert Mandatory Record for Equipment Cost");
+      return;
+    }
+    else if (!modeCode) {
+      Swal.fire("Warning!", "Please Select Mode of Purchase", "info");
+      return;
     }
     else {
-      // this.sample.push(1)
-      this.multigrid.push(object)
-      // this.multigrid.push(object);
+      this.multigrid.push(object);
     }
-    this.resetgrid()
+    this.resetgrid();
   }
 
   ngSelectMODE
@@ -910,27 +1047,25 @@ export class ItemPurchasePermissionRequestsComponent implements OnInit {
     this.showbtn = false;
     this.updateshowbtn = true;
     this.editbutton = true;
-    this.ngITEM_HEAD_CODE = this.multigrid[id].ITEM_HEAD_CODE,
-      this.getcode(this.ngITEM_HEAD_CODE)
+    this.ngITEM_HEAD_CODE = this.multigrid[id].ITEM_HEAD_CODE;
+    this.getcode(this.ngITEM_HEAD_CODE);
     this._SelectSubHeadDropdown.getselectSubHeadList(this.ngITEM_HEAD_CODE).pipe(first()).subscribe((data) => {
-
       this.subHead = data;
-      this.ngITEM_SUB_HEAD_CODE = this.multigrid[id].ITEM_SUB_HEAD_CODE
+      this.ngITEM_SUB_HEAD_CODE = this.multigrid[id].ITEM_SUB_HEAD_CODE;
       this.angForm.patchValue({
         ITEM_SUB_HEAD_CODE: this.multigrid[id].ITEM_SUB_HEAD_NAME
-      })
-    });
-    this.ngSelectMODE = this.multigrid[id].ITEM_SELECT_MODE_PURCHASE,
-      this.angForm.patchValue({
-        ITEM_TYPE: this.multigrid[id].ITEM_TYPE,
-        ITEM_HEAD_CODE: this.multigrid[id].ITEM_HEAD_NAME,
-        ITEM_SUB_HEAD_CODE: this.multigrid[id].ITEM_SUB_HEAD_NAME,
-        ITEM_SELECT_MODE_PURCHASE_NAME: this.multigrid[id].ITEM_SELECT_MODE_PURCHASE_NAME,
-        // ITEM_SELECT_MODE_PURCHASE: this.multigrid[id].ITEM_SELECT_MODE_PURCHASE,
-        ITEM_QTY: this.multigrid[id].ITEM_QTY,
-        ITEM_COST: this.multigrid[id].ITEM_COST,
-        Document: this.multigrid[id].Document,
       });
+    });
+    this.ngSelectMODE = this.multigrid[id].ITEM_SELECT_MODE_PURCHASE;
+    this.angForm.patchValue({
+      ITEM_TYPE: this.multigrid[id].ITEM_TYPE,
+      ITEM_HEAD_CODE: this.multigrid[id].ITEM_HEAD_NAME,
+      ITEM_SUB_HEAD_CODE: this.multigrid[id].ITEM_SUB_HEAD_NAME,
+      ITEM_SELECT_MODE_PURCHASE_NAME: this.multigrid[id].ITEM_SELECT_MODE_PURCHASE_NAME,
+      ITEM_QTY: this.multigrid[id].ITEM_QTY,
+      ITEM_COST: this.multigrid[id].ITEM_COST,
+      Document: this.multigrid[id].Document,
+    });
   }
   updateData() {
     let index = this.gridIndex;
@@ -938,19 +1073,35 @@ export class ItemPurchasePermissionRequestsComponent implements OnInit {
     this.updateshowbtn = true;
     const formVal = this.angForm.value;
 
+    const rawHead = formVal.ITEM_HEAD_CODE || this.ngselectHead;
+    const foundHead = typeof rawHead === 'object' ? rawHead : (this.selectHead || []).find((page1) => page1.NAME == rawHead || page1.CODE == rawHead);
+    const headCode = foundHead ? foundHead.CODE : rawHead;
+    const headName = foundHead ? foundHead.NAME : (rawHead?.NAME || rawHead);
+
+    const rawSub = formVal.ITEM_SUB_HEAD_CODE || this.ngselectSubHead;
+    const foundSub = typeof rawSub === 'object' ? rawSub : (this.selectSubHead || []).find((page1) => page1.NAME == rawSub || page1.CODE == rawSub);
+    const subCode = foundSub ? foundSub.CODE : rawSub;
+    const subName = foundSub ? foundSub.NAME : (rawSub?.NAME || rawSub);
+
+    const rawMode = formVal.ITEM_SELECT_MODE_PURCHASE || this.ngSelectMODE;
+    const foundMode = typeof rawMode === 'object' ? rawMode : (this.selectmodepurchase || []).find((page1) => page1.NAME == rawMode || page1.CODE == rawMode);
+    const modeCode = foundMode ? foundMode.CODE : rawMode;
+    const modeName = foundMode ? foundMode.NAME : (rawMode?.NAME || rawMode);
+
     var object = {
       ITEM_TYPE: formVal.ITEM_TYPE,
-      ITEM_HEAD_CODE: formVal.ITEM_HEAD_CODE.CODE,
-      ITEM_SUB_HEAD_CODE: formVal.ITEM_SUB_HEAD_CODE.CODE,
-      ITEM_HEAD_NAME: formVal.ITEM_HEAD_CODE.NAME,
-      ITEM_SUB_HEAD_NAME: formVal.ITEM_SUB_HEAD_CODE.NAME,
-      ITEM_SELECT_MODE_PURCHASE_NAME: formVal.ITEM_SELECT_MODE_PURCHASE_NAME,
+      ITEM_HEAD_CODE: headCode,
+      ITEM_SUB_HEAD_CODE: subCode,
+      ITEM_HEAD_NAME: headName,
+      ITEM_SUB_HEAD_NAME: subName,
+      ITEM_SELECT_MODE_PURCHASE: modeCode,
+      ITEM_SELECT_MODE_PURCHASE_NAME: modeName,
       ITEM_QTY: formVal.ITEM_QTY,
       ITEM_COST: formVal.ITEM_COST,
       Document: this.imageObject,
       id: this.gridID,
       CODE: this.CODE
-    }
+    };
     this.multigrid[index] = object;
     this.resetgrid();
     this.showbtn = true;
