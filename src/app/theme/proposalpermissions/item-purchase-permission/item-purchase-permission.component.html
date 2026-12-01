@@ -1094,12 +1094,18 @@
                                                 </td>
                                             </tr>
                                             <tr *ngIf="showChannel">
+                                                <!-- OLD:
                                                 <td>
                                                     <div class="row">
                                                         <div class="col-sm">
                                                             <label style="margin-top: 9px">{{ChannelEmpNAME}}</label>
                                                         </div>
                                                     </div>
+                                                </td>
+                                                -->
+                                                <!-- NEW: fixed min width so the name is never squeezed -->
+                                                <td style="min-width: 180px;">
+                                                    <label style="margin-top: 9px; font-weight: 600; white-space: normal;">{{ChannelEmpNAME}}</label>
                                                 </td>
                                                 <td>
                                                     <div class="row">
@@ -1177,12 +1183,18 @@
                                         </thead>
                                         <tbody>
                                             <tr>
+                                                <!-- OLD (name was squeezed into col-sm-2 = 2/12 width):
                                                 <td>
                                                     <div class="row">
                                                         <div class="col-sm-2">
                                                             <label style="margin-top: 9px">{{ChannelEmpNAME}}</label>
                                                         </div>
                                                     </div>
+                                                </td>
+                                                -->
+                                                <!-- NEW: same as travel screen - fixed min width, name wraps normally -->
+                                                <td style="min-width: 180px;">
+                                                    <label style="margin-top: 9px; font-weight: 600; white-space: normal;">{{ChannelEmpNAME}}</label>
                                                 </td>
                                                 <td>
                                                     <div class="row">
@@ -1269,6 +1281,8 @@
                     </button>
                 </div>
             </div>
+            <!-- OLD (duplicate of the PI action buttons already shown in "Review & remarks" section above;
+                 caused Update/Back to appear twice for PI):
             <div class="row mt-3" *ngIf="priority == 4">
                 <div class="col-sm-12">
                     <div style="float: right">
@@ -1284,6 +1298,7 @@
                     </div>
                 </div>
             </div>
+            -->
             </form>
         </div>
     </div>

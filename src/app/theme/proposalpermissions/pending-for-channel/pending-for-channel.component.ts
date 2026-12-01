@@ -148,7 +148,10 @@ export class PendingForChannelComponent implements OnInit {
                 data: []
               });
             });
-        } else if (result.employee[0].empRole.CODE == 10 || result.employee[0].empRole.CODE == 11) {
+        // OLD: } else if (result.employee[0].empRole.CODE == 10 || result.employee[0].empRole.CODE == 11) {
+        // NEW: PVC (12) and VC (13) also need the in-process / returned-by-next-approver list (status 0 or 2); the old
+        // fallback list (statusOnechannel = status 1 only) never showed a request that VC rejected back to PVC.
+        } else if ([10, 11, 12, 13].includes(Number(result.employee[0].empRole.CODE))) {
 
           dataTableParameters['filterData'] = result.EMP_CODE
 

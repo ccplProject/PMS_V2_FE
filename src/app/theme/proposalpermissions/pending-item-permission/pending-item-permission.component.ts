@@ -47,7 +47,16 @@ export class PendingItemPermissionComponent implements OnInit {
     { title: "Project Title", data: "itemTran.PROJECT_NAME" },
     { title: "Project Year", data: "itemTran.PROJECT_YEAR" },
     { title: "Channel Allocation Status", data: "CHANNEL_APPROVAL_ALLOCATION", render: data => (data.CHANNEL_APPROVAL_ALLOCATION == 0 ?'Inprocess' : data.CHANNEL_APPROVAL_ALLOCATION == 1 ? 'Approved' : data.CHANNEL_APPROVAL_ALLOCATION == 2 ? 'Cancel': '-') },
-    { title: "Status", data: "STATUS_CODE", render: data => (data.STATUS_CODE == 0 ?'Inprocess' : data.STATUS_CODE == 1 ? 'Approved' : data.STATUS_CODE == 2 ? 'Cancel': '-') }
+    // OLD: { title: "Status", data: "STATUS_CODE", render: data => (data.STATUS_CODE == 0 ?'Inprocess' : data.STATUS_CODE == 1 ? 'Approved' : data.STATUS_CODE == 2 ? 'Cancel': '-') }
+    // NEW: status 2 shown as 'Rejected' (was 'Cancel') so the clerk can tell a returned request from a new one
+    { title: "Status", data: "STATUS_CODE", render: data => (data.STATUS_CODE == 0 ?'Inprocess' : data.STATUS_CODE == 1 ? 'Approved' : data.STATUS_CODE == 2 ? 'Rejected': '-') },
+    // NEW: who rejected + the comment (latest rejected channel row). Empty for requests that were not rejected.
+    { title: "Remark", data: "ItemID", render: data => {
+        if (data.STATUS_CODE != 2 || !Array.isArray(data.ItemID)) { return ''; }
+        const rejected = data.ItemID.filter(c => c.STATUS_CODE == 2).sort((a, b) => Number(b.CODE || 0) - Number(a.CODE || 0))[0];
+        if (!rejected) { return ''; }
+        return 'Rejected by ' + (rejected.EMP_ROLE_NAME || '') + (rejected.EMP_NAME ? ' (' + rejected.EMP_NAME + ')' : '') + (rejected.CHANN_COMMENT ? ': ' + rejected.CHANN_COMMENT : '');
+      } }
   ];
   // the old DataTables ajax function is reused as it is. Arrays the old code kept pushing rows into are emptied before each
   // request (otherwise rows of every visited page piled up).

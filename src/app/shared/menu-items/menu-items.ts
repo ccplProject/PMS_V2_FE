@@ -281,6 +281,12 @@ const MENUITEMS = [
             id: 49,
           },
           {
+            state: 'projectYear',
+            short_label: 'D',
+            name: 'Close Year 1 / Start Year 2',
+            id: 420,
+          },
+          {
             state: 'pendingItemPermission',
             short_label: 'D',
             name: 'Pending Item Permission',
@@ -305,18 +311,26 @@ const MENUITEMS = [
           //   name: 'Hod Reject Item Purchase Permission',
           //   id: 414,
           // },
+
+
+          {
+            state: 'rejectedItemPurchasePermission',
+            short_label: 'D',
+            name: 'Rejected Item Purchase Permission',
+            id: 414,
+          },
           {
             state: 'pendingItemPermissionApprovalChannel',
             short_label: 'D',
             name: 'Pending Item Permission Approval Channel',
             id: 418,
           },
-          {
-            state: 'rejectItemPurchasePermissionRequest',
-            short_label: 'D',
-            name: 'Reject Puchase Permission Request',
-            id: 414,
-          },
+          // {
+          //   state: 'rejectItemPurchasePermissionRequest',
+          //   short_label: 'D',
+          //   name: 'Reject Puchase Permission Request',
+          //   id: 414,
+
         ]
       },
       {

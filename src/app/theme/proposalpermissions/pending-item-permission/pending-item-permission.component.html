@@ -38,7 +38,8 @@
                                         </tbody>
                                     </table>
 -->
-<pms-grid [columns]="pmsColumns" [ajax]="pmsAjax" [rowsSource]="pmsRows" [cellTemplates]="[pc0, null, null, null, null, null, null, null, null, null]" [pageLength]="10"></pms-grid>
+<!-- OLD (10 columns): <pms-grid [columns]="pmsColumns" [ajax]="pmsAjax" [rowsSource]="pmsRows" [cellTemplates]="[pc0, null, null, null, null, null, null, null, null, null]" [pageLength]="10"></pms-grid> -->
+<pms-grid [columns]="pmsColumns" [ajax]="pmsAjax" [rowsSource]="pmsRows" [cellTemplates]="[pc0, null, null, null, null, null, null, null, null, null, null]" [pageLength]="10"></pms-grid>
 <ng-template #pc0 let-data>
                                                     <span class="fa fa-fw fa-edit field-icon" id="editbutton" placement="bottom" (click)="getPendingData(data)" *ngIf="editbtn" ngbTooltip="Edit">
                             </span> &nbsp;&nbsp;

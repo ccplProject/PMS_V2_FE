@@ -715,8 +715,12 @@ export class ItemPurchasePermissionComponent implements OnInit {
                 // Last approver rejected → pass back to previous approver
                 this.ChannelNAME = result.employee[0].empRole.NAME;
                 this.ChannelEmpNAME = result.NAME;
-                this.showChannel = true;
-                this.showChannel1 = false;
+                // OLD: this.showChannel = true;
+                // OLD: this.showChannel1 = false;
+                // NEW: the Superintendent (priority 9) must get the form WITH the "Approval Priority" selector (showChannel1),
+                // otherwise after AR/DR/... rejects, the option to choose the last approver is hidden and approve1() cannot proceed.
+                this.showChannel = userPriority !== 9;
+                this.showChannel1 = userPriority === 9;
                 this.channelMessage = false;
                 this.showButton = false;
                 this.backButton = false;
@@ -754,7 +758,13 @@ export class ItemPurchasePermissionComponent implements OnInit {
             this.backButton = false;
           }
         }
-
+        console.log('PI Update Debug:', {
+          roleCode: result.employee[0].empRole.CODE,
+          roleId: this.priority,
+          updateButton: this.UpdateButton,
+          channelAllocation: data[0].CHANNEL_APPROVAL_ALLOCATION,
+          statusCode: data[0].STATUS_CODE
+        });
 
         this.updateID = data[0].TRAN_NO;
         this.multigrid = data;

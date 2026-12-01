@@ -332,22 +332,48 @@ asactualTravel: any;
     // this.ngduration = null
   }
 
+  // OLD (called the proposal-edit API /proposal/update, which needs delgriddata -> "delgriddata is not iterable"):
+  // update($event) {
+  //   let data1: any = localStorage.getItem('user');
+  //   let result = JSON.parse(data1);
+  //   let data = this.angForm.value;
+  //   data['TRAN_NO'] = this.id,
+  //     data['TravelData'] = this.multitravel,
+  //     data['USER_NAME'] = result.USERNAME,
+  //     data['EMP_CODE'] = result.EMP_CODE,
+  //     this._newProposal.updateData(data).subscribe(() => {
+  //       this.router.navigateByUrl("/proposalpermissions/pendingTravelPermission");
+  //       Swal.fire('Success!', 'Record Updated Successfully !', 'success');
+  //       this.showButton = true;
+  //       this.updateShow = false;
+  //       this.newbtnShow = false;
+  //       this.resetForm();
+  //     })
+  // }
+  // NEW: sends the actual travel expenses to the travel API that updates the existing actual rows (same payload as submit())
   update($event) {
+    $event?.preventDefault?.();
+    this.formSubmitted = true;
+    const formVal = this.angForm.value;
     let data1: any = localStorage.getItem('user');
     let result = JSON.parse(data1);
-    let data = this.angForm.value;
-    data['TRAN_NO'] = this.id,
-      data['TravelData'] = this.multitravel,
-      data['USER_NAME'] = result.USERNAME,
-      data['EMP_CODE'] = result.EMP_CODE,
-      this._newProposal.updateData(data).subscribe(() => {
-        this.router.navigateByUrl("/proposalpermissions/pendingTravelPermission");
-        Swal.fire('Success!', 'Record Updated Successfully !', 'success');
-        this.showButton = true;
-        this.updateShow = false;
-        this.newbtnShow = false;
-        this.resetForm();
-      })
+    const dataToSend = {
+      TRAN_NO: this.updateID,
+      array: this.multitravel,
+      USER_NAME: result.USERNAME,
+      'EMP_CODE': result.EMP_CODE,
+      'TRAVEL_PLAN_NAME': formVal.TRAVEL_PLAN_NAME,
+      'TRAVEL_PERMISSION_ID': this.id,
+      'ITEM_TYPE': 'Recurring',
+      'ITEM_HEAD_CODE': 3,
+      'ITEM_SUB_HEAD_CODE': 5,
+      'DATE': moment(new Date()).format('DD/MM/YYYY')
+    };
+    this._RequestTravelPermissionService.updateEstimate(dataToSend).subscribe(() => {
+      Swal.fire('Success!', 'Record Updated Successfully !', 'success');
+      this.router.navigateByUrl("/proposalpermissions/travelExpenseApprovalAccounts");
+      this.formSubmitted = false;
+    });
   }
 
   addNewData() {

@@ -23,6 +23,11 @@ export class RequestTravelPermissionService {
     )
   }
   
+  // NEW: update the actual travel expenses that already exist (pre-created at final approval)
+  updateEstimate(data: any): Observable<any> {
+    return this.http.put(this.url + '/travel/updateEstimate', data);
+  }
+
   postData1(data: any): Observable<any> {
     return this.http.post(this.url + '/travel/estTravel', data).pipe(map((res) => res),
       catchError((error) => {

@@ -59,6 +59,10 @@ const routes: Routes = [
         loadChildren: () => import('./request-for-item-purchase-permission/request-for-item-purchase-permission.module').then(m => m.RequestForItemPurchasePermissionModule)
       },
       {
+        path: 'projectYear',
+        loadChildren: () => import('./project-year/project-year.module').then(m => m.ProjectYearModule)
+      },
+      {
         path: 'pendingItemPermission',
         loadChildren: () => import('./pending-item-permission/pending-item-permission.module').then(m => m.PendingItemPermissionModule)
       },
@@ -110,15 +114,19 @@ const routes: Routes = [
         path: 'pendingItemPermissionApprovalChannel',
         loadChildren: () => import('./pending-for-channel/pending-for-channel.module').then(m => m.PendingForChannelModule)
       },
+      // {
+      //   path: 'rejectItemPurchasePermissionRequest',
+      //   loadChildren: () => import('./rejected-item-purchase-request/rejected-item-purchase-request.module').then(m => m.RejectedItemPurchaseRequestModule)
+      // },
       {
-        path: 'rejectItemPurchasePermissionRequest',
-        loadChildren: () => import('./rejected-item-purchase-request/rejected-item-purchase-request.module').then(m => m.RejectedItemPurchaseRequestModule)
+        path: 'rejectedItemPurchasePermission',
+        loadChildren: () => import('./rejected-item-purchase-permission/rejected-item-purchase-permission.module').then(m => m.RejectedItemPurchasePermissionModule)
       },
       {
         path: 'sanctionBudegetlist/:data',
         loadChildren: () => import('./sanction-budegetlist/sanction-budegetlist.module').then(m => m.SanctionBudegetlistModule)
       },
-      
+
 
     ]
   }
