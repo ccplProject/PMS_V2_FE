@@ -192,7 +192,7 @@ else if (result.employee[0].empRole.CODE == 7) {
         else {
           this.http
             .post<DataTableResponse>(
-              this.url + '/item-purchase/statusOne',
+              this.url + '/item-purchase/statusOneFinance',
               dataTableParameters
             ).subscribe(resp => {
               if (resp.data.length != 0) {
@@ -271,7 +271,7 @@ else if (result.employee[0].empRole.CODE == 7) {
 
     let data1: any = localStorage.getItem('user');
     let result = JSON.parse(data1);
-    this.router.navigateByUrl("/proposalpermissions/itemPurchasePermissionRequests/" + data.CODE);
+    this.router.navigateByUrl("/proposalpermissions/itemPurchasePermissionRequests/" + (data.ITEM_PURCHASE_PERMISSION_ID || data.CODE)); // NEW: actual-bill rows carry the permission id; CODE is the bill row (opened a wrong/empty request)
 
   }
 
@@ -287,7 +287,7 @@ else if (result.employee[0].empRole.CODE == 7) {
     let data1: any = localStorage.getItem('user');
     let result = JSON.parse(data1);
     // this._newProposal.getFormData(data.TRAN_NO).subscribe(data => {
-    this.router.navigateByUrl("/proposalpermissions/itemPurchasePermissionRequests/" + data.CODE);
+    this.router.navigateByUrl("/proposalpermissions/itemPurchasePermissionRequests/" + (data.ITEM_PURCHASE_PERMISSION_ID || data.CODE)); // NEW: actual-bill rows carry the permission id; CODE is the bill row (opened a wrong/empty request)
     // })
   }
 

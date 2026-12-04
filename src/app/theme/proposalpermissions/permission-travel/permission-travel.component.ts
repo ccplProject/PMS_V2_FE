@@ -27,6 +27,7 @@ import { NewProposalService } from '../../my-project-proposal/new-proposal/new-p
 import { EmployeeRoleDropdownService } from 'src/app/shared/Dropdown/employeeRole-dropdown.service';
 import { resolveBudgetSummary, calculateCarryForward } from 'src/app/shared/project-lock.util';
 import { withFileToken } from 'src/app/shared/file-url';
+import { channelApprovedText, channelRejectedText, flowSuccess, MENU } from 'src/app/shared/flow-message';
 
 interface REQTRAVELPER {
   ID: number,
@@ -374,7 +375,7 @@ export class PermissionTravelComponent implements OnInit {
 
     this._RequestTravelPermissionService.updateData(data).subscribe(() => {
       this.router.navigateByUrl("/proposalpermissions/requestTravelPermission");
-      Swal.fire('Success!', 'Record Updated Successfully !', 'success');
+      flowSuccess('PI ने Travel विनंती दुरुस्त करून पुन्हा सबमिट केली', `आता हे पुन्हा <b>HOD</b> कडे गेले आहे. त्यांना ते ${MENU.travelPending} मेन्यूमध्ये दिसेल. त्यामुळे ते तुमच्या ${MENU.travelRejected} यादीतून निघून गेले आहे, हे बरोबर आहे. HOD ने पुन्हा नाकारले तर ते परत तिथे दिसेल.`);
       this.showButton = true;
       this.updateShow = false;
       this.newbtnShow = false;
@@ -665,24 +666,28 @@ export class PermissionTravelComponent implements OnInit {
     $event.target.value = data;
   }
   // Reset Function
-  resetForm() {
-    this.createForm();
-    this.formSubmitted = false;
-    this.showImage = false
-    this.ngDepartment = null
-    this.ngschemename = null
-    this.ngfundAgency = null
-    this.ngduration = null
-    this.ngselectHead = null
-    this.ngselectSubHead = null
-    this.ngduration = null
-    this.ngTravel = null
-    this.angForm.controls["department"].reset();
-    this.angForm.controls["schemeName"].reset();
-    this.angForm.controls["fundAgency"].reset();
-    this.angForm.controls["duration"].reset();
-    this.child.resetForm();
-  }
+
+resetForm() {
+  this.createForm();
+  this.formSubmitted = false;
+  this.showImage = false;
+  this.ngDepartment = null;
+  this.ngschemename = null;
+  this.ngfundAgency = null;
+  this.ngduration = null;
+  this.ngselectHead = null;
+  this.ngselectSubHead = null;
+  this.ngTravel = null;
+
+  this.angForm.controls["department"].reset();
+  this.angForm.controls["schemeName"].reset();
+  this.angForm.controls["fundAgency"].reset();
+  this.angForm.controls["duration"].reset();
+
+  // Reset NewProposalComponent only when it exists
+  this.child?.resetForm();
+}
+
   ngAfterViewInit(): void {
     // this.myInputField.nativeElement.focus();
   }
@@ -1176,16 +1181,18 @@ export class PermissionTravelComponent implements OnInit {
                 forkJoin(actualCalls).subscribe({
                   next: (results: any[]) => {
                     let otherSpent = 0;
+                    let otherYear2Spent = 0; // NEW: only the year-2 requests
                     otherRequests.forEach((element: any, idx: number) => {
                       const resArr = Array.isArray(results[idx]) ? results[idx] : [];
                       const matched = resArr.find((d: any) => d['TRAVEL_PERMISSION_ID'] == element['TRAVEL_NAME_CODE']);
-                      if (matched) {
-                        otherSpent += Number(matched.ACTUAL_EXPENDITURE || 0);
-                      } else {
-                        otherSpent += Number(element.APPROX_EXPENDITURE || 0);
-                      }
+                      const spentNow = matched ? Number(matched.ACTUAL_EXPENDITURE || 0) : Number(element.APPROX_EXPENDITURE || 0);
+                      otherSpent += spentNow;
+                      if (Number(element.PROJECT_YEAR || 1) >= 2) { otherYear2Spent += spentNow; }
                     });
                     this.otherRequestsSpent = otherSpent;
+                    // NEW: once year 1 is closed the carry-forward already contains "year-1 sanction - year-1 spending"; the year-1 requests must
+                    // not be subtracted again (the HOD saw 40,000 = 15,000 of year 1 + 25,000 of this request against a 35,000 balance).
+                    if (this.isActuallyYear2 && y2TravelRows.some((r: any) => Number(r.CARRY_FORWARD) > 0)) { this.otherRequestsSpent = otherYear2Spent; }
 
                     if (this.isActuallyYear2) {
                       const cf = calculateCarryForward(data.SanctionBudgetTran, reqList, this.travelId);
@@ -1432,7 +1439,7 @@ export class PermissionTravelComponent implements OnInit {
     }
 
     this._RequestTravelPermissionService.updateDataHod(dataToSend).subscribe(data1 => {
-      Swal.fire('Success!', 'Travel Permission Approved Successfully !', 'success');
+      flowSuccess('HOD ने मंजूर केले', `पुढे हे <b>Table / Clerk</b> कडे जाईल. त्यांना ते ${MENU.travelPending} मेन्यूमध्ये दिसेल.`);
       this.router.navigate(['/proposalpermissions/pendingTravelPermission']);
       this.formSubmitted = false;
       this.showapprovebtn = false
@@ -1480,7 +1487,7 @@ export class PermissionTravelComponent implements OnInit {
     }
 
     this._RequestTravelPermissionService.updateDataHod(dataToSend).subscribe(data1 => {
-      Swal.fire('Success!', 'Travel Permission Rejected Successfully !', 'success');
+      flowSuccess('HOD ने नाकारले', `हे <b>PI</b> कडे परत गेले आहे. PI ला ते ${MENU.travelRejected} मेन्यूमध्ये दिसेल. तुम्ही दिलेले कारण (comment) PI ला दिसेल.`);
       this.router.navigate(['/proposalpermissions/pendingTravelPermission']);
       this.formSubmitted = false;
       this.showapprovebtn = false
@@ -1532,7 +1539,7 @@ export class PermissionTravelComponent implements OnInit {
     }
 
     this._RequestTravelPermissionService.updateData1(dataToSend).subscribe(data1 => {
-      Swal.fire('Success!', 'Travel Permission Approved Successfully !', 'success');
+      flowSuccess('Table साठी नेमले (Allocate)', `आता हे <b>Table / Clerk</b> कडे गेले आहे. त्यांना ते ${MENU.travelPending} मेन्यूमध्ये दिसेल.`);
       this.router.navigate(['/proposalpermissions/pendingTravelPermission']);
       this.formSubmitted = false;
       this.showapprovebtn = false
@@ -1589,7 +1596,7 @@ export class PermissionTravelComponent implements OnInit {
     }
 
     this._RequestTravelPermissionService.updateData1(dataToSend).subscribe(data1 => {
-      Swal.fire('Success!', 'Travel Permission Rejected Successfully !', 'success');
+      flowSuccess('विभागाने नाकारले', `हे <b>PI</b> कडे परत गेले आहे. PI ला ते ${MENU.travelRejected} मेन्यूमध्ये दिसेल.`);
       this.router.navigate(['/proposalpermissions/pendingTravelPermission']);
       this.formSubmitted = false;
       this.showapprovebtn = false
@@ -1688,7 +1695,7 @@ export class PermissionTravelComponent implements OnInit {
       Swal.fire('Warning!', 'Please Fill Date', 'warning');
     } else {
       this._RequestTravelPermissionService.approve(dataToSend).subscribe(data1 => {
-        Swal.fire('Success!', 'Travel Permission Approved Successfully !', 'success');
+        flowSuccess('चॅनेल मंजुरी नोंदवली', channelApprovedText('travel', this.ngRoleMaster));
         this.router.navigate(['/proposalpermissions/pendingTravelPermissionsApprovalChannel']);
 
         this.formSubmitted = false;
@@ -1757,7 +1764,7 @@ export class PermissionTravelComponent implements OnInit {
       Swal.fire('Warning!', 'Please Fill Date', 'warning');
     } else {
       this._RequestTravelPermissionService.reject(dataToSend).subscribe(data1 => {
-        Swal.fire('Success!', 'Travel Permission Rejected Successfully !', 'success');
+        flowSuccess('चॅनेल मध्ये नाकारले', channelRejectedText('travel'));
         this.router.navigate(['/proposalpermissions/pendingTravelPermissionsApprovalChannel']);
 
         this.formSubmitted = false;
@@ -1936,7 +1943,7 @@ export class PermissionTravelComponent implements OnInit {
     }
 
     this._RequestTravelPermissionService.updateDatatable(dataToSend).subscribe(data1 => {
-      Swal.fire('Success!', 'Travel Permission Approved Successfully !', 'success');
+      flowSuccess('Table / Clerk ने चॅनेल मंजुरीसाठी पाठवले', `आता हे <b>Superintendent (9)</b> कडे गेले आहे. त्यांना ते ${MENU.travelPending} मेन्यूमध्ये दिसेल.`);
       this.router.navigate(['/proposalpermissions/pendingTravelPermission']);
       this.formSubmitted = false;
       this.showapprovebtn = false
@@ -1987,7 +1994,7 @@ export class PermissionTravelComponent implements OnInit {
     }
 
     this._RequestTravelPermissionService.updateDatatable(dataToSend).subscribe(data1 => {
-      Swal.fire('Success!', 'Travel Permission Rejected Successfully !', 'success');
+      flowSuccess('Table / Clerk ने नाकारले', `हे <b>PI</b> कडे परत गेले आहे. PI ला ते ${MENU.travelRejected} मेन्यूमध्ये दिसेल. Table चे कारण (comment) PI ला दिसेल.`);
       this.router.navigate(['/proposalpermissions/pendingTravelPermission']);
       this.formSubmitted = false;
       this.showapprovebtn = false

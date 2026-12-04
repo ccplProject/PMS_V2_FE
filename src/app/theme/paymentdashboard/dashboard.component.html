@@ -47,7 +47,8 @@
           <a routerLink="/fundingproposal/pendingproposal" class="btn btn-sm btn-outline-primary"><i class="fa fa-list"></i> सर्व प्रस्ताव पहा</a>
         </div>
       </div>
-      <div class="desk-trackers">
+      <!-- scroll: many projects must not make the dashboard very long -->
+      <div class="desk-trackers" style="max-height: 520px; overflow-y: auto; overflow-x: hidden; padding-right: 6px;">
         <div class="tracker-item card mb-3 p-3 shadow-sm border" *ngFor="let p of piActiveProposals">
           <div class="row align-items-center">
             <div class="col-lg-4 col-md-12">

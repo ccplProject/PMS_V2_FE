@@ -10,16 +10,19 @@
     <div class="gov-tricolor"><span></span><span></span><span></span></div>
     <div class="gov-strip-inner">
       <div class="gov-strip-left">
-        <span class="gov-org">Shivaji University, Kolhapur</span>
+        <span class="gov-org">{{ 'Shivaji University, Kolhapur' | t }}</span>
       </div>
       <div class="gov-strip-right" role="group" aria-label="Accessibility options">
-        <span class="gov-label">Text Size</span>
+        <span class="gov-label">{{ 'Text Size' | t }}</span>
         <button type="button" class="gov-btn" (click)="setFontScale(-1)" title="Decrease text size" aria-label="Decrease text size">A-</button>
         <button type="button" class="gov-btn" (click)="setFontScale(0)" title="Normal text size" aria-label="Normal text size">A</button>
         <button type="button" class="gov-btn" (click)="setFontScale(1)" title="Increase text size" aria-label="Increase text size">A+</button>
         <span class="gov-sep">|</span>
         <button type="button" class="gov-btn gov-contrast" (click)="toggleContrast()" [attr.aria-pressed]="highContrast" title="High contrast">
-          <i class="fa fa-adjust"></i> Contrast</button>
+          <i class="fa fa-adjust"></i> {{ 'Contrast' | t }}</button>
+        <span class="gov-sep">|</span>
+        <span class="gov-label">{{ 'Language' | t }}</span>
+        <button *ngFor="let l of languages" type="button" class="gov-btn" (click)="setLanguage(l.code)" [attr.aria-pressed]="(i18n.lang$ | async) === l.code" [class.gov-lang-active]="(i18n.lang$ | async) === l.code" [title]="l.label">{{ l.label }}</button>
       </div>
     </div>
   </div>
@@ -52,7 +55,7 @@
             <!--start bank name label  -->
             <li class="header-notification ripple light">
               <a href="javascript:">
-                <span style="font-size: 16px;font-weight: bold;"> College and University Development Department </span>
+                <span style="font-size: 16px;font-weight: bold;"> {{ 'College and University Development Department' | t }} </span>
                 <!-- <span> <img src="../../../assets/images/suk_edit.gif" alt="logo.png"></span> -->
                 <!-- <span>Kolhapur Urban Co-operative Bank PVT. LTD</span>  -->
               </a>
@@ -342,7 +345,7 @@
                       target="{{asideItem.target ? '_blank' : '_self'}}" appAccordionToggle>
                       <span class="pcoded-micon"><i class="{{ asideItem.icon }}"></i><b>{{ asideItem.short_label
                           }}</b></span>
-                      <span class="pcoded-mtext">{{ asideItem.name }}</span>
+                      <span class="pcoded-mtext">{{ asideItem.name | t }}</span>
                       <span *ngFor="let asideBadge of asideItem.badge"
                         class="pcoded-badge label label-{{ asideBadge.type }}">{{asideBadge.value}}</span>
                       <span class="pcoded-mcaret"></span>
@@ -357,7 +360,7 @@
                       *ngIf="asideItem.main_state; else mainContent">
                       <span class="pcoded-micon"><i class="{{ asideItem.icon }}"></i><b>{{ asideItem.short_label
                           }}</b></span>
-                      <span class="pcoded-mtext">{{ asideItem.name }}</span>
+                      <span class="pcoded-mtext">{{ asideItem.name | t }}</span>
                       <span *ngFor="let asideBadge of asideItem.badge"
                         class="pcoded-badge label label-{{ asideBadge.type }}">{{asideBadge.value}}</span>
                       <span class="pcoded-mcaret"></span>
@@ -367,7 +370,7 @@
                         target="{{asideItem.target ? '_blank' : '_self'}}" appAccordionToggle>
                         <span class="pcoded-micon"><i class="{{ asideItem.icon }}"></i><b>{{ asideItem.short_label
                             }}</b></span>
-                        <span class="pcoded-mtext">{{ asideItem.name }}</span>
+                        <span class="pcoded-mtext">{{ asideItem.name | t }}</span>
                         <span *ngFor="let asideBadge of asideItem.badge"
                           class="pcoded-badge label label-{{ asideBadge.type }}">{{asideBadge.value}}</span>
                         <span class="pcoded-mcaret"></span>
@@ -382,7 +385,7 @@
                       <div class="ripple menu-ripple"></div>
                       <span class="pcoded-micon"><i class="{{ asideItem.icon }}"></i><b>{{ asideItem.short_label
                           }}</b></span>
-                      <span class="pcoded-mtext">{{ asideItem.name }}</span>
+                      <span class="pcoded-mtext">{{ asideItem.name | t }}</span>
                       <span *ngFor="let asideBadge of asideItem.badge"
                         class="pcoded-badge label label-{{ asideBadge.type }}">{{asideBadge.value}}</span>
                       <span class="pcoded-mcaret"></span>
@@ -396,7 +399,7 @@
                               target="{{asideChildren.target ? '_blank' : '_self'}}">
                               <div class="ripple menu-ripple"></div>
                               <span class="pcoded-micon"><i class="icon-angle-right"></i></span>
-                              <span class="pcoded-mtext">{{ asideChildren.name }} </span>
+                              <span class="pcoded-mtext">{{ asideChildren.name | t }} </span>
                               <span *ngFor="let asideChildrenBadge of asideChildren.badge"
                                 class="pcoded-badge label label-{{ asideChildrenBadge.type }}">{{asideChildrenBadge.value}}</span>
                               <span class="pcoded-mcaret"></span>
@@ -410,7 +413,7 @@
                               appAccordionToggle>
                               <div class="ripple menu-ripple"></div>
                               <span class="pcoded-micon"><i class="icon-direction-alt"></i></span>
-                              <span class="pcoded-mtext">{{ asideChildren.name }}</span>
+                              <span class="pcoded-mtext">{{ asideChildren.name | t }}</span>
                               <span *ngFor="let asideChildrenBadge of asideChildren.badge"
                                 class="pcoded-badge label label-{{ asideChildrenBadge.type }}">{{asideChildrenBadge.value}}</span>
                               <span class="pcoded-mcaret"></span>
@@ -425,7 +428,7 @@
 
                                       <div class="ripple menu-ripple"></div>
                                       <span class="pcoded-micon"><i class="icon-angle-right"></i></span>
-                                      <span class="pcoded-mtext">{{ asideChildrenSub.name }}</span>
+                                      <span class="pcoded-mtext">{{ asideChildrenSub.name | t }}</span>
                                       <span *ngFor="let asideChildrenSubBadge of asideChildrenSub.badge"
                                         class="pcoded-badge label label-{{ asideChildrenSubBadge.type }}">{{asideChildrenSubBadge.value}}</span>
                                       <span class="pcoded-mcaret"></span>

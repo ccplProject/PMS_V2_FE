@@ -251,6 +251,64 @@
             </div>
           </div>
 
+          <!-- A2. Travel / Item Purchase request-wise status (permission stage + actual bill stage) -->
+          <div class="mb-3">
+            <h6 class="drawer-heading">
+              <i class="fa-solid fa-list-check mr-1 text-warning"></i>
+              Travel / Item Purchase विनंत्यांची स्थिती (परवानगी + प्रत्यक्ष बिले)
+            </h6>
+            <div class="table-responsive" *ngIf="p.flow?.requests?.length; else noRequestsTpl">
+              <table class="table table-sm table-bordered mb-0 bg-white">
+                <thead class="thead-light">
+                  <tr>
+                    <th>प्रकार</th>
+                    <th>तपशील</th>
+                    <th class="text-center">वर्ष</th>
+                    <th class="text-right">रक्कम</th>
+                    <th>परवानगी स्थिती</th>
+                    <th>बिल स्थिती</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <ng-container *ngFor="let rq of p.flow.requests">
+                    <tr style="cursor: pointer;" (click)="toggleRequest(p.TRAN_NO, rq)">
+                      <td>
+                        <i class="fa mr-1" [ngClass]="isRequestOpen(p.TRAN_NO, rq) ? 'fa-chevron-down' : 'fa-chevron-right'"></i>
+                        {{rq.kind === 'ITEM' ? 'Item Purchase' : 'Travel'}} #{{rq.code}}
+                      </td>
+                      <td>{{rq.title}}</td>
+                      <td class="text-center">{{rq.year}}</td>
+                      <td class="text-right">{{money(rq.amount)}}</td>
+                      <td><span class="sub-tag" [ngClass]="'sub-' + rq.permissionTone">{{rq.permissionText}}</span></td>
+                      <td><span class="sub-tag" [ngClass]="'sub-' + rq.billTone">{{rq.billText}}</span></td>
+                    </tr>
+                    <tr *ngIf="isRequestOpen(p.TRAN_NO, rq)">
+                      <td colspan="6" class="bg-light">
+                        <div class="d-flex flex-wrap align-items-start" style="gap: 6px;">
+                          <div *ngFor="let st of rq.stages; let last = last" class="d-flex align-items-start" style="gap: 6px;">
+                            <div class="flow-node" [ngClass]="'node-' + st.state" style="min-width: 120px; padding: 6px 8px;">
+                              <div class="small font-weight-bold">{{st.label}}</div>
+                              <div class="small">
+                                <i class="fa mr-1"
+                                   [ngClass]="st.state === 'completed' ? 'fa-check' : (st.state === 'rejected' ? 'fa-times' : (st.state === 'active' ? 'fa-spinner' : 'fa-clock'))"></i>
+                                {{st.state === 'completed' ? 'पूर्ण' : (st.state === 'rejected' ? 'नाकारले' : (st.state === 'active' ? 'प्रलंबित (येथे आहे)' : 'प्रतीक्षेत'))}}
+                              </div>
+                              <div class="small text-muted" *ngIf="st.note">{{st.note}}</div>
+                            </div>
+                            <span *ngIf="!last" class="align-self-center text-muted">&rarr;</span>
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+                  </ng-container>
+                </tbody>
+              </table>
+            </div>
+            <ng-template #noRequestsTpl>
+              <div class="p-2 border rounded bg-light text-muted small">अद्याप कोणतीही Travel किंवा Item Purchase विनंती नाही.</div>
+            </ng-template>
+          </div>
+
           <!-- B. Installment Receipts & Generated UC/Statement PDFs -->
           <div class="row mb-3">
             <div class="col-lg-8 mb-2 mb-lg-0">

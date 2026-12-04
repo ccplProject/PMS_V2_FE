@@ -28,6 +28,7 @@ import { NewProposalService } from '../../my-project-proposal/new-proposal/new-p
 import moment from 'moment';
 import { EmployeeRoleDropdownService } from 'src/app/shared/Dropdown/employeeRole-dropdown.service';
 import { checkProjectYearLock, calculateCarryForward, resolveBudgetSummary } from 'src/app/shared/project-lock.util';
+import { channelApprovedText, channelRejectedText, flowSuccess, MENU } from 'src/app/shared/flow-message';
 
 // For fetching values from backend
 
@@ -431,13 +432,16 @@ export class ItemPurchasePermissionComponent implements OnInit {
         'ReceivedAmount': received.toFixed(2)
       });
 
-      this._ItemPurchasePermissionService.getFormData1(data.TRAN_NO).subscribe(request => {
+      // NEW: the answer can be empty (e.g. when the form was opened from a rejected request): use the project number already known
+      const projectNo = (data && data.TRAN_NO) ? data.TRAN_NO : (this.tran_no || this.updateID || this.id);
+      if (!projectNo) { return; }
+      this._ItemPurchasePermissionService.getFormData1(projectNo).subscribe(request => {
         const subHeadRequests = (Array.isArray(request) ? request : []).filter(
           req => Number(req?.ITEM_SUB_HEAD_CODE) === Number(subHeadCode) && Number(req?.STATUS_CODE) !== 2
         );
 
         if (subHeadRequests.length !== 0) {
-          this._ItemPurchasePermissionService.getFormData2(data.TRAN_NO).subscribe(result => {
+          this._ItemPurchasePermissionService.getFormData2(projectNo).subscribe(result => {
             const actualRows = Array.isArray(result) ? result : [];
             let result1 = 0;
 
@@ -453,7 +457,7 @@ export class ItemPurchasePermissionComponent implements OnInit {
             const cf = calculateCarryForward(data.SanctionBudgetTran, request, headCode);
             this.carryForwardAmount = cf.carryForwardAmount;
             let effectiveReceived = received;
-            if (this.carryForwardAmount > 0 && cf.year2Sanction > 0) {
+            if (this.carryForwardAmount > 0 && (cf.year2Sanction > 0 || cf.totalAvailableYear2 > 0)) {
               effectiveReceived = cf.totalAvailableYear2;
             }
             this.tempusebal = Math.max(0, effectiveReceived - this.tempres);
@@ -467,7 +471,7 @@ export class ItemPurchasePermissionComponent implements OnInit {
           const cf = calculateCarryForward(data.SanctionBudgetTran, [], headCode);
           this.carryForwardAmount = cf.carryForwardAmount;
           let temp = received;
-          if (this.carryForwardAmount > 0 && cf.year2Sanction > 0) {
+          if (this.carryForwardAmount > 0 && (cf.year2Sanction > 0 || cf.totalAvailableYear2 > 0)) {
             temp = cf.totalAvailableYear2;
           }
           this.tempusebal = Math.max(0, temp);
@@ -562,7 +566,7 @@ export class ItemPurchasePermissionComponent implements OnInit {
     }
     this._ItemPurchasePermissionService.postData(dataToSend).subscribe(data1 => {
       this.router.navigate(['/proposalpermissions/pendingItemPermission']);
-      Swal.fire('Success!', 'Data Added Successfully !', 'success');
+      flowSuccess('PI ने Item Purchase विनंती सबमिट केली', `आता हे <b>HOD</b> कडे गेले आहे. त्यांना ते ${MENU.itemPending} मेन्यूमध्ये दिसेल. तुमची विनंती कुठे आहे ते ${MENU.proposalProgress} मध्ये पाहता येईल. HOD ने नाकारले तर ते तुम्हाला ${MENU.itemRejected} मध्ये दिसेल.`);
       this.formSubmitted = false;
     });
   }
@@ -600,7 +604,8 @@ export class ItemPurchasePermissionComponent implements OnInit {
     this.newbtnShow = true;
     this._ItemPurchasePermissionService.getItemdata(Number(TRAN_NO)).subscribe(data => {
 
-      if (data && data.length != 0) {
+      // NEW: also require a first row (an empty / non-array answer used to crash with "Cannot read properties of undefined (reading 'TRAN_NO')")
+      if (data && data.length != 0 && data[0]) {
         this.tran_no = data[0].TRAN_NO
         if (data[0].HOD_APPROVAL == 0) {
           this.hodStatus = false
@@ -1389,7 +1394,7 @@ export class ItemPurchasePermissionComponent implements OnInit {
       Swal.fire('Warning!', 'Please Fill Comment', 'warning');
     } else {
       this._ItemPurchasePermissionService.approve(dataToSend).subscribe(data1 => {
-        Swal.fire('Success!', 'Proposal Approved Successfully !', 'success');
+        flowSuccess('तांत्रिक समितीने मंजूर केले', `ही नोंद ${MENU.itemPending} यादीत पाहता येईल.`);
         this.router.navigate(['/proposalpermissions/pendingItemPermission/']);
 
         this.formSubmitted = false;
@@ -1435,7 +1440,7 @@ export class ItemPurchasePermissionComponent implements OnInit {
       Swal.fire('Warning!', 'Please Fill Comment', 'warning');
     } else {
       this._ItemPurchasePermissionService.approveHod(dataToSend).subscribe(data1 => {
-        Swal.fire('Success!', 'Item Proposal Approved Successfully !', 'success');
+        flowSuccess('HOD ने मंजूर केले', `आता हे <b>Table / Clerk</b> कडे गेले आहे. त्यांना ते ${MENU.itemPending} मेन्यूमध्ये दिसेल.`);
         this.router.navigate(['/proposalpermissions/pendingItemPermission/']);
         this.formSubmitted = false;
       },
@@ -1477,7 +1482,7 @@ export class ItemPurchasePermissionComponent implements OnInit {
       Swal.fire('Warning!', 'Please Fill Comment', 'warning');
     } else {
       this._ItemPurchasePermissionService.approveHod(dataToSend).subscribe(data1 => {
-        Swal.fire('Success!', 'Item Proposal Rejected Successfully !', 'success');
+        flowSuccess('HOD ने नाकारले', `हे <b>PI</b> कडे परत गेले आहे. PI ला ते ${MENU.itemRejected} मेन्यूमध्ये दिसेल. तुम्ही दिलेले कारण (comment) PI ला दिसेल.`);
         this.router.navigate(['/proposalpermissions/pendingItemPermission/']);
         this.formSubmitted = false;
       },
@@ -1517,7 +1522,7 @@ export class ItemPurchasePermissionComponent implements OnInit {
       Swal.fire('Warning!', 'Please Fill Comment', 'warning');
     } else {
       this._ItemPurchasePermissionService.approveHod(dataToSend).subscribe(data1 => {
-        Swal.fire('Success!', 'Proposal Approved Successfully !', 'success');
+        flowSuccess('मंजुरी नोंदवली', `ही नोंद ${MENU.itemPending} यादीत पाहता येईल.`);
         this.router.navigate(['/proposalpermissions/pendingItemPermission/']);
 
         this.formSubmitted = false;
@@ -1564,7 +1569,7 @@ export class ItemPurchasePermissionComponent implements OnInit {
       Swal.fire('Warning!', 'Please Fill Comment', 'warning');
     } else {
       this._ItemPurchasePermissionService.reject(dataToSend).subscribe(data1 => {
-        Swal.fire('Success!', 'Proposal Rejected Successfully !', 'success');
+        flowSuccess('तांत्रिक समितीने नाकारले', `ही नोंद ${MENU.itemPending} यादीत पाहता येईल.`);
         this.router.navigate(['/proposalpermissions/pendingItemPermission/']);
 
         this.formSubmitted = false;
@@ -1654,7 +1659,7 @@ export class ItemPurchasePermissionComponent implements OnInit {
 
     this._ItemPurchasePermissionService.approve2(dataToSend).subscribe(
       data1 => {
-        Swal.fire('Success!', 'Proposal Approved Successfully !', 'success');
+        flowSuccess('चॅनेल मंजुरी नोंदवली', channelApprovedText('item', this.ngRoleMaster));
         this.router.navigate(['/proposalpermissions/pendingItemPermissionApprovalChannel/']);
         this.formSubmitted = false;
       },
@@ -1736,7 +1741,7 @@ export class ItemPurchasePermissionComponent implements OnInit {
 
     this._ItemPurchasePermissionService.reject2(dataToSend).subscribe(
       data1 => {
-        Swal.fire('Success!', 'Rejected Successfully !', 'success');
+        flowSuccess('चॅनेल मध्ये नाकारले', channelRejectedText('item'));
         this.router.navigate(['/proposalpermissions/pendingItemPermissionApprovalChannel/']);
         this.formSubmitted = false;
       },
@@ -1773,7 +1778,7 @@ export class ItemPurchasePermissionComponent implements OnInit {
     }
 
     this._ItemPurchasePermissionService.updateItem(dataToSend).subscribe(data1 => {
-      Swal.fire('Success!', 'Item Proposal Allocated Successfully !', 'success');
+      flowSuccess('Table / Clerk ने चॅनेल मंजुरीसाठी पाठवले', `आता हे <b>Superintendent (9)</b> कडे गेले आहे. त्यांना ते ${MENU.itemPending} मेन्यूमध्ये दिसेल.`);
       this.router.navigate(['/proposalpermissions/pendingItemPermission/']);
       this.formSubmitted = false;
 
@@ -1816,7 +1821,7 @@ export class ItemPurchasePermissionComponent implements OnInit {
     }
 
     this._ItemPurchasePermissionService.updateItem(dataToSend).subscribe(data1 => {
-      Swal.fire('Success!', 'Item Proposal Rejected Successfully !', 'success');
+      flowSuccess('Table / Clerk ने परत पाठवले', `हे <b>HOD</b> कडे परत गेले आहे. त्यांना ते ${MENU.itemPending} मेन्यूमध्ये दिसेल. Table चे कारण (comment) त्यांना दिसेल.`);
       this.router.navigate(['/proposalpermissions/pendingItemPermission/']);
 
       this.formSubmitted = false;

@@ -510,7 +510,29 @@ export interface FlowchartFinancialSummary {
   year2Available: number;
 }
 
+export interface RequestStage {
+  label: string;
+  state: 'completed' | 'active' | 'pending' | 'rejected';
+  note?: string;
+}
+
+/** One Travel / Item Purchase request with its permission stage and (if any) actual bill stage. */
+export interface RequestStatusRow {
+  /** Step-wise flow: PI -> HOD -> Table -> channel desks -> final approval -> bills (PI -> HOD -> Finance). */
+  stages: RequestStage[];
+  kind: 'ITEM' | 'TRAVEL';
+  code: number;
+  year: number;
+  title: string;
+  amount: number;
+  permissionText: string;
+  permissionTone: 'green' | 'blue' | 'amber' | 'red' | 'gray';
+  billText: string;
+  billTone: 'green' | 'blue' | 'amber' | 'red' | 'gray';
+}
+
 export interface FlowchartProgressSummary {
+  requests: RequestStatusRow[];
   steps: FlowchartStepInfo[];
   phases: { phase: 1 | 2 | 3 | 4; title: string; subtitle: string; steps: FlowchartStepInfo[] }[];
   completedCount: number;
@@ -628,7 +650,8 @@ export function getProjectFlowchartProgress(r: any): FlowchartProgressSummary {
     : sanctionRows.filter(x => detectRowYear(x) === 1).reduce((s, x) => s + parseNum(x.ITEM_SANC_COST || x.ITEM_COST), 0);
   const year2Sanction = readiness.year2SanctionBudget != null
     ? parseNum(readiness.year2SanctionBudget)
-    : sanctionRows.filter(x => detectRowYear(x) >= 2).reduce((s, x) => s + parseNum(x.ITEM_SANC_COST || x.ITEM_COST), 0);
+    // NEW: without the carry-forward already added into the year-2 row when year 1 was closed (it is added again as year-1 unspent)
+    : sanctionRows.filter(x => detectRowYear(x) >= 2).reduce((s, x) => s + Math.max(0, parseNum(x.ITEM_SANC_COST || x.ITEM_COST) - parseNum(x.CARRY_FORWARD)), 0);
 
   const sumYearAmt = sancAmtRows.reduce((s, x) => s + parseNum(x.SANCTION_YEAR_AMOUNT), 0);
   const maxTotAmt = sancAmtRows.reduce((m, x) => Math.max(m, parseNum(x.TOTAL_SANCTION_AMT)), 0);
@@ -714,7 +737,7 @@ export function getProjectFlowchartProgress(r: any): FlowchartProgressSummary {
     (totalSanctioned > 0 ? totalReceived + 0.01 >= totalSanctioned : payments.length >= expectedYears);
 
   const pendingItemReqsAll = itemRequests.filter(x => Number(x?.STATUS_CODE) === 0).length;
-  const pendingTravelAll = travelPlans.filter(x => Number(x?.STATUS_CODE) === 0).length;
+  const pendingTravelAll = travelPlans.filter(x => Number(x?.STATUS_CODE) === 0 && Number(x?.HOD_APPROVAL) !== 2).length;
   const pendingItemBillsAll = itemBills.filter(b => Number(b?.IS_APPROVED_FINANCE) !== 1 && Number(b?.IS_APPROVED_FINANCE) !== 2).length;
   const pendingTravelBillsAll = travelBills.filter(b => Number(b?.IS_APPROVED_FINANCE) !== 1 && Number(b?.IS_APPROVED_FINANCE) !== 2).length;
   const pendingWorkAll = pendingItemReqsAll + pendingTravelAll + pendingItemBillsAll + pendingTravelBillsAll;
@@ -936,7 +959,10 @@ export function getProjectFlowchartProgress(r: any): FlowchartProgressSummary {
   // Step 8: Year 1 Execution (Travel & Item Permission, Actual Bills PI->HOD->Accounts, Six Monthly / Mid Term)
   const y1PermsTotal = y1TravelPlans.length + y1ItemReqs.length;
   const y1PermsApproved = y1TravelPlans.filter(x => Number(x?.STATUS_CODE) === 1).length + y1ItemReqs.filter(x => Number(x?.STATUS_CODE) === 1).length;
-  const y1PermsPending = y1TravelPlans.filter(x => Number(x?.STATUS_CODE) === 0).length + y1ItemReqs.filter(x => Number(x?.STATUS_CODE) === 0).length;
+  const isRejectedPerm = (x: any) => Number(x?.STATUS_CODE) === 2 || Number(x?.HOD_APPROVAL) === 2;
+  const y1PermsRejected = y1TravelPlans.filter(isRejectedPerm).length + y1ItemReqs.filter(isRejectedPerm).length;
+  // NEW: a travel request rejected by the HOD (STATUS 0, HOD_APPROVAL 2) is not pending work (it waits for the PI), same as the year-close check
+  const y1PermsPending = y1TravelPlans.filter(x => Number(x?.STATUS_CODE) === 0 && Number(x?.HOD_APPROVAL) !== 2).length + y1ItemReqs.filter(x => Number(x?.STATUS_CODE) === 0).length;
   const y1BillsTotal = y1TravelBills.length + y1ItemBills.length;
   const y1BillsApproved = y1TravelBills.filter(b => Number(b?.IS_APPROVED_FINANCE) === 1).length + y1ItemBills.filter(b => Number(b?.IS_APPROVED_FINANCE) === 1).length;
   const y1BillsPending = y1TravelBills.filter(b => Number(b?.IS_APPROVED_FINANCE) !== 1 && Number(b?.IS_APPROVED_FINANCE) !== 2).length +
@@ -965,7 +991,7 @@ export function getProjectFlowchartProgress(r: any): FlowchartProgressSummary {
           : 'सुरू (Ongoing)',
     detailText: !hasInst1
       ? '1st Year हप्ता जमा झाल्यावर सुरू होईल'
-      : `परवानगी: ${y1PermsApproved}/${y1PermsTotal} • बिले (Accounts): ${y1BillsApproved}/${y1BillsTotal} (${fmtRs(year1Spent)}) • 6M: ${sixMonthReports.length}, Mid-Term: ${midTermReports.length}`,
+      : `परवानगी: ${y1PermsApproved}/${y1PermsTotal}${y1PermsRejected ? ` (नाकारलेल्या: ${y1PermsRejected})` : ''} • बिले (Accounts): ${y1BillsApproved}/${y1BillsTotal} (${fmtRs(year1Spent)}) • 6M: ${sixMonthReports.length}, Mid-Term: ${midTermReports.length}`,
   };
 
   // Step 9: Year 1 Yearly Progress Report + 1st Year UC & Statement of Expenditure
@@ -1049,6 +1075,7 @@ export function getProjectFlowchartProgress(r: any): FlowchartProgressSummary {
 
   const y2PermsTotal = y2TravelPlans.length + y2ItemReqs.length;
   const y2PermsApproved = y2TravelPlans.filter(x => Number(x?.STATUS_CODE) === 1).length + y2ItemReqs.filter(x => Number(x?.STATUS_CODE) === 1).length;
+  const y2PermsRejected = y2TravelPlans.filter(isRejectedPerm).length + y2ItemReqs.filter(isRejectedPerm).length;
   const y2BillsTotal = y2TravelBills.length + y2ItemBills.length;
   const y2BillsApproved = y2TravelBills.filter(b => Number(b?.IS_APPROVED_FINANCE) === 1).length + y2ItemBills.filter(b => Number(b?.IS_APPROVED_FINANCE) === 1).length;
   const step12Done = expectedYears >= 2 && hasInst2 && permissionsAndBillsSettled && (year2Reports.length > 0 || y2BillsApproved > 0 || alreadyCompleted);
@@ -1073,7 +1100,7 @@ export function getProjectFlowchartProgress(r: any): FlowchartProgressSummary {
         statusBadge: step12Done ? 'Settled' : !hasInst2 && !year2Started ? 'प्रतीक्षेत' : pendingWorkAll > 0 ? `${pendingWorkAll} प्रलंबित` : 'सुरू',
         detailText: (!hasInst2 && !year2Started)
           ? '2nd Year हप्ता नोंद झाल्यावर सुरू होईल'
-          : `Y2 परवानगी: ${y2PermsApproved}/${y2PermsTotal} • Y2 बिले: ${y2BillsApproved}/${y2BillsTotal} (${fmtRs(year2Spent)}) • प्रलंबित कामे: ${pendingWorkAll}`,
+          : `Y2 परवानगी: ${y2PermsApproved}/${y2PermsTotal}${y2PermsRejected ? ` (नाकारलेल्या: ${y2PermsRejected})` : ''} • Y2 बिले: ${y2BillsApproved}/${y2BillsTotal} (${fmtRs(year2Spent)}) • प्रलंबित कामे: ${pendingWorkAll}`,
       };
 
   const y2ReportDone = expectedYears >= 2 && (year2Reports.length > 0 || yearlyReports.length >= expectedYears);
@@ -1153,6 +1180,128 @@ export function getProjectFlowchartProgress(r: any): FlowchartProgressSummary {
     actionRoute: '/MyProjectProposal/piAllHistory',
   };
 
+  // Per-request status for Travel / Item Purchase (permission stage + actual bill stage)
+  type Tone = RequestStatusRow['permissionTone'];
+  const permissionStage = (x: any): { text: string; tone: Tone } => {
+    if (Number(x?.STATUS_CODE) === 1) return { text: 'अंतिम मंजूर', tone: 'green' };
+    if (Number(x?.HOD_APPROVAL) === 2) return { text: 'HOD ने नाकारले', tone: 'red' };
+    if (Number(x?.STATUS_CODE) === 2) return { text: 'चॅनेल मध्ये नाकारले (Superintendent/वरिष्ठ)', tone: 'red' };
+    if (Number(x?.HOD_APPROVAL) !== 1) return { text: 'HOD कडे प्रलंबित', tone: 'amber' };
+    if (Number(x?.CHANNEL_APPROVAL_ALLOCATION) !== 1) return { text: 'लिपिक (Table) कडे प्रलंबित', tone: 'amber' };
+    return { text: 'चॅनेल मंजुरी प्रलंबित', tone: 'blue' };
+  };
+  const billStage = (rows: any[], isItem: boolean): { text: string; tone: Tone } => {
+    if (!rows.length) return { text: 'बिल नोंद नाही', tone: 'gray' };
+    const live = rows.filter(b => !(isItem && Number(b?.STATUS_CODE) === 9));
+    if (!live.length) return { text: 'PI ने प्रत्यक्ष खर्चाची बिले अपलोड करणे बाकी', tone: 'amber' };
+    if (live.some(b => Number(b?.IS_APPROVED_FINANCE) === 2)) return { text: 'Finance ने नाकारले', tone: 'red' };
+    if (live.some(b => Number(b?.HOD_APPROVAL) === 2)) return { text: 'HOD ने नाकारले', tone: 'red' };
+    if (live.every(b => Number(b?.IS_APPROVED_FINANCE) === 1)) return { text: 'Finance ने मंजूर', tone: 'green' };
+    if (live.some(b => Number(b?.HOD_APPROVAL) !== 1)) return { text: 'HOD कडे प्रलंबित', tone: 'amber' };
+    return { text: 'Finance (pgbills) कडे प्रलंबित', tone: 'blue' };
+  };
+  // Step-wise flow of one permission request (same chain as the proposal, with rejection shown at the desk)
+  const permissionStages = (x: any, chRows: any[]): RequestStage[] => {
+    const out: RequestStage[] = [{ label: 'PI सादर', state: 'completed' }];
+    const hodRej = Number(x?.HOD_APPROVAL) === 2;
+    const hodOk = Number(x?.HOD_APPROVAL) === 1;
+    out.push({
+      label: 'HOD',
+      state: hodRej ? 'rejected' : hodOk ? 'completed' : 'active',
+      note: hodRej ? (x?.HOD_COMMENT || 'नाकारले') : undefined,
+    });
+    if (hodRej) {
+      out.push({ label: 'Table / Clerk', state: 'pending' }, { label: 'Superintendent (9)', state: 'pending' }, { label: 'अंतिम मंजुरी', state: 'pending' });
+      return out;
+    }
+    const alloc = Number(x?.CHANNEL_APPROVAL_ALLOCATION);
+    // Superintendent (9) rejecting sets CHANNEL_APPROVAL_ALLOCATION=2 and STATUS_CODE=2 together with a channel row (Priority 9, STATUS 2);
+    // that is a channel rejection, not a Clerk rejection.
+    const supRej = alloc === 2 && Number(x?.STATUS_CODE) === 2 && chRows.some(c => Number(c?.STATUS_CODE) === 2);
+    const clerkRej = alloc === 2 && !supRej;
+    out.push({
+      label: 'Table / Clerk',
+      state: clerkRej ? 'rejected' : (alloc === 1 || supRej) ? 'completed' : hodOk ? 'active' : 'pending',
+      note: clerkRej ? (x?.TABLE_COMMENT || 'परत पाठवले') : undefined,
+    });
+    const finalOk = Number(x?.STATUS_CODE) === 1;
+    const latest = new Map<number, any>();
+    [...chRows].sort((a, b) => Number(a?.CODE || 0) - Number(b?.CODE || 0)).forEach(c => latest.set(Number(c.Priority), c));
+    const prios = [...latest.keys()].sort((a, b) => a - b);
+    if (!prios.includes(9)) prios.unshift(9);
+    let lastDone = 0;
+    let stopped = false;
+    prios.forEach(pr => {
+      const row = latest.get(pr);
+      const name = PRIORITY_NAMES[pr] || `Priority ${pr}`;
+      if (!alloc || (alloc !== 1 && !supRej)) { out.push({ label: name, state: 'pending' }); return; }
+      if (row && Number(row.STATUS_CODE) === 2) {
+        out.push({ label: name, state: 'rejected', note: row.CHANN_COMMENT || 'नाकारले' });
+        stopped = true;
+      } else if (row && Number(row.STATUS_CODE) === 1) {
+        out.push({ label: name, state: 'completed', note: row.CHANN_COMMENT || undefined });
+        lastDone = pr;
+      } else {
+        out.push({ label: name, state: stopped ? 'pending' : 'active' });
+      }
+    });
+    if (alloc === 1 && !finalOk && !stopped && lastDone >= 9 && lastDone < 13) {
+      out.push({ label: PRIORITY_NAMES[lastDone + 1] || `Priority ${lastDone + 1}`, state: 'active' });
+    }
+    out.push({ label: 'अंतिम मंजुरी', state: finalOk ? 'completed' : 'pending' });
+    return out;
+  };
+  const billStages = (rows: any[], isItem: boolean): RequestStage[] => {
+    const live = rows.filter(b => !(isItem && Number(b?.STATUS_CODE) === 9));
+    const piDone = live.length > 0;
+    const hodRejRow = live.find(b => Number(b?.HOD_APPROVAL) === 2);
+    const hodOk = piDone && live.every(b => Number(b?.HOD_APPROVAL) === 1);
+    const finRejRow = live.find(b => Number(b?.IS_APPROVED_FINANCE) === 2);
+    const finOk = piDone && live.every(b => Number(b?.IS_APPROVED_FINANCE) === 1);
+    return [
+      { label: 'PI: प्रत्यक्ष खर्चाची बिले अपलोड', state: piDone ? 'completed' : 'active' },
+      { label: 'HOD (बिले)', state: hodRejRow ? 'rejected' : hodOk ? 'completed' : piDone ? 'active' : 'pending', note: hodRejRow ? (hodRejRow.HOD_COMMENT || 'नाकारले') : undefined },
+      { label: 'Finance (pgbills)', state: finRejRow ? 'rejected' : finOk ? 'completed' : hodOk ? 'active' : 'pending', note: finRejRow ? (finRejRow.FINANCE_USER_COMMENT || 'नाकारले') : undefined },
+    ];
+  };
+  const itemChannelRows: any[] = Array.isArray(r?.itemChannelTran) ? r.itemChannelTran : [];
+  const travelChannelRows: any[] = Array.isArray(r?.travelChannelTran) ? r.travelChannelTran : [];
+
+  const requests: RequestStatusRow[] = [
+    ...itemRequests.map((x): RequestStatusRow => {
+      const ps = permissionStage(x);
+      const itemBillRows = itemBills.filter(b => Number(b?.ITEM_PURCHASE_PERMISSION_ID) === Number(x?.CODE));
+      const stages = [
+        ...permissionStages(x, itemChannelRows.filter(c => Number(c?.ITEM_PURCHASE_PERMISSION_ID) === Number(x?.CODE))),
+        ...(Number(x?.STATUS_CODE) === 1 ? billStages(itemBillRows, true) : []),
+      ];
+      const bs = Number(x?.STATUS_CODE) === 1 ? billStage(itemBills.filter(b => Number(b?.ITEM_PURCHASE_PERMISSION_ID) === Number(x?.CODE)), true) : { text: '-', tone: 'gray' as Tone };
+      return {
+        stages,
+        kind: 'ITEM', code: Number(x?.CODE), year: detectRowYear(x),
+        title: [x?.ITEM_HEAD_NAME, x?.ITEM_SUB_HEAD_NAME].filter(Boolean).join(' / ') || 'Item Purchase',
+        amount: parseNum(x?.ITEM_COST),
+        permissionText: ps.text, permissionTone: ps.tone, billText: bs.text, billTone: bs.tone,
+      };
+    }),
+    ...travelPlans.map((x): RequestStatusRow => {
+      const ps = permissionStage(x);
+      const rows = travelBills.filter(b => Number(b?.TRAVEL_PERMISSION_ID) === Number(x?.CODE));
+      const bs = Number(x?.STATUS_CODE) === 1 ? billStage(rows, false) : { text: '-', tone: 'gray' as Tone };
+      const stages = [
+        ...permissionStages(x, travelChannelRows.filter(c => Number(c?.TRAVEL_PERMISSION_ID) === Number(x?.CODE))),
+        ...(Number(x?.STATUS_CODE) === 1 ? billStages(rows, false) : []),
+      ];
+      return {
+        stages,
+        kind: 'TRAVEL', code: Number(x?.CODE), year: detectRowYear(x),
+        title: x?.TRAVEL_PLAN_NAME || 'Travel',
+        amount: rows.reduce((s, b) => s + parseNum(b?.ACTUAL_EXPENDITURE), 0),
+        permissionText: ps.text, permissionTone: ps.tone, billText: bs.text, billTone: bs.tone,
+      };
+    }),
+  ];
+
   const steps: FlowchartStepInfo[] = [
     step1, step2, step3, step4,
     step5, step6, step7, step8,
@@ -1219,6 +1368,7 @@ export function getProjectFlowchartProgress(r: any): FlowchartProgressSummary {
   ];
 
   return {
+    requests,
     steps,
     phases,
     completedCount,

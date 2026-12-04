@@ -425,7 +425,7 @@ a.kpi:hover { border-color: #cfd6e3 !important; box-shadow: 0 6px 16px -10px rgb
 
 // Live Proposal Desk Tracker
 .desk-trackers { display: flex; flex-direction: column; gap: 12px; }
-.tracker-item { border-radius: 12px; background: #fafcff; border: 1px solid #e1e8f2; }
+.tracker-item { flex: 0 0 auto; border-radius: 12px; background: #fafcff; border: 1px solid #e1e8f2; }
 .stepper-horizontal { display: flex; align-items: center; justify-content: space-between; position: relative; padding: 10px 0; }
 .stepper-horizontal:before { content: ''; position: absolute; top: 22px; left: 16px; right: 16px; height: 3px; background: #e2e8f0; z-index: 1; }
 .step-point { position: relative; z-index: 2; text-align: center; flex: 1; display: flex; flex-direction: column; align-items: center; }

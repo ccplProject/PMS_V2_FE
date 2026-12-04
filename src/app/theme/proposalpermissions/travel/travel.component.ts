@@ -28,6 +28,7 @@ import { checkProjectYearLock, calculateCarryForward, resolveBudgetSummary } fro
 
 
 import { withFileToken } from 'src/app/shared/file-url';
+import { flowSuccess, MENU } from 'src/app/shared/flow-message';
 @Component({
   selector: 'app-travel',
   templateUrl: './travel.component.html',
@@ -295,7 +296,7 @@ export class TravelComponent implements OnInit {
       this._RequestTravelPermissionService.postData(dataToSend).subscribe({
         next: (data1) => {
           this.isSubmitting = false;
-          Swal.fire('Success!', 'Data Added Successfully!', 'success');
+          flowSuccess('PI ने Travel विनंती सबमिट केली', `आता हे <b>HOD</b> कडे गेले आहे. त्यांना ते ${MENU.travelPending} मेन्यूमध्ये दिसेल. तुमची विनंती कुठे आहे ते ${MENU.proposalProgress} मध्ये पाहता येईल. HOD ने नाकारले तर ते तुम्हाला ${MENU.travelRejected} मध्ये दिसेल.`);
           this.router.navigateByUrl('/proposalpermissions/pendingTravelPermission');
           this.formSubmitted = false;
           this.resetForm();
@@ -308,7 +309,7 @@ export class TravelComponent implements OnInit {
             Swal.fire('Warning!', error.error.message, 'warning');
             this.router.navigateByUrl('/proposalpermissions/pendingTravelPermission');
           } else if (error.status === 500) {
-            Swal.fire('Success!', 'Data Added Successfully!', 'success');
+            flowSuccess('PI ने Travel विनंती सबमिट केली', `आता हे <b>HOD</b> कडे गेले आहे. त्यांना ते ${MENU.travelPending} मेन्यूमध्ये दिसेल. तुमची विनंती कुठे आहे ते ${MENU.proposalProgress} मध्ये पाहता येईल. HOD ने नाकारले तर ते तुम्हाला ${MENU.travelRejected} मध्ये दिसेल.`);
             this.router.navigateByUrl('/proposalpermissions/pendingTravelPermission');
           } else if (error.status === 0) {
             Swal.fire('Error!', 'Server is unreachable. Please check your network or backend service.', 'error');
@@ -1019,14 +1020,13 @@ export class TravelComponent implements OnInit {
             forkJoin(actualCalls).subscribe({
               next: (results: any[]) => {
                 let result1 = 0;
+                let year2Spent = 0; // NEW: only year-2 requests
                 reqList.forEach((element: any, idx: number) => {
                   const resArr = Array.isArray(results[idx]) ? results[idx] : [];
                   const matched = resArr.find((d: any) => d['TRAVEL_PERMISSION_ID'] == element['TRAVEL_NAME_CODE']);
-                  if (matched) {
-                    result1 += Number(matched.ACTUAL_EXPENDITURE || 0);
-                  } else {
-                    result1 += Number(element.APPROX_EXPENDITURE || 0);
-                  }
+                  const spentNow = matched ? Number(matched.ACTUAL_EXPENDITURE || 0) : Number(element.APPROX_EXPENDITURE || 0);
+                  result1 += spentNow;
+                  if (Number(element.PROJECT_YEAR || 1) >= 2) { year2Spent += spentNow; }
                 });
                 this.tempres = result1;
 
@@ -1034,6 +1034,9 @@ export class TravelComponent implements OnInit {
                   const cf = calculateCarryForward(data.SanctionBudgetTran, reqList, this.travelId);
                   this.carryForwardAmount = cf.carryForwardAmount;
                   let effectiveReceived = cf.totalAvailableYear2 || (cf.year2Sanction + cf.carryForwardAmount);
+                  // NEW: when year 1 was closed (carry-forward stored) the carry already is "year-1 sanction - year-1 spending", so year-1 requests
+                  // must not be subtracted again (15,000 of the year-1 trip was deducted from the year-2 balance a second time).
+                  if (y2TravelRows.some((r: any) => Number(r.CARRY_FORWARD) > 0)) { result1 = year2Spent; this.tempres = year2Spent; }
                   this.tempusebal = Math.max(0, effectiveReceived - result1);
                   this.angForm.patchValue({
                     'sanctionamt': effectiveReceived.toFixed(2),

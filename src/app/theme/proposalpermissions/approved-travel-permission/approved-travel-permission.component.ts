@@ -27,6 +27,7 @@ import { NewProposalService } from '../../my-project-proposal/new-proposal/new-p
 import { RequestTravelPermissionService } from '../request-travel-permission/request-travel-permission.service';
 import { withFileToken } from 'src/app/shared/file-url';
 import { resolveBudgetSummary } from 'src/app/shared/project-lock.util';
+import { flowSuccess, MENU } from 'src/app/shared/flow-message';
 // For fetching values from backend
 interface ENDORSENTRANSFER {
   ID: number,
@@ -323,7 +324,7 @@ asactualTravel: any;
     }
 
     this._RequestTravelPermissionService.postData1(dataToSend).subscribe(data1 => {
-      Swal.fire('Success!', 'Data Added Successfully !', 'success');
+      flowSuccess('PI ने प्रत्यक्ष खर्चाची बिले सबमिट केली', `आता हे <b>HOD</b> कडे गेले आहे. त्यांना ते ${MENU.travelBills} मेन्यूमध्ये दिसेल. HOD नंतर ते <b>Finance (pgbills)</b> कडे पाठवतील.`);
       this.router.navigateByUrl("/proposalpermissions/travelExpenseApprovalAccounts");
       this.formSubmitted = false;
     });
@@ -830,7 +831,12 @@ asactualTravel: any;
             'receivedamt': travelSummary.receivedAmount.toFixed(2)
           });
 
-          this._RequestTravelPermissionService.getFormData(data.TRAN_NO).subscribe(request => {
+          this._RequestTravelPermissionService.getFormData(data.TRAN_NO).subscribe(requestAll => {
+            // NEW: once year 1 is closed the carry-forward already holds "year-1 sanction - year-1 spending" and the sanctioned amount shown
+            // here is the year-2 amount, so only the year-2 requests are counted against it (year 1's 15,000 + this year's 25,000 = 40,000
+            // was compared with 35,000 and showed -5,000).
+            const hasStoredCarry = (Array.isArray(data.SanctionBudgetTran) ? data.SanctionBudgetTran : []).some((r: any) => Number(r.ITEM_HEAD_CODE) === Number(this.travelId || 3) && Number(r.CARRY_FORWARD) > 0);
+            const request = (Array.isArray(requestAll) && hasStoredCarry) ? requestAll.filter((el: any) => Number(el.PROJECT_YEAR || 1) >= 2) : requestAll;
 
             if (request?.length != 0) {
               let result1 = 0
@@ -1032,7 +1038,7 @@ getAttachPath(tranNo: any) {
       Swal.fire('Warning!', 'Please Fill Date', 'warning');
     } else {
       this._approvedTravelPermission.approveFinance(dataToSend).subscribe(data1 => {
-        Swal.fire('Success!', 'Proposal Approved Successfully !', 'success');
+        flowSuccess('Finance ने actual खर्च मंजूर केला', `या प्रवासाची प्रक्रिया पूर्ण झाली.`);
         this.router.navigateByUrl("/proposalpermissions/travelExpenseApprovalAccounts");
 
         this.formSubmitted = false;
@@ -1079,7 +1085,7 @@ getAttachPath(tranNo: any) {
       Swal.fire('Warning!', 'Please Fill Date', 'warning');
     } else {
       this._approvedTravelPermission.rejectFinance(dataToSend).subscribe(data1 => {
-        Swal.fire('Success!', 'Proposal Rejected Successfully !', 'success');
+        flowSuccess('Finance ने actual खर्च नाकारला', `ही नोंद PI कडे परत आहे. PI ने ${MENU.travelBills} मेन्यूमध्ये ती पाहून दुरुस्त करावी.`);
         this.router.navigateByUrl("/proposalpermissions/travelExpenseApprovalAccounts");
 
         this.formSubmitted = false;
@@ -1126,7 +1132,7 @@ getAttachPath(tranNo: any) {
     // Swal.fire("info","Work in progress!!","info");
 
     this._approvedTravelPermission.approveHod(dataToSend).subscribe(data1 => {
-      Swal.fire('Success!', 'Proposal Approved Successfully !', 'success');
+      flowSuccess('HOD ने actual खर्च मंजूर केला', `आता हे <b>Finance (pgbills)</b> कडे गेले आहे. त्यांना ते ${MENU.travelBills} मेन्यूमध्ये दिसेल.`);
       this.router.navigateByUrl("/proposalpermissions/travelExpenseApprovalAccounts");
 
       this.formSubmitted = false;
@@ -1172,7 +1178,7 @@ getAttachPath(tranNo: any) {
     }
 
     this._approvedTravelPermission.approveHod(dataToSend).subscribe(data1 => {
-      Swal.fire('Success!', 'Proposal Rejected Successfully !', 'success');
+      flowSuccess('HOD ने actual खर्च नाकारला', `ही नोंद PI कडे परत आहे. PI ने ${MENU.travelBills} मेन्यूमध्ये ती पाहून दुरुस्त करावी.`);
       this.router.navigateByUrl("/proposalpermissions/travelExpenseApprovalAccounts");
 
       this.formSubmitted = false;

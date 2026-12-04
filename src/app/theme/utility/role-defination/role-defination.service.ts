@@ -122,8 +122,7 @@ export class RoleDefinationService {
         { text: 'Sub Head Master', value: 614, checked: false },
         { text: 'Document', value: 615, checked: false },
         { text: 'Mode of Travel Master', value: 616, checked: false },
-        { text: 'Mode of Purchase Master', value: 617, checked: false },
-      ]
+        { text: 'Mode of Purchase Master', value: 617, checked: false },      ]
     });
     const sixMonthlyReportMenu = new TreeviewItem({
       text: 'Six Monthly Report', value: 71, checked: false, children: [

@@ -473,6 +473,7 @@ export class DashboardComponent implements OnInit, OnDestroy, AfterViewInit {
   refreshing = false;
   kpis: any[] = [];            // headline cards
   actions: any[] = [];         // "needs your attention" list
+  financePending = 0; financeLoaded = false;   // Finance Process (cash1234) pending count
   chartPipeline: any; chartTravelEquip: any; chartStatus: any; chartAgency: any; chartFunds: any;
   fundTotals = { total: 0, received: 0, pending: 0 };
   userName = ''; roleName = '';
@@ -593,14 +594,17 @@ export class DashboardComponent implements OnInit, OnDestroy, AfterViewInit {
         { label: 'Rejected Proposals', value: v('rejected'), icon: 'fa-circle-xmark', tone: 'red', link: this.priority == 7 ? '/MyProjectProposal/rejectByHOD' : this.priority == 6 ? '/MyProjectProposal/deptReject' : null },
         { label: 'Rejected by ' + rl, value: v(rej), icon: 'fa-rotate-left', tone: 'red', link: this.priority == 4 ? '/MyProjectProposal/rejectByHOD' : (this.priority == 7 || this.priority == 6) ? '/MyProjectProposal/deptReject' : null },
         ...(this.priority == 6 && g.rejFromSup !== undefined ? [{ label: 'Returned by Superintendent', value: v('rejFromSup'), icon: 'fa-rotate-left', tone: 'red', link: '/MyProjectProposal/rejectProposalChannel' }] : []),
-        { label: 'Pending Travel Permission', value: v('pendingTravel'), icon: 'fa-plane-departure', tone: 'saffron', link: this.priority == 4 ? '/proposalpermissions/pendingTravelPermission' : '/proposalpermissions/travelPermissionRequests' },
-        { label: 'Pending Equipment Permission', value: v('pendingequipment'), icon: 'fa-microscope', tone: 'saffron', link: this.priority == 4 ? '/proposalpermissions/pendingItemPermission' : '/proposalpermissions/pendingItemPurchasePermissionRequests' },
+        { label: 'Pending Travel Permission', value: v('pendingTravel'), icon: 'fa-plane-departure', tone: 'saffron', link: (this.priority == 4 || this.priority == 7) ? '/proposalpermissions/pendingTravelPermission' : '/proposalpermissions/travelPermissionRequests' },
+        { label: 'Pending Equipment Permission', value: v('pendingequipment'), icon: 'fa-microscope', tone: 'saffron', link: (this.priority == 4 || this.priority == 7) ? '/proposalpermissions/pendingItemPermission' : '/proposalpermissions/pendingItemPurchasePermissionRequests' },
       ];
       this.actions = [
+        ...(this.priority == 4 && g.fundReceived !== undefined ? [
+          { label: 'Fund received for your sanctioned projects - you can now request Travel Permission', value: v('fundReceived'), link: '/proposalpermissions/requestTravelPermission' },
+          { label: 'Fund received for your sanctioned projects - you can now request Item Purchase Permission', value: v('fundReceived'), link: '/proposalpermissions/requestForItemPurchasePermission' }] : []),
         { label: 'Proposals waiting for approval', value: v('pending'), link: this.kpis[1].link },
         ...(this.priority == 6 && g.rejFromSup !== undefined ? [{ label: 'Returned by Superintendent - needs Clerk review', value: v('rejFromSup'), link: '/MyProjectProposal/pendingApproval' }] : []),
-        { label: 'Travel permissions pending', value: v('pendingTravel'), link: this.priority == 4 ? '/proposalpermissions/pendingTravelPermission' : '/proposalpermissions/travelPermissionRequests' },
-        { label: 'Equipment purchase permissions pending', value: v('pendingequipment'), link: this.priority == 4 ? '/proposalpermissions/pendingItemPermission' : '/proposalpermissions/pendingItemPurchasePermissionRequests' },
+        { label: 'Travel permissions pending', value: v('pendingTravel'), link: (this.priority == 4 || this.priority == 7) ? '/proposalpermissions/pendingTravelPermission' : '/proposalpermissions/travelPermissionRequests' },
+        { label: 'Equipment purchase permissions pending', value: v('pendingequipment'), link: (this.priority == 4 || this.priority == 7) ? '/proposalpermissions/pendingItemPermission' : '/proposalpermissions/pendingItemPurchasePermissionRequests' },
         { label: 'Rejected by ' + rl + ' - needs correction', value: v(rej), link: this.kpis[4].link },
       ].filter(a => a.value > 0);
       this.chartStatus = { color: [palette.saffron, palette.green, palette.red], tooltip: { trigger: 'item' }, legend: { bottom: 0, textStyle: { color: '#33445c' } },
@@ -660,7 +664,21 @@ export class DashboardComponent implements OnInit, OnDestroy, AfterViewInit {
       this.computeUtilization();
       this.kpis.push({ label: 'Fund utilization (spent / budget)', value: this.utilization.pct, suffix: '%', icon: 'fa-chart-pie', tone: this.utilization.pct >= 90 ? 'red' : 'blue' });
       if (this.aging) { this.kpis.push({ label: 'Pending more than 30 days', value: this.overdueTotal, icon: 'fa-clock', tone: this.overdueTotal ? 'red' : 'green' }); }
+      const returnedToMe = roleId === 9 ? v('returnedToSup') : roleId === 10 ? v('returnedToAR') : roleId === 11 ? v('returnedToDR') : roleId === 12 ? v('returnedToPVC') : 0;
+      let isCashbookUser = false;
+      try { const u = JSON.parse(localStorage.getItem('user') || '{}'); isCashbookUser = u?.EMP_SUB_ROLE_CODE == 2 || this.priority == 1; } catch { }
+      // NEW: Finance Process user (cash1234 = role 3, sub role 3): count of the same list as the 'Finance Process' menu
+      let isFinanceUser = false;
+      try { const u = JSON.parse(localStorage.getItem('user') || '{}'); isFinanceUser = (u?.employee?.[0]?.empRole?.CODE == 3 && u?.EMP_SUB_ROLE_CODE == 3) || this.priority == 1; } catch { }
+      if (isFinanceUser && !this.financeLoaded) {
+        this.financeLoaded = true;
+        this.http.post<any>(this.url + '/budget-head/BudgetHeadi/All', { start: 0, length: 1, filterData: {} }).subscribe(
+          r => { this.financePending = Number(r?.recordsTotal || 0); this.buildDash(); }, () => { });
+      }
       this.actions = [
+        ...(isFinanceUser && this.financePending > 0 ? [{ label: 'Projects waiting for installment receipt / deposit entry (Finance Process)', value: this.financePending, link: '/sanctionedProjects/markPaymentReceipt' }] : []),
+        ...(isCashbookUser &&v('cashbookPending') > 0 ? [{ label: 'Sanctioned projects waiting for Budget Head & Bank entry (Cashbook)', value: v('cashbookPending'), link: '/sanctionedProjects/fundSanctionProject' }] : []),
+        ...(returnedToMe > 0 ? [{ label: 'Rejected by higher authority - needs your re-review', value: returnedToMe, link: '/MyProjectProposal/rejectProposalChannel' }] : []),
         ...(hasStage ? [{ label: 'Waiting at HOD', value: v('pendingAtHod'), link: null }] : []),
         { label: this.channelHint ? `Proposals pending at channel: ${chStage} (${this.channelHint})` : 'Proposals pending at channel', value: chStage, link: '/MyProjectProposal/deptApproval' },
         { label: 'Approved proposals to forward to funding agency', value: hasStage ? v('agencyToForward') : v('pendingfundingAgency'), link: '/fundingproposal/ForwaredToFundingAgency' },

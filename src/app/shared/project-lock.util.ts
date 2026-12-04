@@ -245,6 +245,13 @@ export function calculateCarryForward(
     .reduce((acc: number, cur: any) =>
       acc + Number(cur.ITEM_COST || cur.APPROX_EXPENDITURE || 0), 0);
 
+  // NEW: once year 1 is closed the server has already added the carry-forward into the year-2 sanction row (ITEM_SANC_COST) and stored it in
+  // CARRY_FORWARD. Adding "year1Sanction - year1Spent" again counted it twice (and ignored the real year-1 spending: the expense rows have no
+  // head code): 35,000 (25,000 + 10,000 carry) + 25,000 = 60,000 shown instead of 35,000.
+  const storedCarry = y2Items.reduce((acc: number, cur: any) => acc + Number(cur.CARRY_FORWARD || 0), 0);
+  if (storedCarry > 0) {
+    return { year1Sanction, year1Spent: Math.max(0, year1Sanction - storedCarry), carryForwardAmount: storedCarry, year2Sanction: Math.max(0, year2Sanction - storedCarry), totalAvailableYear2: year2Sanction };
+  }
   const carryForwardAmount = Math.max(0, year1Sanction - year1Spent);
   const totalAvailableYear2 = year2Sanction + carryForwardAmount;
 

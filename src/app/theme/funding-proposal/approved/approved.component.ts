@@ -27,6 +27,7 @@ import { OpenBudgetHeadService } from '../../sanctionedProjects/open-budget-head
 import { EmployeeRoleDropdownService } from 'src/app/shared/Dropdown/employeeRole-dropdown.service';
 
 import { withFileToken } from 'src/app/shared/file-url';
+import { flowSuccess, MENU, channelApprovedText, channelRejectedText } from 'src/app/shared/flow-message';
 // For fetching values from backend
 @Component({
   selector: 'app-approved',
@@ -512,7 +513,7 @@ export class ApprovedComponent implements OnInit {
       SENDER_EMAIL: result.EMAIL,
     }
     this._approved.updateData1(dataToSend).subscribe(data1 => {
-      Swal.fire('Success!', 'Proposal Forwarded Successfully !', 'success');
+      flowSuccess('HOD ने प्रस्ताव पुढे पाठवला', `आता हे <b>Table / Clerk</b> कडे गेले आहे. त्यांना ते ${MENU.proposalPending} मेन्यूमध्ये दिसेल.`);
       this.router.navigateByUrl("/MyProjectProposal/pendingApproval");
       this.formSubmitted = false;
       this.showapprovebtn = false
@@ -563,7 +564,7 @@ export class ApprovedComponent implements OnInit {
     }
 
     this._approved.updateData(dataToSend).subscribe(data1 => {
-      Swal.fire('Success!', 'Proposal Approved Successfully !', 'success');
+      flowSuccess('HOD ने Table साठी नेमले (Allocate)', `आता हे <b>Table / Clerk</b> कडे गेले आहे. त्यांना ते ${MENU.proposalPending} मेन्यूमध्ये दिसेल.`);
       this.router.navigateByUrl("/MyProjectProposal/pendingApproval");
       //   send mail
       this.formSubmitted = false;
@@ -624,7 +625,7 @@ export class ApprovedComponent implements OnInit {
     }
 
     this._approved.updateDatatable(dataToSend).subscribe(data1 => {
-      Swal.fire('Success!', 'Proposal Allowcated Successfully !', 'success');
+      flowSuccess('Table / Clerk ने चॅनेल मंजुरीसाठी पाठवले', `आता हे <b>Superintendent (9)</b> कडे गेले आहे. त्यांना ते ${MENU.proposalChannel} मेन्यूमध्ये दिसेल. तेच अंतिम मंजुरीची पातळी निवडतील.`);
       this.router.navigateByUrl("/MyProjectProposal/pendingApproval");
       this.formSubmitted = false;
       this.showapprovebtn = false
@@ -682,7 +683,7 @@ export class ApprovedComponent implements OnInit {
     }
 
     this._approved.updateDatatable(dataToSend).subscribe(data1 => {
-      Swal.fire('Success!', 'Proposal Rejected Successfully !', 'success');
+      flowSuccess('Table / Clerk ने प्रस्ताव परत पाठवला', `तो परत गेला आहे. PI आणि HOD ला तो ${MENU.proposalRejectTable} मेन्यूमध्ये दिसेल. तुम्ही दिलेले कारण (comment) त्यांना दिसेल.`);
       this.router.navigateByUrl("/MyProjectProposal/pendingApproval");
       this.formSubmitted = false;
       this.showapprovebtn = false
@@ -731,7 +732,7 @@ export class ApprovedComponent implements OnInit {
 
     }
     this._approved.updateData(dataToSend).subscribe(data1 => {
-      Swal.fire('Success!', 'Proposal Rejected Successfully !', 'success');
+      flowSuccess('विभागाने प्रस्ताव नाकारला', `तो परत गेला आहे. PI आणि HOD ला तो ${MENU.proposalRejectTable} मेन्यूमध्ये दिसेल.`);
       this.router.navigateByUrl("/MyProjectProposal/pendingApproval");
 
       this.formSubmitted = false;
@@ -789,7 +790,7 @@ export class ApprovedComponent implements OnInit {
       SENDER_EMAIL: result.EMAIL,
     }
     this._approved.updateData1(dataToSend).subscribe(data1 => {
-      Swal.fire('Success!', 'Proposal Rejected Successfully !', 'success');
+      flowSuccess('HOD ने प्रस्ताव नाकारला', `तो <b>PI</b> कडे परत गेला आहे. PI ला तो ${MENU.proposalRejectHod} मेन्यूमध्ये दिसेल. तुम्ही दिलेले कारण (comment) PI ला दिसेल.`);
       this.router.navigateByUrl("/MyProjectProposal/pendingApproval");
 
       this.formSubmitted = false;
@@ -1321,7 +1322,7 @@ export class ApprovedComponent implements OnInit {
     } else {
       if (dataToSend.Priority == 9 && dataToSend.APPROVED_LAST_PRIORITY != null) {
         this._approved.approve(dataToSend).subscribe(data1 => {
-          Swal.fire('Success!', 'Proposal Approved Successfully !', 'success');
+          flowSuccess('चॅनेल मंजुरी नोंदवली', channelApprovedText('proposal', this.ngRoleMaster != null ? this.ngRoleMaster : this.approvedLastPriority));
           this.router.navigateByUrl("/MyProjectProposal/deptApproval");
           this.formSubmitted = false;
           //  alert("mail sent...")
@@ -1360,7 +1361,7 @@ export class ApprovedComponent implements OnInit {
           })
       } else if (dataToSend.Priority > 9) {
         this._approved.approve(dataToSend).subscribe(data1 => {
-          Swal.fire('Success!', 'Proposal Approved Successfully !', 'success');
+          flowSuccess('चॅनेल मंजुरी नोंदवली', channelApprovedText('proposal', this.ngRoleMaster != null ? this.ngRoleMaster : this.approvedLastPriority));
           this.router.navigateByUrl("/MyProjectProposal/deptApproval");
           this.formSubmitted = false;
         },
@@ -1418,7 +1419,7 @@ export class ApprovedComponent implements OnInit {
       Swal.fire('Warning!', 'Please Fill Date', 'warning');
     } else {
       this._approved.reject(dataToSend).subscribe(data1 => {
-        Swal.fire('Success!', 'Proposal Rejected Successfully !', 'success');
+        flowSuccess('चॅनेल मध्ये नाकारले', channelRejectedText('proposal'));
         this.router.navigateByUrl("/MyProjectProposal/deptApproval");
         this.formSubmitted = false;
 

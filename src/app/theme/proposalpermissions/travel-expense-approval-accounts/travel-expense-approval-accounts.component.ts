@@ -34,9 +34,11 @@ export class TravelExpenseApprovalAccountsComponent implements OnInit {
     { title: "Scheme name", data: "travelNameTran.scheme.NAME" },
     { title: "Project Title", data: "travelNameTran.PROJECT_NAME" },
     { title: " Funding Agency", data: "travelNameTran.funAjency.NAME" },
+    // NEW: two travel requests of one project looked like the same row twice; the plan name tells them apart
+    { title: "Travel Plan", data: "TRAVEL_PLAN_NAME" },
     { title: "Cost", data: "travelNameTran.TRAN_AMOUNT" },
     { title: "Duration", data: "travelNameTran.PROJECT_PERIOD" },
-    { title: "Project Year", data: "PROJECT_YEAR", render: data => (data?.travelNameTran?.PROJECT_YEAR == 1 || data == 1 ? 'First' : 'Second') },
+    { title: "Project Year", data: "PROJECT_YEAR", render: data => ((data?.PROJECT_YEAR ?? data?.travelNameTran?.PROJECT_YEAR) == 1 || data == 1 ? 'First' : 'Second') },   // NEW: the year of THIS travel request (it showed the project's current year for every row)
     { title: "Status", data: "STATUS_CODE", render: data => (data.STATUS_CODE == 0 ?'Inprocess' : data.STATUS_CODE == 1 ?
                                                     'Approved' : data.STATUS_CODE == 2 ? 'Cancel': '-') }
   ];

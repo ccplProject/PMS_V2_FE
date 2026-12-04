@@ -186,19 +186,20 @@ export class RejectedTravelPermissionComponent implements OnInit {
                 data: []
               });
             });
+        } else {
+          this.http
+            .post<DataTableResponse>(
+              this.url + '/travel/statusTwo',
+              dataTableParameters
+            ).subscribe(resp => {
+              this.NewProposalMaster = resp.data;
+              callback({
+                recordsTotal: resp.recordsTotal,
+                recordsFiltered: resp.recordsTotal,
+                data: []
+              });
+            });
         }
-        // this.http
-        //   .post<DataTableResponse>(
-        //     this.url + '/proposal/channelReject',
-        //     dataTableParameters
-        //   ).subscribe(resp => {
-        //     this.NewProposalMaster = resp.data
-        //     callback({
-        //       recordsTotal: resp.recordsTotal,
-        //       recordsFiltered: resp.recordsTotal,
-        //       data: []
-        //     });
-        //   });
       },
       columnDefs: [{
         targets: '_all',

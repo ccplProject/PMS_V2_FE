@@ -501,7 +501,7 @@
                                                     <td>{{ data.ITEM_SELECT_MODE_PURCHASE_NAME }}</td>
                                                     <td>
                                                         <span style="font-size: 20px;color: #0f459b; cursor: pointer;"
-                                                            (click)="modalLarge.show();viewImagePreviewdata($event,documentUrl+ getAttachPath(data.TRAN_NO));"
+                                                            (click)="modalLarge.show();viewRowAttachment(data);"
                                                             placement="right" ngbTooltip="Show Image"
                                                             class="fa fa-fw fa-eye field-icon"></span>
                                                     </td>
@@ -704,8 +704,9 @@
                                     </div>
                                 </div>
                                 <div class="col-sm-6" style="float: right; text-align: right;">
-                                    <button class="btn btn-outline-primary btn-sm" (click)="asactualapprove()">Approve</button>&nbsp;&nbsp;
-                                    <button class="btn btn-outline-primary btn-sm" (click)="asactualreject()">Reject</button>&nbsp;&nbsp;
+                                    <span *ngIf="!actualHodApproved" class="text-danger me-2">Pending HOD approval</span>
+                                    <button class="btn btn-outline-primary btn-sm" *ngIf="actualHodApproved" (click)="asactualapprove()">Approve</button>&nbsp;&nbsp;
+                                    <button class="btn btn-outline-primary btn-sm" *ngIf="actualHodApproved" (click)="asactualreject()">Reject</button>&nbsp;&nbsp;
                                     <button class="btn btn-outline-primary btn-sm" (click)="asActualBack()">Back</button>
                                 </div>
                             </div>

@@ -9,6 +9,7 @@ import { Subject } from 'rxjs';
 import { DataTableDirective } from 'angular-datatables';
 import { HttpClient } from '@angular/common/http';
 import { PmsGridColumn, PmsGridComponent } from 'src/app/shared/pms-grid/pms-grid.component';
+import { BankDetailsDropdownService } from 'src/app/shared/Dropdown/BankDetails.dropdown.service';
 class DataTableResponse {
   data: any[];
   draw: number;
@@ -60,9 +61,52 @@ export class SchemeMasterComponent implements OnInit {
   // Store data from backend
   userdef: userdefination[];
   Role
+  // ---- Default cashbook budget head per item type (kept outside angForm so scheme add/update payload is unchanged) ----
+  recurringHead: string | null = null;
+  nonRecurringHead: string | null = null;
+  budgetHeads: { label: string; value: any }[] = [];
+  private headConfigRows: any[] = [];
+
   constructor(private fb: UntypedFormBuilder,
     private _service: SchemeMasterService,
-    private http: HttpClient) { }
+    private http: HttpClient,
+    private bank: BankDetailsDropdownService) { }
+
+  private loadHeadConfig(done?: () => void): void {
+    this.http.get<any[]>(this.url + '/budget-head/schemeBudgetHeads').subscribe({
+      next: rows => { this.headConfigRows = rows || []; if (done) done(); },
+      error: () => { this.headConfigRows = []; if (done) done(); }
+    });
+  }
+
+  private fillHeadConfig(schemeCode: number): void {
+    const find = (t: string) => this.headConfigRows.find(r => Number(r.SCHEME_CODE) === Number(schemeCode) && r.ITEM_TYPE === t);
+    this.recurringHead = find('Recurring')?.BUDGET_HEAD || null;
+    this.nonRecurringHead = find('Non Recurring')?.BUDGET_HEAD || null;
+  }
+
+  /** Saves (or removes, when cleared) the Recurring / Non Recurring default head of a scheme. */
+  private saveHeadConfig(schemeCode: number): void {
+    if (!schemeCode) return;
+    const user = JSON.parse(localStorage.getItem('user') || '{}');
+    const items: [string, string | null][] = [['Recurring', this.recurringHead], ['Non Recurring', this.nonRecurringHead]];
+    items.forEach(([type, head]) => {
+      const existing = this.headConfigRows.find(r => Number(r.SCHEME_CODE) === Number(schemeCode) && r.ITEM_TYPE === type);
+      if (head) {
+        const opt = this.budgetHeads.find(h => h.label === head);
+        this.http.post(this.url + '/budget-head/schemeBudgetHead', {
+          SCHEME_CODE: schemeCode, ITEM_TYPE: type, BUDGET_HEAD: head, GL_ACNO: opt?.value ?? null, USER_NAME: user?.USERNAME
+        }).subscribe({ error: () => Swal.fire('Warning!', 'Budget head for ' + type + ' could not be saved', 'warning') });
+      } else if (existing) {
+        this.http.post(this.url + '/budget-head/schemeBudgetHead/delete', { CODE: existing.CODE }).subscribe();
+      }
+    });
+  }
+
+  private clearHeadConfig(): void {
+    this.recurringHead = null;
+    this.nonRecurringHead = null;
+  }
 
   ngOnDestroy(): void {
     // Do not forget to unsubscribe the event
@@ -91,7 +135,21 @@ export class SchemeMasterComponent implements OnInit {
 
     })
 
+    this.loadHeadConfig();
+    this.bank.getpaymentDetailsList().subscribe({
+      next: d => this.budgetHeads = this.withStandardHeads(d || []),
+      error: () => this.budgetHeads = this.withStandardHeads([])
+    });
 
+  }
+
+  // keep the two standard heads selectable even if the payment-code service is down
+  private withStandardHeads(list: any[]): any[] {
+    const out = [...list];
+    [{ label: 'A.2.P.51', value: 101006905 }, { label: 'B.2.P.106', value: 101006906 }].forEach(h => {
+      if (!out.some(x => String(x.label).trim().toUpperCase() === h.label)) out.unshift(h);
+    });
+    return out;
   }
 
   //submit data
@@ -106,6 +164,18 @@ export class SchemeMasterComponent implements OnInit {
 
     }
     this._service.insertData(dataToSend).subscribe(data => {
+      // default budget heads for the new scheme (only when the admin selected any)
+      if (this.recurringHead || this.nonRecurringHead) {
+        const newCode = Number(data?.identifiers?.[0]?.CODE);
+        if (newCode) {
+          this.saveHeadConfig(newCode);
+        } else {
+          this.http.get<any[]>(this.url + '/scheme/allScheme').subscribe(list => {
+            const m = (list || []).find(s => String(s.NAME).toUpperCase() === dataToSend.NAME);
+            if (m) this.saveHeadConfig(m.CODE);
+          });
+        }
+      }
       Swal.fire('Success!', 'Data Added Successfully !', 'success');
       this.dtElement.dtInstance.then((dtInstance: DataTables.Api) => {
         dtInstance.ajax.reload()
@@ -138,6 +208,7 @@ export class SchemeMasterComponent implements OnInit {
         NAME: data.NAME
 
       })
+      this.loadHeadConfig(() => this.fillHeadConfig(data.CODE));
 
     })
   }
@@ -147,6 +218,8 @@ export class SchemeMasterComponent implements OnInit {
     this.cancelButton = false
     this.angForm.controls['NAME'].reset()
     this.angForm.controls['NAME'].enable()
+    this.clearHeadConfig()
+    this.loadHeadConfig()
   }
   //edit Role
   editRole(data: any) {
@@ -169,7 +242,9 @@ export class SchemeMasterComponent implements OnInit {
     object['STATUS_CODE'] = Number(object.STATUS_CODE);
 
 
+    const schemeCodeForHeads = Number(this.userId);
     this._service.updateRoleData(object).subscribe(data => {
+      this.saveHeadConfig(schemeCodeForHeads);
       Swal.fire('Success!', 'Data Updated Successfully !', 'success');
       this.updateButton = false;
       this.addButton = true;

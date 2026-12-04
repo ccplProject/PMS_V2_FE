@@ -12,6 +12,7 @@ import { UserAuthInterceptor } from 'src/app/user-auth.interceptor';
 import { AgGridModule } from 'ag-grid-angular';
 import { EmployeeRoleDropdownService } from 'src/app/shared/Dropdown/employeeRole-dropdown.service';
 import { NgSelectModule } from '@ng-select/ng-select';
+import { BankDetailsDropdownService } from 'src/app/shared/Dropdown/BankDetails.dropdown.service';
 
 @NgModule({
   declarations: [SchemeMasterComponent],
@@ -25,6 +26,7 @@ import { NgSelectModule } from '@ng-select/ng-select';
     AgGridModule
   ],
   providers: [
+    BankDetailsDropdownService,
     {
       provide: HTTP_INTERCEPTORS,
       useClass: UserAuthInterceptor,

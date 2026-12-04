@@ -35,6 +35,7 @@ import moment from "moment";
 import { isYearOneLocked, checkProjectYearLock } from 'src/app/shared/project-lock.util';
 
 import { withFileToken } from 'src/app/shared/file-url';
+import { flowSuccess, MENU } from 'src/app/shared/flow-message';
 // For fetching values from backend
 interface NewProposal {
   id: number;
@@ -564,7 +565,7 @@ export class NewProposalComponent implements OnInit {
       };
       this._newProposal.postData(dataToSend).subscribe(
         (data1) => {
-          Swal.fire("Success!", "Propsal Submitted Successfully !", "success");
+          flowSuccess('प्रस्ताव सबमिट झाला', `आता हा <b>HOD</b> कडे गेला आहे. त्यांना तो ${MENU.proposalPending} मेन्यूमध्ये दिसेल. तुमचा प्रस्ताव कुठे आहे ते ${MENU.proposalProgress} मध्ये पाहता येईल. HOD ने नाकारला तर तो तुम्हाला ${MENU.proposalRejectHod} मध्ये दिसेल.`);
           this.router.navigate(['/MyProjectProposal/pendingApproval']);
           this.formSubmitted = false;
         },

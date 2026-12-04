@@ -36,6 +36,22 @@
                                 </div>
                             </div>
                         </div>
+                        <div class="col-sm-2">
+                            <label>Recurring Budget Head</label>
+                        </div>
+                        <div class="col-md-2">
+                            <ng-select [items]="budgetHeads" bindLabel="label" bindValue="label"
+                                appendTo="body" placeholder="Default (A.2.P.51)" [(ngModel)]="recurringHead"
+                                [ngModelOptions]="{standalone: true}"></ng-select>
+                        </div>
+                        <div class="col-sm-2">
+                            <label>Non Recurring Budget Head</label>
+                        </div>
+                        <div class="col-md-2">
+                            <ng-select [items]="budgetHeads" bindLabel="label" bindValue="label"
+                                appendTo="body" placeholder="Default (B.2.P.106)" [(ngModel)]="nonRecurringHead"
+                                [ngModelOptions]="{standalone: true}"></ng-select>
+                        </div>
                         <div class="col-md mrow-actions" style="float: right;">
                             <button class="btn btn-primary ripple light" (click)="submit()" [disabled]="angForm.invalid"
                                 *ngIf="addButton" style="float: right;">Add</button>

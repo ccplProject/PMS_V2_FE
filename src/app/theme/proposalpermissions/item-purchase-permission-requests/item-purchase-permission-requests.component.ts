@@ -8,6 +8,7 @@ import Swal from 'sweetalert2';
 import { HttpClient } from '@angular/common/http';
 // 
 import { environment } from 'src/environments/environment';
+import { withFileToken } from 'src/app/shared/file-url';
 // // Service File For Handling CRUD Operation
 import { ItemPurchasePermissionService } from '../item-purchase-permission/item-purchase-permission.service'
 import { ActivatedRoute, Router } from '@angular/router';
@@ -27,6 +28,7 @@ import { DocumentDropdownService } from 'src/app/shared/Dropdown/DocumentDropdow
 import { NewProposalService } from '../../my-project-proposal/new-proposal/new-proposal.service';
 import moment from 'moment';
 import { resolveBudgetSummary } from 'src/app/shared/project-lock.util';
+import { channelApprovedText, channelRejectedText, flowSuccess, MENU } from 'src/app/shared/flow-message';
 
 @Component({
   selector: 'app-item-purchase-permission-requests',
@@ -632,6 +634,7 @@ export class ItemPurchasePermissionRequestsComponent implements OnInit {
   table_Data
   hod_status
   table_status
+  actualHodApproved: boolean = false
   //Method for append data into fields
   editClickHandler(TRAN_NO) {
 
@@ -643,7 +646,7 @@ export class ItemPurchasePermissionRequestsComponent implements OnInit {
     this.newbtnShow = true;
     this._ItemPurchasePermissionService.getItemdata(Number(TRAN_NO)).subscribe(data => {
       console.log("API data ->>>", data)
-      this.tran_no = data[0].TRAN_NO
+      this.tran_no = data && data[0] ? data[0].TRAN_NO : this.tran_no // NEW: empty answer no longer crashes
       if (data.length != 0) {
         // this._newProposal.getFormData(TRAN_NO).subscribe(data => {
         if (result.employee[0].empRole.CODE == 2) {
@@ -771,32 +774,16 @@ export class ItemPurchasePermissionRequestsComponent implements OnInit {
         // this.griddata = data.proposedBudget
         // this.ngfundAgency = data.funAjency.CODE
         this.multigrid1 = data;
+        // Finance (pgbills) may act on the actual purchase only after the HOD approved it
+        // (HOD_APPROVAL = 1 on the actual-purchase rows; draft rows STATUS_CODE 9 are ignored).
+        const actualRows = (data[0]?.ItemPermission || []).filter(r => Number(r.STATUS_CODE) !== 9);
+        this.actualHodApproved = actualRows.length > 0 && actualRows.every(r => Number(r.HOD_APPROVAL) === 1);
         console.log("multigrid1 ->>", this.multigrid1)
-        debugger
-        this.multigrid = data[0].ItemPermission;
-        console.log("multigrid ->>", this.multigrid)
-
+        this.multigrid = [];
 
         this._ItemPurchasePermissionService.getasactualitemAttach().subscribe(data => {
           this.asactualItem = data;
-
-          console.log("asactualItem", this.asactualItem)
-        })
-        if (
-          data &&
-          data.length > 0 &&
-          data[0].ItemPermission &&
-          data[0].ItemPermission.length > 0
-          // data[0].ItemPermission[0].itemPurAttach &&
-          // data[0].ItemPermission[0].itemPurAttach.length > 0
-        ) {
-          // this.multigrid[0]['ATTACH_PATH'] =
-          //   data[0].ItemPermission[0].itemPurAttach[0].ATTACH_PATH;
-          this.multigrid[0]['ATTACH_PATH'] =
-            data[0].itemAttachTran[0].ATTACH_PATH;
-        } else {
-          console.warn('Attachment data not found');
-        }
+        });
         this.angForm.patchValue({
           'name': data[0].itemTran.SHORT_NAME,
           'department': data[0].itemTran.DEPT_CODE,
@@ -808,9 +795,11 @@ export class ItemPurchasePermissionRequestsComponent implements OnInit {
           'ITEM_TYPE': data[0].ITEM_TYPE,
 
         })
-        this.ngselectHead = data[0].ITEM_HEAD_NAME
-        this._newProposal.getDatasubitem(data[0].ITEM_HEAD_CODE).pipe(first()).subscribe((data) => {
-          this.selectSubHead = data;
+        this.ngselectHead = data[0].ITEM_HEAD_NAME;
+        const subHeadName = data[0].ITEM_SUB_HEAD_NAME;
+        this._newProposal.getDatasubitem(data[0].ITEM_HEAD_CODE).pipe(first()).subscribe((subData) => {
+          this.selectSubHead = subData;
+          this.ngselectSubHead = subHeadName;
         });
         this._newProposal.getFormData(data[0].TRAN_NO).subscribe(newdata => {
           this.showfield = true
@@ -1034,7 +1023,16 @@ export class ItemPurchasePermissionRequestsComponent implements OnInit {
       return;
     }
     else {
-      this.multigrid.push(object);
+      if (this.gridTrue && this.gridIndex != null && this.multigrid[this.gridIndex]) {
+        this.multigrid[this.gridIndex] = { ...this.multigrid[this.gridIndex], ...object };
+        this.gridTrue = false;
+        this.gridIndex = null;
+        this.showbtn = true;
+        this.updateshowbtn = false;
+        this.editbutton = false;
+      } else {
+        this.multigrid.push(object);
+      }
     }
     this.resetgrid();
   }
@@ -1390,7 +1388,7 @@ export class ItemPurchasePermissionRequestsComponent implements OnInit {
     } else {
       console.log("data to send ->>>", dataToSend)
       this._ItemPurchasePermissionService.approve(dataToSend).subscribe(data1 => {
-        Swal.fire('Success!', 'Proposal Approved Successfully !', 'success');
+        flowSuccess('तांत्रिक समितीने मंजूर केले', `ही नोंद ${MENU.itemPending} यादीत पाहता येईल.`);
         this.router.navigate(['/proposalpermissions/approveItemPurchaseRequests/']);
 
         this.formSubmitted = false;
@@ -1437,7 +1435,7 @@ export class ItemPurchasePermissionRequestsComponent implements OnInit {
       Swal.fire('Warning!', 'Please Fill Comment', 'warning');
     } else {
       this._ItemPurchasePermissionService.reject(dataToSend).subscribe(data1 => {
-        Swal.fire('Success!', 'Proposal Rejected Successfully !', 'success');
+        flowSuccess('तांत्रिक समितीने नाकारले', `ही नोंद ${MENU.itemPending} यादीत पाहता येईल.`);
         this.router.navigate(['/proposalpermissions/approveItemPurchaseRequests/']);
 
         this.formSubmitted = false;
@@ -1489,7 +1487,7 @@ export class ItemPurchasePermissionRequestsComponent implements OnInit {
     // } else {
     this._ItemPurchasePermissionService.approve2(dataToSend).subscribe(data1 => {
 
-      Swal.fire('Success!', 'Proposal Approved Successfully !', 'success');
+      flowSuccess('चॅनेल मंजुरी नोंदवली', channelApprovedText('item'));
       this.router.navigate(['/proposalpermissions/pendingItemPermissionApprovalChannel/']);
 
       this.formSubmitted = false;
@@ -1537,7 +1535,7 @@ export class ItemPurchasePermissionRequestsComponent implements OnInit {
     //   Swal.fire('Warning!', 'Please Fill Date', 'warning');
     // } else {
     this._ItemPurchasePermissionService.reject2(dataToSend).subscribe(data1 => {
-      Swal.fire('Success!', 'Proposal Approved Successfully !', 'success');
+      flowSuccess('चॅनेल मध्ये नाकारले', channelRejectedText('item'));
       this.router.navigate(['/proposalpermissions/pendingItemPermissionApprovalChannel/']);
 
       this.formSubmitted = false;
@@ -1582,7 +1580,7 @@ export class ItemPurchasePermissionRequestsComponent implements OnInit {
     }
 
     this._ItemPurchasePermissionService.updateItem(dataToSend).subscribe(data1 => {
-      Swal.fire('Success!', 'Proposal Allocated Successfully !', 'success');
+      flowSuccess('Table / Clerk ने चॅनेल मंजुरीसाठी पाठवले', `आता हे <b>Superintendent (9)</b> कडे गेले आहे. त्यांना ते ${MENU.itemPending} मेन्यूमध्ये दिसेल.`);
       this.router.navigate(['/proposalpermissions/approveItemPurchaseRequests/']);
 
       this.formSubmitted = false;
@@ -1632,7 +1630,7 @@ export class ItemPurchasePermissionRequestsComponent implements OnInit {
   await Swal.fire({
     icon: 'success',
     title: 'Success!',
-    text: 'Data Added Successfully!',
+    html: `<b>PI ने प्रत्यक्ष खर्चाची बिले अपलोड केली</b><div style="margin-top:10px">आता हे <b>HOD</b> कडे गेले आहे. त्यांना ते ${MENU.itemBills} मेन्यूमध्ये दिसेल. HOD नंतर ते <b>Finance (pgbills)</b> कडे पाठवतील.</div>`,
     confirmButtonText: 'OK'
   });
 
@@ -1657,9 +1655,35 @@ export class ItemPurchasePermissionRequestsComponent implements OnInit {
     return attachment ? attachment.attach_path : '';
   }
 
+  viewRowAttachment(data: any) {
+    let url = '';
+    if (data?.Document && Array.isArray(data.Document) && data.Document.length > 0 && data.Document[0]) {
+      const firstDoc = data.Document[0];
+      const firstKey = Object.keys(firstDoc)[0];
+      if (firstKey && firstDoc[firstKey]) {
+        url = firstDoc[firstKey];
+      }
+    }
+    if (!url && data?.itemAttachTran && data.itemAttachTran.length > 0 && data.itemAttachTran[0]?.ATTACH_PATH) {
+      url = this.documentUrl + data.itemAttachTran[0].ATTACH_PATH;
+    }
+    if (!url) {
+      const attachPath = this.getAttachPath(data?.TRAN_NO || this.updateID);
+      if (attachPath) {
+        url = this.documentUrl + attachPath;
+      }
+    }
+    this.viewImagePreviewdata(null, url);
+  }
+
   viewImagePreviewdata(ele, CODE) {
-    console.log("CODE =", CODE);
-    this.urlMap = this.sanitizer.bypassSecurityTrustResourceUrl(CODE);
+    if (!CODE || CODE === this.documentUrl) {
+      this.urlMap = null;
+      Swal.fire('Info', 'No attachment found for this item.', 'info');
+      return;
+    }
+    const finalUrl = (typeof CODE === 'string' && CODE.startsWith('http')) ? withFileToken(CODE) : CODE;
+    this.urlMap = this.sanitizer.bypassSecurityTrustResourceUrl(finalUrl);
   }
 
 
@@ -1682,7 +1706,7 @@ export class ItemPurchasePermissionRequestsComponent implements OnInit {
       Swal.fire('Warning!', 'Please Fill Date', 'warning');
     } else {
       this._ItemPurchasePermissionService.approveFinance(dataToSend).subscribe(data1 => {
-        Swal.fire('Success!', 'Proposal Approved Successfully !', 'success');
+        flowSuccess('Finance ने actual बिले मंजूर केली', `या खरेदीची प्रक्रिया पूर्ण झाली.`);
         this.router.navigateByUrl("/proposalpermissions/approveItemPurchaseRequests");
 
         this.formSubmitted = false;
@@ -1731,7 +1755,7 @@ export class ItemPurchasePermissionRequestsComponent implements OnInit {
       Swal.fire('Warning!', 'Please Fill Date', 'warning');
     } else {
       this._ItemPurchasePermissionService.approveASHOD(dataToSend).subscribe(data1 => {
-        Swal.fire('Success!', 'Proposal Approved Successfully !', 'success');
+        flowSuccess('HOD ने actual बिले मंजूर केली', `आता हे <b>Finance (pgbills)</b> कडे गेले आहे. त्यांना ते ${MENU.itemBills} मेन्यूमध्ये दिसेल.`);
         this.router.navigateByUrl("/proposalpermissions/approveItemPurchaseRequests");
 
         this.formSubmitted = false;
@@ -1767,7 +1791,7 @@ export class ItemPurchasePermissionRequestsComponent implements OnInit {
     let result = JSON.parse(data);
     const formVal = this.angForm.value;
     const dataToSend = {
-      CODE: this.CODE,
+      CODE: this.id,
       FINANCE_USER_COMMENT: formVal.FINANCE_USER_COMMENT,
       USER_NAME: result.USERNAME,
       USER_CODE: result.EMP_CODE,
@@ -1778,7 +1802,7 @@ export class ItemPurchasePermissionRequestsComponent implements OnInit {
       Swal.fire('Warning!', 'Please Fill Date', 'warning');
     } else {
       this._ItemPurchasePermissionService.rejectFinance(dataToSend).subscribe(data1 => {
-        Swal.fire('Success!', 'Proposal Rejected Successfully !', 'success');
+        flowSuccess('Finance ने actual बिले नाकारली', `ही नोंद PI कडे परत आहे. PI ने ${MENU.itemBills} मेन्यूमध्ये ती पाहून दुरुस्त करावी.`);
         this.router.navigateByUrl("/proposalpermissions/approveItemPurchaseRequests");
 
         this.formSubmitted = false;

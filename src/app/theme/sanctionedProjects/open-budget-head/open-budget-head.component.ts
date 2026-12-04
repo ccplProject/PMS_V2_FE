@@ -28,6 +28,7 @@ import { SelectHeadDropdownService } from '../../../shared/Dropdown/SelectHead.d
 import moment from 'moment';
 import { event } from 'jquery';
 import { withFileToken } from 'src/app/shared/file-url';
+import { flowSuccess, MENU } from 'src/app/shared/flow-message';
 // For fetching values from backend
 interface ENDORSENTRANSFER {
   ID: number,
@@ -369,7 +370,7 @@ export class OpenBudgetHeadComponent implements OnInit {
 
     }
     this._OpenBudgetHeadService.postData(dataToSend).subscribe(data1 => {
-      Swal.fire('Success!', 'Data Added Successfully !', 'success');
+      flowSuccess('कॅशबुक: बजेट हेड व बँक नोंदवली', `आता हे <b>cash1234</b> कडे गेले आहे. त्यांना ते ${MENU.financeProcess} मेन्यूमध्ये दिसेल. तिथे ते हप्त्याची पावती व रक्कम (Deposit) नोंदवतील.`);
       this.formSubmitted = false;
       this.router.navigateByUrl("/sanctionedProjects/fundSanctionProject");
 
@@ -420,7 +421,7 @@ export class OpenBudgetHeadComponent implements OnInit {
         // Fallback to saving bank details directly if budget heads already linked
         this._OpenBudgetHeadService.postData1(dataToSend).subscribe({
           next: () => {
-            Swal.fire('Success!', 'Data Added Successfully !', 'success');
+            flowSuccess('कॅशबुक: बजेट हेड व बँक नोंदवली', `आता हे <b>cash1234</b> कडे गेले आहे. त्यांना ते ${MENU.financeProcess} मेन्यूमध्ये दिसेल. तिथे ते हप्त्याची पावती व रक्कम (Deposit) नोंदवतील.`);
             this.formSubmitted = false;
             this.router.navigateByUrl("/sanctionedProjects/fundSanctionProject");
           },
@@ -454,7 +455,7 @@ export class OpenBudgetHeadComponent implements OnInit {
 
     }
     this._OpenBudgetHeadService.postData2(dataToSend).subscribe(data1 => {
-      Swal.fire('Success!', 'Data Added Successfully !', 'success');
+      flowSuccess('कॅशबुक: बजेट हेड व बँक नोंदवली', `आता हे <b>cash1234</b> कडे गेले आहे. त्यांना ते ${MENU.financeProcess} मेन्यूमध्ये दिसेल. तिथे ते हप्त्याची पावती व रक्कम (Deposit) नोंदवतील.`);
       this.formSubmitted = false;
       this.router.navigateByUrl("/sanctionedProjects/fundSanctionProject");
 
@@ -476,6 +477,7 @@ export class OpenBudgetHeadComponent implements OnInit {
   proposeDoc1
   proposeDoc2
   budgetHeadName = []
+  schemeDefaults: any = null
   budgetHeadNametemp = []
   AddDate
   //Method for append data into fields
@@ -540,7 +542,12 @@ export class OpenBudgetHeadComponent implements OnInit {
       uniqRows.forEach(element => {
         this.budgetHeadName.push(element);
       });
-      this.applyDefaultBudgetCodes();
+      // defaults depend on the admin scheme configuration: load it first, then pre-select
+      this.schemeDefaults = null;
+      this.http.get<any>(this.url + '/budget-head/schemeBudgetHeadDefaults/' + (data.SCHEME_CODE || 0)).subscribe({
+        next: (d) => { this.schemeDefaults = d; this.applyDefaultBudgetCodes(); },
+        error: () => this.applyDefaultBudgetCodes()
+      });
 
       this.imageObject1 = []
       this.selectedImgArrayDetails1 = []
@@ -771,6 +778,14 @@ export class OpenBudgetHeadComponent implements OnInit {
       const savedCompact = savedNorm.replace(/\./g, '');
       if (savedCompact && /^[A-Z]\d+[A-Z]/i.test(savedCompact)) {
         chosenOpt = this.findBudgetHeadOption(savedNorm);
+      }
+
+      // admin configuration for this scheme (Recurring / Non Recurring)
+      if (!chosenOpt) {
+        const cfg = this.schemeDefaults?.[row.itemType];
+        if (cfg?.BUDGET_HEAD) {
+          chosenOpt = this.findBudgetHeadOption(cfg.GL_ACNO) || this.findBudgetHeadOption(cfg.BUDGET_HEAD);
+        }
       }
 
       if (!chosenOpt) {

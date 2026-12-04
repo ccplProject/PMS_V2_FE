@@ -25,6 +25,7 @@ import { DocumentDropdownService } from 'src/app/shared/Dropdown/DocumentDropdow
 import moment from 'moment';
 
 import { withFileToken } from 'src/app/shared/file-url';
+import { flowSuccess, MENU } from 'src/app/shared/flow-message';
 interface MARKPAY {
   ID: number,
   name: string;
@@ -289,7 +290,7 @@ export class MarkPaymentComponent implements OnInit {
     }
 
     this._MarkPaymentService.postData(dataToSend).subscribe(data1 => {
-      Swal.fire('Success!', 'Receipt Uploaded Successfully !', 'success');
+      flowSuccess('हप्त्याची पावती व रक्कम नोंदवली', `ही रक्कम प्रकल्पाच्या 'प्राप्त रक्कम' मध्ये मोजली जाईल. ती ${MENU.proposalProgress} पेजवर दिसेल. आता <b>PI</b> ला या प्रकल्पासाठी ${MENU.travelRequestNew} आणि ${MENU.itemRequestNew} करता येतील. PI च्या डॅशबोर्डवरही तशी सूचना दिसेल.`);
       this.formSubmitted = false;
       this.router.navigateByUrl("/sanctionedProjects/markPaymentReceipt");
     });

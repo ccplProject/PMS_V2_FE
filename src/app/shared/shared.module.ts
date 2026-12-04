@@ -15,6 +15,7 @@ import {ModalAnimationComponent} from './modal-animation/modal-animation.compone
 import {SpinnerComponent} from './spinner/spinner.component';
 import {ClickOutsideModule} from 'ng-click-outside';
 import {DataFilterPipe} from './elements/data-filter.pipe';
+import {TranslatePipe} from './i18n/translate.pipe';
 
 const DEFAULT_PERFECT_SCROLLBAR_CONFIG: PerfectScrollbarConfigInterface = {
   suppressScrollX: true
@@ -34,7 +35,8 @@ const DEFAULT_PERFECT_SCROLLBAR_CONFIG: PerfectScrollbarConfigInterface = {
         ModalAnimationComponent,
         SpinnerComponent,
         ClickOutsideModule,
-        DataFilterPipe
+        DataFilterPipe,
+        TranslatePipe
     ],
     declarations: [
         ToggleFullScreenDirective,
@@ -47,7 +49,8 @@ const DEFAULT_PERFECT_SCROLLBAR_CONFIG: PerfectScrollbarConfigInterface = {
         ModalBasicComponent,
         ModalAnimationComponent,
         SpinnerComponent,
-        DataFilterPipe
+        DataFilterPipe,
+        TranslatePipe
     ],
     schemas: [NO_ERRORS_SCHEMA], imports: [CommonModule,
         NgbModule,

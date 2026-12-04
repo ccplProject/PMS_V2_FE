@@ -162,6 +162,16 @@ export class ProjectProgressComponent implements OnInit {
     this.expandedMap[tranNo] = !this.expandedMap[tranNo];
   }
 
+  openRequests: { [key: string]: boolean } = {};
+  private reqKey(tranNo: number, rq: any): string { return `${tranNo}_${rq.kind}_${rq.code}`; }
+  toggleRequest(tranNo: number, rq: any): void {
+    const k = this.reqKey(tranNo, rq);
+    this.openRequests[k] = !this.openRequests[k];
+  }
+  isRequestOpen(tranNo: number, rq: any): boolean {
+    return !!this.openRequests[this.reqKey(tranNo, rq)];
+  }
+
   isExpanded(tranNo: number): boolean {
     return !!this.expandedMap[tranNo];
   }

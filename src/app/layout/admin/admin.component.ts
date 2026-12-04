@@ -8,6 +8,7 @@ import { environment } from 'src/environments/environment';
 import { Subscription } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import { AdminService } from './admin.service';
+import { I18nService, LANGUAGES, Lang } from 'src/app/shared/i18n/i18n.service';
 import { clearDropdownCache } from 'src/app/shared/Dropdown/dropdown-cache';
 
 import { withFileToken } from 'src/app/shared/file-url';
@@ -199,7 +200,8 @@ export class AdminComponent implements OnInit, OnDestroy {
     private _authService: AuthService,
     private _appAuthService: AppAuthService,
     private _service: AdminService,
-    private router: Router
+    private router: Router,
+    public i18n: I18nService
   ) {
 
     this.animateSidebar = '';
@@ -668,6 +670,9 @@ export class AdminComponent implements OnInit, OnDestroy {
       }
     }
   }
+
+  public languages = LANGUAGES;
+  setLanguage(lang: Lang) { this.i18n.setLang(lang); }
 
   // ---- GIGW-style accessibility controls (UI only; no business logic) ----
   public fontScale = 100;
